@@ -192,6 +192,40 @@ async function captureCsvValidation(page) {
   await shot(page, dir, '02_row_error_invalid_balance.png');
 }
 
+async function captureFeatureE(page) {
+  const dir = path.join(OUT_DIR, 'E_snapshot_versioning');
+  ensureDir(dir);
+  console.log('\n[E] Snapshot Versioning');
+  const header = 'bankName,accountNumber,accountType,balance,currency,asOfDate';
+  const dataDir = path.join(os.homedir(), '.finance-app', 'data');
+  const clearSnapshots = () => fs.existsSync(dataDir) && fs.readdirSync(dataDir)
+    .filter(f => /^accounts_.*\.csv$/.test(f)).forEach(f => fs.unlinkSync(path.join(dataDir, f)));
+
+  clearSnapshots();
+  await importCsv(page, FIXTURE_CSV);
+  await shot(page, dir, '01_import_success.png');
+
+  await importCsv(page, [header,
+    'Chase,000111222,SAVINGS,120.00,USD,2026-09-30',
+    'Ally,666777888,SAVINGS,350.00,USD,2026-09-30'].join('\n'));
+  await shot(page, dir, '02_multi_snapshot_dropdown.png');
+
+  await page.locator('[data-testid="snapshot-date-select"]').selectOption('2026-08-31');
+  await page.waitForLoadState('networkidle');
+  await shot(page, dir, '03_older_snapshot_selected.png');
+
+  clearSnapshots();
+  await page.goto(`${BASE_URL}/accounts`);
+  await shot(page, dir, '04_no_snapshots_empty_state.png');
+
+  await importCsv(page, [header,
+    'Chase,000111222,SAVINGS,100.00,USD,2026-08-31',
+    'Ally,666777888,SAVINGS,300.00,USD,2026-09-30'].join('\n'));
+  await shot(page, dir, '05_mixed_date_error.png');
+
+  await importCsv(page, FIXTURE_CSV);   // leave fixture data in place
+}
+
 async function captureDashboard(page) {
   const dir = path.join(OUT_DIR, 'dashboard');
   ensureDir(dir);
@@ -220,6 +254,7 @@ await captureFilteredTotal(page);
 await captureAsOfDate(page);
 await captureCsvImport(page);
 await captureCsvValidation(page);
+await captureFeatureE(page);
 
 await browser.close();
 console.log(`\nDone. Screenshots saved to: ${OUT_DIR}`);

@@ -4,9 +4,11 @@ import com.finance.app.domain.model.AccountFilterCriteria;
 import com.finance.app.domain.model.AccountSortCriteria;
 import com.finance.app.domain.model.AccountType;
 import com.finance.app.domain.model.BankAccount;
-import com.finance.app.domain.port.in.FilterAccountsUseCase;
-import com.finance.app.domain.port.in.GetAllAccountsUseCase;
+import com.finance.app.domain.port.in.SnapshotAwareFilterAccountsUseCase;
+import com.finance.app.domain.port.in.GetSnapshotDatesUseCase;
+import com.finance.app.domain.port.in.SnapshotAwareGetAllAccountsUseCase;
 import com.finance.app.domain.port.in.ImportAccountsUseCase;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.hamcrest.Matchers.*;
@@ -49,8 +52,14 @@ class AccountControllerTotalTest {
 
     @Autowired MockMvc mockMvc;
     @MockBean ImportAccountsUseCase importAccountsUseCase;
-    @MockBean GetAllAccountsUseCase getAllAccountsUseCase;
-    @MockBean FilterAccountsUseCase filterAccountsUseCase;
+    @MockBean SnapshotAwareGetAllAccountsUseCase getAllAccountsUseCase;
+    @MockBean SnapshotAwareFilterAccountsUseCase filterAccountsUseCase;
+    @MockBean GetSnapshotDatesUseCase getSnapshotDatesUseCase;
+
+    @BeforeEach
+    void stubSnapshot() {
+        given(getSnapshotDatesUseCase.getSnapshotDates()).willReturn(List.of(LocalDate.of(2026, 1, 1)));
+    }
 
     private static final BankAccount CHASE_SAVINGS  = BankAccount.create("Chase", "000111222", AccountType.SAVINGS,  new BigDecimal("100.00"), "USD");
     private static final BankAccount CHASE_CHECKING = BankAccount.create("Chase", "333444555", AccountType.CHECKING, new BigDecimal("200.00"), "USD");
@@ -60,7 +69,7 @@ class AccountControllerTotalTest {
     @Test
     @WithMockUser
     void getAccounts_noFilter_totalEqualsGrandSum() throws Exception {
-        given(getAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class)))
+        given(getAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class), any()))
                 .willReturn(List.of(CHASE_SAVINGS, CHASE_CHECKING, ALLY_SAVINGS));
 
         mockMvc.perform(get("/accounts"))
@@ -72,7 +81,7 @@ class AccountControllerTotalTest {
     @Test
     @WithMockUser
     void getAccounts_bankNameFilter_totalReflectsFilteredAccounts() throws Exception {
-        given(filterAccountsUseCase.filterAccounts(any(AccountFilterCriteria.class)))
+        given(filterAccountsUseCase.filterAccounts(any(AccountFilterCriteria.class), any()))
                 .willReturn(List.of(CHASE_SAVINGS, CHASE_CHECKING));
 
         mockMvc.perform(get("/accounts").param("bankName", "chase"))
@@ -84,7 +93,7 @@ class AccountControllerTotalTest {
     @Test
     @WithMockUser
     void getAccounts_noMatchingFilter_totalIsZero() throws Exception {
-        given(filterAccountsUseCase.filterAccounts(any(AccountFilterCriteria.class)))
+        given(filterAccountsUseCase.filterAccounts(any(AccountFilterCriteria.class), any()))
                 .willReturn(List.of());
 
         mockMvc.perform(get("/accounts").param("bankName", "NOMATCHING"))
@@ -96,7 +105,7 @@ class AccountControllerTotalTest {
     @Test
     @WithMockUser
     void getAccounts_emptyRepository_totalIsZero() throws Exception {
-        given(getAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class)))
+        given(getAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class), any()))
                 .willReturn(List.of());
 
         mockMvc.perform(get("/accounts"))
@@ -108,7 +117,7 @@ class AccountControllerTotalTest {
     @Test
     @WithMockUser
     void getAccounts_sortOnlyNoFilter_totalEqualsGrandSum() throws Exception {
-        given(getAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class)))
+        given(getAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class), any()))
                 .willReturn(List.of(CHASE_SAVINGS, ALLY_SAVINGS, CHASE_CHECKING));
 
         mockMvc.perform(get("/accounts").param("sortField", "balance").param("sortDir", "asc"))

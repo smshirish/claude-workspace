@@ -71,7 +71,7 @@ test.describe('F1 — Import Accounts', () => {
     ]);
 
     // Should end up on /accounts (after redirect)
-    await page.waitForURL('**/accounts');
+    await page.waitForURL(/\/accounts(\?.*)?$/);
     expect(page.url()).toContain('/accounts');
 
     fs.unlinkSync(filePath);
@@ -81,7 +81,7 @@ test.describe('F1 — Import Accounts', () => {
   // AC1.3: Each valid row appears in the accounts list after import
   test('AC1.3: Each valid row appears in the accounts list after import', async ({ page }) => {
     await importCsv(page, VALID_CSV);
-    await page.waitForURL('**/accounts');
+    await page.waitForURL(/\/accounts(\?.*)?$/);
 
     // Three rows should be visible
     const table = page.locator('[data-testid="accounts-table"]');
@@ -101,13 +101,13 @@ test.describe('F1 — Import Accounts', () => {
   test('AC1.4: Re-upload replaces all previously imported accounts', async ({ page }) => {
     // First import: 3 rows
     await importCsv(page, VALID_CSV);
-    await page.waitForURL('**/accounts');
+    await page.waitForURL(/\/accounts(\?.*)?$/);
     const firstCount = await page.locator('[data-testid="accounts-table"] tbody tr').count();
     expect(firstCount).toBe(3);
 
     // Second import: 1 row
     await importCsv(page, VALID_CSV_2);
-    await page.waitForURL('**/accounts');
+    await page.waitForURL(/\/accounts(\?.*)?$/);
     const secondCount = await page.locator('[data-testid="accounts-table"] tbody tr').count();
     expect(secondCount).toBe(1);
 
@@ -140,7 +140,7 @@ test.describe('F1 — Import Accounts', () => {
     await page.setInputFiles('[data-testid="accounts-file-input"]', filePath);
     await page.click('[data-testid="accounts-import-button"]');
 
-    await page.waitForURL('**/accounts');
+    await page.waitForURL(/\/accounts(\?.*)?$/);
     expect(new URL(page.url()).pathname).toBe('/accounts');
 
     fs.unlinkSync(filePath);
@@ -169,7 +169,7 @@ test.describe('F2 — View All Accounts', () => {
   // AC2.2: Accounts table shows correct columns (Bank Name, Account Number, Account Type, Balance, Currency)
   test('AC2.2: Accounts table shows correct column headers after import', async ({ page }) => {
     await importCsv(page, VALID_CSV);
-    await page.waitForURL('**/accounts');
+    await page.waitForURL(/\/accounts(\?.*)?$/);
 
     const headers = page.locator('[data-testid="accounts-table"] thead th');
     await expect(headers.nth(0)).toContainText('Bank Name');

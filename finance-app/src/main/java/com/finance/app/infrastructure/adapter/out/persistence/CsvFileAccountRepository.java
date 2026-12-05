@@ -4,7 +4,7 @@ import com.finance.app.domain.exception.AccountImportException;
 import com.finance.app.domain.model.AccountId;
 import com.finance.app.domain.model.AccountType;
 import com.finance.app.domain.model.BankAccount;
-import com.finance.app.domain.port.out.AccountRepository;
+import com.finance.app.domain.port.out.SnapshotAwareAccountRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
 
@@ -15,10 +15,11 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 @Repository
-public class CsvFileAccountRepository implements AccountRepository {
+public class CsvFileAccountRepository implements SnapshotAwareAccountRepository {
 
     private static final String HEADER = "accountId,bankName,accountNumber,accountType,balance,currency,importedAt,asOfDate";
 
@@ -30,28 +31,12 @@ public class CsvFileAccountRepository implements AccountRepository {
 
     @Override
     public void saveAll(List<BankAccount> accounts) {
-        try {
-            Files.createDirectories(filePath.getParent());
-            var lines = new ArrayList<String>();
-            lines.add(HEADER);
-            accounts.stream().map(this::formatLine).forEach(lines::add);
-            Files.write(filePath, lines);
-        } catch (IOException e) {
-            throw new AccountImportException("Failed to write accounts file: " + filePath, e);
-        }
+        writeLines(filePath, accounts);
     }
 
     @Override
     public List<BankAccount> findAll() {
-        if (!Files.exists(filePath)) return List.of();
-        try {
-            return Files.readAllLines(filePath).stream()
-                    .filter(line -> !line.startsWith("accountId") && !line.isBlank())
-                    .map(this::parseLine)
-                    .toList();
-        } catch (IOException e) {
-            throw new AccountImportException("Failed to read accounts file: " + filePath, e);
-        }
+        return readLines(filePath);
     }
 
     @Override
@@ -62,6 +47,69 @@ public class CsvFileAccountRepository implements AccountRepository {
             Files.write(filePath, List.of(HEADER));
         } catch (IOException e) {
             throw new AccountImportException("Failed to delete accounts in file: " + filePath, e);
+        }
+    }
+
+    @Override
+    public void saveSnapshot(List<BankAccount> accounts, LocalDate asOfDate) {
+        Path snapshotPath = snapshotPath(asOfDate);
+        writeLines(snapshotPath, accounts);
+    }
+
+    @Override
+    public List<BankAccount> findByAsOfDate(LocalDate asOfDate) {
+        Path snapshotPath = snapshotPath(asOfDate);
+        if (!Files.exists(snapshotPath)) return Collections.emptyList();
+        return readLines(snapshotPath);
+    }
+
+    @Override
+    public List<LocalDate> findAllAsOfDates() {
+        Path dir = filePath.getParent();
+        if (dir == null || !Files.exists(dir)) return Collections.emptyList();
+        try (var stream = Files.list(dir)) {
+            List<LocalDate> dates = new ArrayList<>();
+            stream.map(p -> p.getFileName().toString())
+                    .filter(name -> name.startsWith("accounts_") && name.endsWith(".csv"))
+                    .forEach(name -> {
+                        String datePart = name.substring("accounts_".length(), name.length() - ".csv".length());
+                        try {
+                            dates.add(LocalDate.parse(datePart));
+                        } catch (Exception ignored) {
+                        }
+                    });
+            dates.sort(Collections.reverseOrder());
+            return dates;
+        } catch (IOException e) {
+            throw new AccountImportException("Failed to list snapshot files in: " + dir, e);
+        }
+    }
+
+    private Path snapshotPath(LocalDate asOfDate) {
+        return filePath.getParent().resolve("accounts_" + asOfDate + ".csv");
+    }
+
+    private void writeLines(Path path, List<BankAccount> accounts) {
+        try {
+            Files.createDirectories(path.getParent());
+            var lines = new ArrayList<String>();
+            lines.add(HEADER);
+            accounts.stream().map(this::formatLine).forEach(lines::add);
+            Files.write(path, lines);
+        } catch (IOException e) {
+            throw new AccountImportException("Failed to write accounts file: " + path, e);
+        }
+    }
+
+    private List<BankAccount> readLines(Path path) {
+        if (!Files.exists(path)) return List.of();
+        try {
+            return Files.readAllLines(path).stream()
+                    .filter(line -> !line.startsWith("accountId") && !line.isBlank())
+                    .map(this::parseLine)
+                    .toList();
+        } catch (IOException e) {
+            throw new AccountImportException("Failed to read accounts file: " + path, e);
         }
     }
 

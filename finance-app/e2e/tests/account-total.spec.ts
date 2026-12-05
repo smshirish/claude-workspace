@@ -53,7 +53,7 @@ test.describe('Filtered Total', () => {
   test.beforeEach(async ({ page }) => {
     await login(page);
     await importCsv(page, TOTAL_FIXTURE_CSV);
-    await page.waitForURL('**/accounts');
+    await page.waitForURL(/\/accounts(\?.*)?$/);
   });
 
   // E2E-1: No filter → total balance = 600.00 (sum of all 3 accounts)

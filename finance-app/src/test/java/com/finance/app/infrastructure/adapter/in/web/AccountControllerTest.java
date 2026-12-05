@@ -7,8 +7,8 @@ import com.finance.app.domain.model.AccountSortCriteria;
 import com.finance.app.domain.model.AccountType;
 import com.finance.app.domain.model.BankAccount;
 import com.finance.app.domain.model.validation.RowValidationError;
-import com.finance.app.domain.port.in.GetAllAccountsUseCase;
 import com.finance.app.domain.port.in.ImportAccountsUseCase;
+import com.finance.app.domain.port.in.SnapshotAwareGetAllAccountsUseCase;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -50,7 +50,7 @@ class AccountControllerTest {
     ImportAccountsUseCase importAccountsUseCase;
 
     @MockBean
-    GetAllAccountsUseCase getAllAccountsUseCase;
+    SnapshotAwareGetAllAccountsUseCase snapshotAwareGetAllAccountsUseCase;
 
     // T6.1
     @Test
@@ -59,7 +59,7 @@ class AccountControllerTest {
         var accounts = List.of(
                 BankAccount.create("ING", "NL91ABNA0417164300", AccountType.CHECKING, new BigDecimal("500.00"), "EUR")
         );
-        given(getAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class))).willReturn(accounts);
+        given(snapshotAwareGetAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class))).willReturn(accounts);
 
         mockMvc.perform(get("/accounts"))
                 .andExpect(status().isOk())
@@ -71,7 +71,7 @@ class AccountControllerTest {
     @Test
     @WithMockUser
     void getAccounts_whenNoAccountsStored_renders200WithoutError() throws Exception {
-        given(getAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class))).willReturn(List.of());
+        given(snapshotAwareGetAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class))).willReturn(List.of());
 
         mockMvc.perform(get("/accounts"))
                 .andExpect(status().isOk())

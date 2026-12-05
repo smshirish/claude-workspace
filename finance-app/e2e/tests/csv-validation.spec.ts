@@ -70,11 +70,11 @@ test.describe('F3 — CSV Schema Validation', () => {
   test('E2E-S2: Extra trailing column is accepted and import succeeds', async ({ page }) => {
     // Seed a known baseline before the test upload
     await importCsv(page, VALID_CSV);
-    await page.waitForURL('**/accounts');
+    await page.waitForURL(/\/accounts(\?.*)?$/);
 
     // Now upload with an extra trailing column (2 data rows)
     await importCsv(page, EXTRA_COLUMN_CSV);
-    await page.waitForURL('**/accounts');
+    await page.waitForURL(/\/accounts(\?.*)?$/);
 
     // No error banners
     await expect(page.locator('[data-testid="schema-error-banner"]')).toHaveCount(0);
@@ -117,7 +117,7 @@ test.describe('F3 — CSV Schema Validation', () => {
   test('E2E-S5: Schema error does not import any rows — table count unchanged', async ({ page }) => {
     // Establish a known pre-upload state with exactly 1 row
     await importCsv(page, VALID_CSV.split('\n').slice(0, 2).join('\n')); // header + 1 data row
-    await page.waitForURL('**/accounts');
+    await page.waitForURL(/\/accounts(\?.*)?$/);
     const preCount = await page
       .locator('[data-testid="accounts-table"] tbody tr')
       .count();
@@ -235,7 +235,7 @@ test.describe('F4 — CSV Row-Level Validation', () => {
   test('E2E-R6: Row errors do not import any rows — table count unchanged', async ({ page }) => {
     // Establish a baseline of exactly 1 row
     await importCsv(page, VALID_CSV.split('\n').slice(0, 2).join('\n')); // header + 1 row
-    await page.waitForURL('**/accounts');
+    await page.waitForURL(/\/accounts(\?.*)?$/);
     const preCount = await page
       .locator('[data-testid="accounts-table"] tbody tr')
       .count();

@@ -57,7 +57,7 @@ test.describe('Filter Bar', () => {
   test.beforeEach(async ({ page }) => {
     await login(page);
     await importCsv(page, FILTER_FIXTURE_CSV);
-    await page.waitForURL('**/accounts');
+    await page.waitForURL(/\/accounts(\?.*)?$/);
   });
 
   // E2E-1: bankName="chase" → 2 Chase rows; input retains submitted value
