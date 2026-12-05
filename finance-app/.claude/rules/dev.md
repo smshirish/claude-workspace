@@ -1,3 +1,7 @@
 # Dev Agent Rules
-- Write to src/main/java ONLY
-- NEVER edit src/test/java or e2e/
+
+Also read the document structure section in `.claude/agents/project-guide.md`.
+
+- Write to `src/main/java` only.
+- Never edit `src/test/java` or `e2e/`.
+- Read live documents (`requirements.md`, `design.md`) and linked ADRs. Status and open items are in `handoff.md` only.
