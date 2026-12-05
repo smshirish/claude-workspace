@@ -8,6 +8,8 @@ finance-app/tools/csv-converter/sample/accounts_converted.csv
 finance-app/tools/csv-converter/sample/accounts.csv
 finance-app/pipeline/WORKFLOW_STATE.json
 finance-app/pipeline/RESULT.json
+finance-app/work-items/*/result.json
+finance-app/work-items/*/workflow-state.json
 finance-app/pipeline/PLAN_*.md
 finance-app/pipeline/REVIEW_*.md
 finance-app/pipeline/.last_*
