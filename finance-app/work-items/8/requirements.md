@@ -10,11 +10,15 @@ Update agent definitions and related setup files so that agents consistently fol
 ## Questions asked
 
 - What should agents do with the new structure? → Follow it exactly as defined in `docs/work-items.md` and `docs/adr/README.md`.
-- Should we change agent code now? → No. This work item is design only. Implementation happens after the design is approved.
 - Where should the instructions live? → `.claude/agents/project-guide.md` plus a short “also read” note in each relevant agent settings file.
 - How strict on conflicts? → Stop and record in `handoff.md`. Do not continue or re-decide.
 - Who extracts ADRs? → Any design or design-review agent.
 - How to treat old/archived work? → Agents ignore the archive by default. Extracting ADRs from the archive is a separate backlog item.
+- Agent limits verified:
+  - Do not modify live documents after approval (unless a human reopens them). Keep.
+  - Do not create or close GitHub issues. Keep.
+  - Agents may push branches by default. Merge only with human approval.
+  - Agent code may be updated only in the context of a GitHub issue and with human approval.
 
 ## Requirements
 
@@ -31,11 +35,17 @@ Update agent definitions and related setup files so that agents consistently fol
 
 5. If an agent finds an open item or a conflict with an accepted ADR, it must stop and record the issue in `handoff.md`. It must not continue or re-decide.
 
-6. Agent definitions and setup files must be updated so the above behaviour is the default (design only in this work item).
+6. Agent definitions and setup files must be updated so the above behaviour is the default.
 
 7. Instructions go in `.claude/agents/project-guide.md`, with a short “also read” note in each relevant agent settings file under `.claude/orchestration/settings/`.
 
 8. Agents ignore files under `archive/` by default. Extracting ADRs from archived items is tracked as a long-term backlog item in `docs/backlog.md`.
+
+9. Agent limits:
+   - Agents must not modify live documents after they are approved (unless a human reopens them).
+   - Agents must not create or close GitHub issues.
+   - Agents may push branches by default. Merge only with human approval.
+   - Agent code may be updated only in the context of a GitHub issue and with human approval.
 
 ## Acceptance criteria
 
@@ -45,7 +55,6 @@ Update agent definitions and related setup files so that agents consistently fol
 
 ## Out of scope
 
-- Actually modifying agent code or prompts in this work item.
 - Migrating existing `.claude/context/` files (handled separately under the archive note).
 - Extracting ADRs from the archive (see `docs/backlog.md`).
 - Creating or closing GitHub issues.
