@@ -1,5 +1,7 @@
 # Agentic Pipeline (Spec → Test → Dev → Review → E2E)
 
+> **Note:** Feature documentation now lives under `work-items/<id>/` (see `docs/work-items.md`). Live documents are `requirements.md` and `design.md`. Status and open items are in `handoff.md`. This document still describes the automated pipeline mechanics; the document layout has moved.
+
 This document describes the **automated** multi-agent pipeline that implements a feature end-to-end with no human in the loop until the final merge decision. It complements [`ai-workflow.md`](./ai-workflow.md), which describes the manual/interactive style of working with Claude Code one class at a time. Use this doc when reviewing, debugging, or changing the automated setup itself.
 
 ---
