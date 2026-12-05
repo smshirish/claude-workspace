@@ -11,6 +11,7 @@ finance-app/pipeline/RESULT.json
 finance-app/pipeline/PLAN_*.md
 finance-app/pipeline/REVIEW_*.md
 finance-app/pipeline/.last_*.json
+finance-app/pipeline/archive/
 finance-app/tools/screenshots/node_modules/
 finance-app/tools/screenshots/output/
 finance-app/tools/csv-converter/sample/anonym_to_real_id.json

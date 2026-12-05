@@ -1,6 +1,6 @@
 # Request: Agentic Workflow Improvements
 
-Status: DRAFT for review — 2026-12-05. Branch: `workflow-design`.
+Status: APPROVED — 2026-12-05. Branch: `workflow-design`.
 Scope: `.claude/orchestration/orchestrate.sh`, `.claude/orchestration/settings/*`, `.claude/rules/*`, `docs/agentic-workflow.md`.
 
 ## 1. Goal
@@ -77,8 +77,8 @@ Alternative to one-process-per-stage: one orchestrating session invoking role su
 - Deliverable: a measured comparison on one small feature — cost per stage, total cost, walls verified by a deliberate violation test per role.
 - Hypothesis to test: savings come from cache reuse across stages (shared system prompt/CLAUDE.md) and from avoiding per-process start-up cost.
 
-### FR-6: Git isolation (proposed, confirm)
-Run each feature in its own git worktree so `git add -A` cannot capture user edits and the main checkout stays usable. Stage commits use `git add` of the role's allowed paths instead of `-A`.
+### FR-6: Git isolation — REJECTED (keep it simple)
+Single checkout stays. FR-1's clean-working-tree pre-flight is the only protection against `git add -A` sweeping unrelated edits.
 
 ## 4. Acceptance Criteria
 
@@ -105,8 +105,8 @@ Run each feature in its own git worktree so `git add -A` cannot capture user edi
 | Auto-merge / push | Existing design decision (manual). |
 | E2E failure auto-routing | Not raised; keep manual. |
 
-## 6. Open Questions
+## 6. Decisions (2026-12-05)
 
-- FR-6 (worktree isolation): adopt, or keep single checkout + clean-tree pre-flight only?
-- FR-5: if the hooks design is cheaper but walls can only be verified by the diff backstop for Bash, is that acceptable?
-- Budget default for FR-4.
+- FR-6 worktree isolation: **rejected** — keep single checkout; rely on clean-tree pre-flight.
+- FR-5: diff backstop for Bash writes in the hooks design is **accepted**.
+- FR-4 budget default: **`MAX_COST_USD=10`** per feature.

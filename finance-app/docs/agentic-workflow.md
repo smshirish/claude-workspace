@@ -116,7 +116,24 @@ cd finance-app
 
 - If `.claude/context/PLAN_FilterBar.md` already exists (as it does for the three planned Account Listing features), the Spec stage is skipped and the pipeline starts at Unit Test.
 - Prerequisites for the E2E stage are the same as manual E2E runs: nothing else needs to be running beforehand — the E2E Agent starts the backend itself (`mvn spring-boot:run`, per `rules/e2e.md`).
-- On any halt (`exit 1` = hard failure, `exit 2` = retry cap hit), `pipeline/WORKFLOW_STATE.json` still reflects the last attempted stage, and `pipeline/.last_<role>.json` holds that role's full transcript for debugging.
+- On any halt, `pipeline/WORKFLOW_STATE.json` still reflects the last attempted stage, and `pipeline/.last_<role>.json` holds that role's full transcript for debugging.
+
+**Flags** (see `docs/REQUEST_WorkflowImprovements.md`):
+
+| Command | Effect |
+|---|---|
+| `orchestrate.sh F` | Resume after the last completed stage (`completed` in the state file). After a Dev escalation, commit your manual fix and re-run: it verifies with `mvn test`, then continues at Reviewer. |
+| `orchestrate.sh F --from <stage>` | Start at `<stage>`, continue to the end. |
+| `orchestrate.sh F --stage <stage>` | Run only `<stage>` (same prompt, model, settings, cost log, commit), then exit. |
+| `orchestrate.sh F --stage reviewer --no-loop` | One review pass, no test/dev fix rounds. |
+| `--force` | Skip the prerequisite check (earlier stages completed) and archive an active foreign state file. |
+| `MAX_COST_USD=15 orchestrate.sh F` | Per-feature budget (default 10), summed over `COST_F.md`; checked before and after each agent call. |
+
+**Exit codes:** 0 pass · 1 stage failed · 2 escalated (retry cap or budget) · 3 checkpoint/state refused · 4 pre-flight failed · 64 usage.
+
+**Pre-flight** (before any token is spent): `claude`/`jq`/`mvn`/`git` on PATH, git identity set, working tree clean (except `pipeline/` and the cost log), request file present in `pipeline/` or `.claude/context/` when starting at Spec. A finished foreign `WORKFLOW_STATE.json` is archived to `pipeline/archive/`.
+
+**Test defects:** Dev may answer `TEST_DEFECT` instead of working around a test that contradicts the plan; the orchestrator routes the report to the unit-test-agent, commits its fix, and re-runs Dev without consuming a Dev attempt (capped at `MAX_ATTEMPTS` defect rounds).
 
 ---
 
@@ -139,6 +156,7 @@ This section exists so future changes are made in the right file, not by re-deri
 jq empty finance-app/.claude/orchestration/settings/*.json   # settings JSON still valid
 bash -n finance-app/.claude/orchestration/orchestrate.sh     # script syntax still valid
 ```
+For behaviour changes, run the script in a throwaway git repo with fake `claude`/`mvn` executables on `PATH` (the fake `claude` writes `pipeline/RESULT.json` and prints a usage JSON); this exercises resume, flags, budget and cost-log logic without spending tokens.
 
 ---
 
