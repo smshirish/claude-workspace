@@ -16,6 +16,12 @@
 - [ ] E2E
 - [ ] Done
 
+## Open items
+
+(Short links only. Agents and humans check here.)
+
+- None
+
 ## What's done
 
 - ...
