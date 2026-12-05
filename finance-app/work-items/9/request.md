@@ -37,3 +37,7 @@ The current portfolio view does not clearly show base currency, FX rates, multi-
 - Position table has platform column (last column) and FX rate column.
 - Realized P&L has FX rate column (per row).
 - Grand total row at the bottom + per-platform subtotal rows; P&L columns show summed values.
+
+E. Account Table aesthetics:  
+   The Account Table is not aesthetically good. Lay out the columns with better spacing and make the columns a bit bigger. Consider the length of sample data to adjust default column widths and spacing.  
+   (Positions table looks good — no change needed there.)
