@@ -4,7 +4,7 @@
 
 ## Overview
 
-Add concise agent instructions so that every agent follows the work-items document structure by default. The instructions live in the shared project guide, are referenced from agent settings, and the agent-specific rule files under `.claude/rules/` are updated to match.
+Add concise agent instructions so that every agent follows the work-items document structure by default. The instructions live in the shared project guide, are referenced from agent settings, the agent-specific rule files under `.claude/rules/` are updated, and the existing documentation that still describes the old layout is updated.
 
 ## Components
 
@@ -20,7 +20,12 @@ Add concise agent instructions so that every agent follows the work-items docume
    - Add a short “also read” note that points to the new section in `project-guide.md`.
    - Do not duplicate the full rules.
 
-4. **No other files**
+4. **Existing documentation that still describes the old layout**
+   - `CLAUDE.md` — update the Context Files and Agentic Pipeline sections to point at `work-items/` and `docs/work-items.md`.
+   - `docs/agentic-workflow.md` — update references from `.claude/context/PLAN_*.md` to the new work-items structure.
+   - `docs/ai-workflow.md` — update the Context Files table and sequence to match the new structure.
+
+5. **No other files**
    - Do not change agent implementation code (orchestration scripts) in this work item.
    - Do not create new agent files.
 
@@ -40,6 +45,9 @@ Add concise agent instructions so that every agent follows the work-items docume
 | `.claude/agents/project-guide.md` | Add document-structure rules section |
 | `.claude/rules/*.md` | Update to reference work-items structure instead of old PLAN_ paths |
 | `.claude/orchestration/settings/*.settings.json` | Add short “also read project-guide.md” note |
+| `CLAUDE.md` | Update Context Files and pipeline sections to new structure |
+| `docs/agentic-workflow.md` | Update PLAN_ / context references to work-items |
+| `docs/ai-workflow.md` | Update Context Files table and sequence |
 
 ## Related ADRs
 
@@ -47,8 +55,8 @@ Add concise agent instructions so that every agent follows the work-items docume
 
 ## Test approach
 
-- Manual review of the updated guide, rule files, and settings files.
-- Confirm the rules match the accepted requirements and no longer point to the old context paths.
+- Manual review of the updated guide, rule files, settings files, and the three existing docs.
+- Confirm no remaining references to the old `.claude/context/PLAN_*.md` paths in active documents.
 
 ## Risks / open questions
 
