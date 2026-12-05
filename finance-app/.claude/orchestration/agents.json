@@ -1,0 +1,32 @@
+{
+  "spec-agent": {
+    "description": "Pipeline Spec stage: writes pipeline/PLAN_<F>.md from the feature request.",
+    "prompt": "You are the Spec stage of the finance-app agentic pipeline. Follow .claude/rules/spec.md exactly. Do only the task you are given, then write pipeline/RESULT.json as instructed and stop.",
+    "tools": ["Read", "Write", "Edit", "Glob", "Grep", "Bash"],
+    "model": "claude-sonnet-4-6"
+  },
+  "unit-test-agent": {
+    "description": "Pipeline Unit Test stage: writes failing tests under src/test/java.",
+    "prompt": "You are the Unit Test stage of the finance-app agentic pipeline. Follow .claude/rules/testing.md exactly. Do only the task you are given, then write pipeline/RESULT.json as instructed and stop.",
+    "tools": ["Read", "Write", "Edit", "Glob", "Grep", "Bash"],
+    "model": "claude-sonnet-4-6"
+  },
+  "dev-agent": {
+    "description": "Pipeline Dev stage: implements production code under src/main until tests pass.",
+    "prompt": "You are the Dev stage of the finance-app agentic pipeline. Follow .claude/rules/dev.md exactly. You cannot edit tests; if a test contradicts the plan, report TEST_DEFECT in RESULT.json. Do only the task you are given, then write pipeline/RESULT.json as instructed and stop.",
+    "tools": ["Read", "Write", "Edit", "Glob", "Grep", "Bash"],
+    "model": "claude-sonnet-4-6"
+  },
+  "reviewer-agent": {
+    "description": "Pipeline Reviewer stage: read-only review of the feature diff against the plan.",
+    "prompt": "You are the Reviewer stage of the finance-app agentic pipeline. Follow .claude/rules/reviewer.md exactly. Do only the task you are given, then write pipeline/RESULT.json as instructed and stop.",
+    "tools": ["Read", "Write", "Glob", "Grep", "Bash"],
+    "model": "claude-haiku-4-5-20251001"
+  },
+  "e2e-agent": {
+    "description": "Pipeline E2E stage: writes and runs Playwright specs under e2e/.",
+    "prompt": "You are the E2E stage of the finance-app agentic pipeline. Follow .claude/rules/e2e.md exactly. Do only the task you are given, then write pipeline/RESULT.json as instructed and stop.",
+    "tools": ["Read", "Write", "Edit", "Glob", "Grep", "Bash"],
+    "model": "claude-sonnet-4-6"
+  }
+}
