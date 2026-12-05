@@ -20,10 +20,10 @@ Each pipeline role is instead a **fully separate `claude` CLI process**, launche
 
 | Role | Settings file | Rule file (prompt/contract) | Can write | Cannot write | Retry behavior |
 |---|---|---|---|---|---|
-| **Spec Agent** | `orchestration/settings/spec-agent.settings.json` | `rules/spec.md` | `.claude/context/PLAN_<X>.md` | `src/**`, `e2e/**` | Runs once; failure halts the pipeline |
+| **Spec Agent** | `orchestration/settings/spec-agent.settings.json` | `rules/spec.md` | `work-items/<id>/requirements.md`, `design.md`, `handoff.md` | `src/**`, `e2e/**` | Runs once; failure halts the pipeline |
 | **Unit Test Agent** | `orchestration/settings/unit-test-agent.settings.json` | `rules/testing.md` | `src/test/**` | `src/main/**`, `e2e/**` | Runs once; must produce *compiling but failing* tests |
 | **Dev Agent** | `orchestration/settings/dev-agent.settings.json` | `rules/dev.md` | `src/main/**` | `src/test/**`, `e2e/**` | Up to 3 attempts against failing tests, then 3 more rounds if the Reviewer requests changes |
-| **Reviewer Agent** | `orchestration/settings/reviewer-agent.settings.json` | `rules/reviewer.md` | `.claude/context/REVIEW_<X>.md` only | `src/**`, `e2e/**` | Up to 3 approve/request-changes rounds |
+| **Reviewer Agent** | `orchestration/settings/reviewer-agent.settings.json` | `rules/reviewer.md` | `work-items/<id>/design-review.md` only | `src/**`, `e2e/**` | Up to 3 approve/request-changes rounds |
 | **E2E Agent** | `orchestration/settings/e2e-agent.settings.json` | `rules/e2e.md` | `e2e/**` | `src/main/**`, `src/test/**` | Runs once; failure halts the pipeline (routed back manually) |
 
 (All paths above are relative to `finance-app/`.)
@@ -52,19 +52,20 @@ Every `*.settings.json` follows the same shape:
 
 ## 3. Coordination contract (how stateless processes hand off work)
 
-Since each role is a fresh process with no memory of the others, everything they need to communicate is a file. All agent-*written* files live under `pipeline/` (plain directory, not under `.claude/`) — every role can Read `.claude/context/**` freely (Read is never restricted), but only the orchestrator itself, a trusted plain bash script with no permission gate, ever writes into `.claude/context/`:
+Since each role is a fresh process with no memory of the others, everything they need to communicate is a file. Feature documents and state live in the work item folder `work-items/<id>/` (layout: `docs/work-items.md`); `pipeline/` keeps only gitignored run debris. Neither is under `.claude/`, so headless agents can write there directly:
 
 | File | Written by | Read by | Committed to git? |
 |---|---|---|---|
-| `pipeline/PLAN_<Feature>.md` | Spec Agent (draft) | orchestrator (copies to `.claude/context/PLAN_<Feature>.md`) | No — ephemeral draft |
-| `.claude/context/PLAN_<Feature>.md` | orchestrator (`cp` from the draft, after spec stage PASSes) | every downstream role | Yes — permanent record, same as existing `PLAN_A/B/C_*.md` |
-| `pipeline/RESULT.json` | whichever role just ran | orchestrator only | No (gitignored, ephemeral, overwritten every stage) |
-| `pipeline/REVIEW_<Feature>.md` | Reviewer Agent (draft) | orchestrator (copies to `.claude/context/REVIEW_<Feature>.md`) | No — ephemeral draft |
-| `.claude/context/REVIEW_<Feature>.md` | orchestrator (`cp` from the draft, after every reviewer round) | orchestrator, Dev Agent (on request-changes) | Yes — audit trail of what the reviewer flagged |
-| `pipeline/WORKFLOW_STATE.json` | orchestrator | orchestrator (crash/resume visibility) | No (gitignored, ephemeral) |
+| `work-items/<id>/request.md` | orchestrator (copied from `pipeline/REQUEST_<Feature>.md`, written by requirements-agent) | Spec Agent | Yes |
+| `work-items/<id>/requirements.md`, `design.md` | Spec Agent | every downstream role (live documents) | Yes |
+| `work-items/<id>/handoff.md` | Spec Agent (status, open items); orchestrator appends to `## Pipeline log` | humans, agents | Yes |
+| `work-items/<id>/design-review.md` | Reviewer Agent (one `## Round N` section per round) | orchestrator, Unit Test + Dev Agents on request-changes | Yes — review record |
+| `work-items/<id>/cost.md` | orchestrator | humans, budget check | Yes |
+| `work-items/<id>/result.json` | whichever role just ran | orchestrator only | No (gitignored, overwritten every stage) |
+| `work-items/<id>/workflow-state.json` | orchestrator | orchestrator (crash/resume visibility) | No (gitignored) |
 | `pipeline/.last_<role>.json` | `claude -p --output-format json` | orchestrator, for debugging a failed stage | No (gitignored) |
 
-**`RESULT.json` is the hard contract every role prompt ends with**, e.g.:
+**`result.json` is the hard contract every role prompt ends with**, e.g.:
 
 ```json
 { "stage": "dev", "result": "PASS", "summary": "S-1..S-5, C-1..C-4 all green" }
@@ -72,7 +73,7 @@ Since each role is a fresh process with no memory of the others, everything they
 
 The orchestrator only reads this file to decide pass/fail — never the role's free-text stdout. If a role exits without writing it, the orchestrator treats that as a hard failure (`orchestrate.sh` line: `[[ ! -f "$RESULT_FILE" ]] → exit 1`), because a role that can't confirm its own output can't be trusted to have done it correctly.
 
-**Why the draft/copy indirection for PLAN and REVIEW:** these two are meant to be permanent, git-committed artifacts under `.claude/context/`, matching the existing `PLAN_A/B/C_*.md` convention — but the Spec/Reviewer agents that produce them are headless roles subject to the `.claude/` write protection described in §2. They draft into `pipeline/` instead; the orchestrator (unrestricted, since it's not itself a permission-gated `claude -p` call) does a plain `cp` into the real location right after the stage passes.
+**History:** before the work-items layout, PLAN/REVIEW were drafted in `pipeline/` and copied by the orchestrator into `.claude/context/`, because `.claude/**` is write-protected for headless agents (§2). Writing straight to `work-items/<id>/` removes that indirection. The old files are preserved unchanged under `archive/.claude/context/`.
 
 ---
 
@@ -82,8 +83,8 @@ The orchestrator only reads this file to decide pass/fail — never the role's f
 checkout feature/<Feature>
   │
   ▼
-[Spec Agent]  — skipped if PLAN_<Feature>.md already exists
-  │  commit: "spec: draft PLAN_<Feature>.md"
+[Spec Agent]  — skipped if work-items/<id>/design.md already exists
+  │  commit: "spec: requirements and design for <Feature> (#<id>)"
   ▼
 [Unit Test Agent] — writes tests, confirms they fail for the right reason
   │  commit: "test: add failing tests for <Feature>"
@@ -113,27 +114,28 @@ STOP — report "ready to merge", orchestrator does not push or merge
 
 ```bash
 cd finance-app
-.claude/orchestration/orchestrate.sh FilterBar
+.claude/orchestration/orchestrate.sh Portfolio --item 13   # 13 = GitHub issue = work-items/13/
 ```
 
-- If `.claude/context/PLAN_FilterBar.md` already exists (as it does for the three planned Account Listing features), the Spec stage is skipped and the pipeline starts at Unit Test.
+- `--item <issue#>` is required. The request is read from `work-items/<id>/request.md`, or copied there from `pipeline/REQUEST_<Feature>.md`.
+- If `work-items/<id>/design.md` already exists, the Spec stage is skipped and the pipeline starts at Unit Test.
 - Prerequisites for the E2E stage are the same as manual E2E runs: nothing else needs to be running beforehand — the E2E Agent starts the backend itself (`mvn spring-boot:run`, per `rules/e2e.md`).
-- On any halt, `pipeline/WORKFLOW_STATE.json` still reflects the last attempted stage, and `pipeline/.last_<role>.json` holds that role's full transcript for debugging.
+- On any halt, `work-items/<id>/workflow-state.json` still reflects the last attempted stage, and `pipeline/.last_<role>.json` holds that role's full transcript for debugging.
 
 **Flags** (see `docs/REQUEST_WorkflowImprovements.md`):
 
 | Command | Effect |
 |---|---|
-| `orchestrate.sh F` | Resume after the last completed stage (`completed` in the state file). After a Dev escalation, commit your manual fix and re-run: it verifies with `mvn test`, then continues at Reviewer. |
-| `orchestrate.sh F --from <stage>` | Start at `<stage>`, continue to the end. |
-| `orchestrate.sh F --stage <stage>` | Run only `<stage>` (same prompt, model, settings, cost log, commit), then exit. |
-| `orchestrate.sh F --stage reviewer --no-loop` | One review pass, no test/dev fix rounds. |
+| `orchestrate.sh F --item N` | Resume after the last completed stage (`completed` in the state file). After a Dev escalation, commit your manual fix and re-run: it verifies with `mvn test`, then continues at Reviewer. |
+| `orchestrate.sh F --item N --from <stage>` | Start at `<stage>`, continue to the end. |
+| `orchestrate.sh F --item N --stage <stage>` | Run only `<stage>` (same prompt, model, settings, cost log, commit), then exit. |
+| `orchestrate.sh F --item N --stage reviewer --no-loop` | One review pass, no test/dev fix rounds. |
 | `--force` | Skip the prerequisite check (earlier stages completed) and archive an active foreign state file. |
-| `MAX_COST_USD=15 orchestrate.sh F` | Per-feature budget (default 10), summed over `COST_F.md`; checked before and after each agent call. |
+| `MAX_COST_USD=15 orchestrate.sh F --item N` | Per-feature budget (default 10), summed over `work-items/N/cost.md`; checked before and after each agent call. |
 
 **Exit codes:** 0 pass · 1 stage failed · 2 escalated (retry cap or budget) · 3 checkpoint/state refused · 4 pre-flight failed · 64 usage.
 
-**Pre-flight** (before any token is spent): `claude`/`jq`/`mvn`/`git` on PATH, git identity set, working tree clean (except `pipeline/` and the cost log), request file present in `pipeline/` or `.claude/context/` when starting at Spec. A finished foreign `WORKFLOW_STATE.json` is archived to `pipeline/archive/`.
+**Pre-flight** (before any token is spent): `claude`/`jq`/`mvn`/`git` on PATH, git identity set, working tree clean (except `pipeline/`, the cost log and `handoff.md`), request file present in `work-items/<id>/` or `pipeline/` when starting at Spec. A finished foreign `workflow-state.json` is archived to `pipeline/archive/`.
 
 **Test defects:** Dev may answer `TEST_DEFECT` instead of working around a test that contradicts the plan; the orchestrator routes the report to the unit-test-agent, commits its fix, and re-runs Dev without consuming a Dev attempt (capped at `MAX_ATTEMPTS` defect rounds).
 
@@ -150,21 +152,21 @@ This section exists so future changes are made in the right file, not by re-deri
 | Change the retry caps | `MAX_ATTEMPTS` in `orchestration/orchestrate.sh` (currently 3 for both the Dev↔Test loop and the Dev↔Reviewer loop). |
 | Change the git strategy (e.g. squash instead of per-stage commits) | `commit_stage()` in `orchestration/orchestrate.sh`. |
 | Add a human approval gate mid-pipeline (not just at the end) | Insert an `exit` (or a wait/prompt) between the relevant stages in `orchestrate.sh` — today the only built-in human gate is after E2E passes. |
-| Add a new role (e.g. a security-review stage) | 1) new `orchestration/settings/<role>.settings.json` with its own `deny` list, 2) new `rules/<role>.md` contract ending in a `RESULT.json` write instruction, 3) a new stage block in `orchestrate.sh` wired into the sequence. |
-| Change the plan format all roles read | `context/PLAN_template.md` — every role's prompt points at this; changing its section numbers means updating whichever `rules/*.md` cites a section number (e.g. "Read PLAN section 4"). |
+| Add a new role (e.g. a security-review stage) | 1) new `orchestration/settings/<role>.settings.json` with its own `deny` list, 2) new `rules/<role>.md` contract ending in a `result.json` write instruction, 3) a new stage block in `orchestrate.sh` wired into the sequence. |
+| Change the document format all roles read | `templates/requirements.md`, `templates/design.md` — stage prompts refer to sections by name ("Acceptance criteria", "Test approach"), so renaming those headings means updating the prompts in `orchestrate.sh`. |
 
 **Sanity checks after any change:**
 ```bash
 jq empty finance-app/.claude/orchestration/settings/*.json   # settings JSON still valid
 bash -n finance-app/.claude/orchestration/orchestrate.sh     # script syntax still valid
 ```
-For behaviour changes, run the script in a throwaway git repo with fake `claude`/`mvn` executables on `PATH` (the fake `claude` writes `pipeline/RESULT.json` and prints a usage JSON); this exercises resume, flags, budget and cost-log logic without spending tokens.
+For behaviour changes, run the script in a throwaway git repo with fake `claude`/`mvn` executables on `PATH` (the fake `claude` writes `work-items/<id>/result.json` and prints a usage JSON); this exercises resume, flags, budget and cost-log logic without spending tokens.
 
 ---
 
 ## 7. Known limitations
 
 - **Cost/latency.** Every stage is a cold process that reloads `CLAUDE.md`, the relevant `rules/*.md`, and the plan file from scratch. A 5-stage feature pays that fixed overhead 5 times (more with retries) — slower wall-clock than one continuous interactive session, traded for the enforcement guarantee in §1.
-- **Spec Kit is process-only.** `rules/spec.md` borrows Spec Kit's specify → clarify → plan discipline, but does not use the actual Spec Kit CLI (it requires installing `uv` and produces `spec.md`/`plan.md` in a different shape than `PLAN_template.md`). The Spec Agent's deliverable is still a `PLAN_<X>.md` conforming to the existing template, so no downstream role needed to change.
+- **Spec Kit is process-only.** `rules/spec.md` borrows Spec Kit's specify → clarify → plan discipline, but does not use the actual Spec Kit CLI (it requires installing `uv` and produces `spec.md`/`plan.md` in a different shape than the project templates). The Spec Agent's deliverables are `requirements.md` and `design.md` from `templates/`.
 - **E2E failure routing is manual.** The orchestrator halts rather than guessing whether an E2E failure is a production bug (→ Dev) or a bad fixture/assertion (→ Unit Test Agent).
 - **No automatic merge.** By design (see §4) — confirmed as the preferred default when this pipeline was designed, so a fully green pipeline is a recommendation, not an autonomous merge decision.

@@ -47,7 +47,7 @@ declare -A AGENT_MODEL=(
 STAGES=(spec unit_test dev reviewer e2e)
 
 log() { printf '[orchestrator] %s\n' "$*"; }
-usage() { log "Usage: orchestrate.sh <FeatureName> [--from <stage> | --stage <stage> [--no-loop]] [--force]"; log "$*"; exit 64; }
+usage() { log "Usage: orchestrate.sh <FeatureName> --item <issue#> [--from <stage> | --stage <stage> [--no-loop]] [--force]"; log "$*"; exit 64; }
 
 stage_index() {
   local s="$1" i
