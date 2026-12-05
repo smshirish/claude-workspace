@@ -17,7 +17,7 @@ Update agent definitions and related setup files so that agents consistently fol
 - Agent limits verified:
   - Do not modify live documents after approval (unless a human reopens them). Keep.
   - Do not create or close GitHub issues. Keep.
-  - Agents may push branches by default. Merge only with human approval.
+  - Agents may push branches by default so work is not lost. They must not merge branches.
   - Agent code may be updated only in the context of a GitHub issue and with human approval.
 
 ## Requirements
@@ -44,7 +44,7 @@ Update agent definitions and related setup files so that agents consistently fol
 9. Agent limits:
    - Agents must not modify live documents after they are approved (unless a human reopens them).
    - Agents must not create or close GitHub issues.
-   - Agents may push branches by default. Merge only with human approval.
+   - Agents may push branches by default so that work is not lost. Agents must not merge branches.
    - Agent code may be updated only in the context of a GitHub issue and with human approval.
 
 ## Acceptance criteria
