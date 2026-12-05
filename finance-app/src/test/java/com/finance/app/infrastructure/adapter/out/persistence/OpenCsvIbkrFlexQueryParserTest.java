@@ -86,6 +86,21 @@ class OpenCsvIbkrFlexQueryParserTest {
                 .isInstanceOf(CsvRowValidationException.class);
     }
 
+    // T.PARSER6 — position row with unparseable numeric field must collect the error and throw
+    // CsvRowValidationException, not propagate a raw NumberFormatException (Requirement 13)
+    @Test
+    void parse_positionRowWithUnparseableQuantity_throwsCsvRowValidationException() {
+        var csv = """
+                "Open Positions","Header","Symbol","Description","Asset Class","Currency","Quantity","Cost Basis","Mark Price","Position Value","FIFO Unrealized P&L","Report Date"
+                "Open Positions","Data","AAPL","Apple Inc","STK","USD","INVALID","1500.00","170.00","1700.00","200.00","2024-12-01"
+                "Trades","Header","Symbol","Date/Time","Quantity","T. Price","Proceeds","Comm/Fee","FIFO Realized P&L","Currency"
+                "Trades","Data","MSFT","2024-11-15 10:30:00","5","400.00","2000.00","-5.00","150.00","USD"
+                """;
+
+        assertThatThrownBy(() -> sut.parse(toStream(csv), "test.csv"))
+                .isInstanceOf(CsvRowValidationException.class);
+    }
+
     private InputStream toStream(String csv) {
         return new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8));
     }
