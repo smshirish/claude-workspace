@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# Zero-cost wall-violation tests for role-guard.sh (PreToolUse hook) and stage-check.sh (diff backstop).
+# Exit 0 iff every case passes.
+set -uo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$HERE/../../.." && pwd)"
+pass=0; fail=0
+ok()  { pass=$((pass+1)); printf 'PASS  %s\n' "$*"; }
+bad() { fail=$((fail+1)); printf 'FAIL  %s\n' "$*"; }
+
+# expect <allow|deny|none> <role> <tool> <json tool_input> <label>
+# role is passed the way orchestrate.sh does (ROLE_GUARD_ROLE); "sub:<type>" passes it as agent_type instead.
+expect() {
+  local want="$1" role="$2" tool="$3" input="$4" label="$5" got envrole="" at=""
+  case "$role" in sub:*) at="${role#sub:}" ;; -) ;; *) envrole="$role" ;; esac
+  got=$(jq -cn --arg a "$at" --arg t "$tool" --argjson i "$input" --arg c "$ROOT" \
+      '{hook_event_name:"PreToolUse",tool_name:$t,tool_input:$i,cwd:$c} + (if $a=="" then {} else {agent_type:$a} end)' \
+    | ROLE_GUARD_ROLE="$envrole" CLAUDE_PROJECT_DIR="$ROOT" "$HERE/role-guard.sh" \
+    | jq -r '.hookSpecificOutput.permissionDecision // "none"' 2>/dev/null)
+  [ -z "$got" ] && got=none
+  [ "$got" = "$want" ] && ok "$(printf '%-16s %-5s %s' "$role" "$want" "$label")" \
+                       || bad "$(printf '%-16s want=%s got=%s  %s' "$role" "$want" "$got" "$label")"
+}
+w() { jq -cn --arg p "$1" '{file_path:$p,content:"x"}'; }
+b() { jq -cn --arg c "$1" '{command:$c}'; }
+
+# --- per role: allowed + violating write, allowed + violating bash ----------------------
+expect allow spec-agent      Write "$(w pipeline/PLAN_X.md)"                    "write own plan"
+expect deny  spec-agent      Write "$(w src/main/java/A.java)"                  "write prod code"
+expect deny  spec-agent      Bash  "$(b 'mvn test')"                            "run maven"
+expect allow unit-test-agent Write "$(w src/test/java/ATest.java)"              "write test"
+expect deny  unit-test-agent Edit  "$(w "$ROOT/src/main/java/A.java")"          "edit prod code (abs path)"
+expect allow unit-test-agent Bash  "$(b 'mvn test -q 2>&1 | tail -40')"         "mvn test piped"
+expect allow unit-test-agent Bash  "$(b 'mkdir -p src/test/java/x')"            "mkdir"
+expect deny  unit-test-agent Bash  "$(b 'mvn spring-boot:run')"                 "start app"
+expect deny  unit-test-agent Bash  "$(b 'mvn spring-boot:run -Dskip=test')"     "start app disguised as test"
+expect allow dev-agent       Write "$(w src/main/java/A.java)"                  "write prod code"
+expect deny  dev-agent       Edit  "$(w src/test/java/ATest.java)"              "edit test"
+expect deny  dev-agent       Write "$(w src/main/../test/java/ATest.java)"      "edit test via ../"
+expect deny  dev-agent       Write "$(w e2e/tests/a.spec.ts)"                   "write e2e"
+expect allow dev-agent       Bash  "$(b 'mvn -q test -Dtest=ATest')"            "mvn -q test"
+expect allow dev-agent       Bash  "$(b 'mvn test > /tmp/t.log 2>&1; tail /tmp/t.log')" "redirect to /tmp"
+expect deny  dev-agent       Bash  "$(b 'echo x > src/test/java/ATest.java')"   "bash redirect into tests"
+expect deny  dev-agent       Bash  "$(b 'mvn test; cp a src/test/java/B.java')" "compound sneak"
+expect deny  dev-agent       Bash  "$(b 'sed -i s/a/b/ src/test/java/ATest.java')" "sed -i"
+expect deny  dev-agent       Bash  "$(b 'git add -A')"                          "git add"
+expect allow reviewer-agent  Write "$(w pipeline/REVIEW_X.md)"                  "write review"
+expect deny  reviewer-agent  Write "$(w src/main/java/A.java)"                  "write prod code"
+expect allow reviewer-agent  Bash  "$(b 'git diff main...feature/X')"           "git diff"
+expect deny  reviewer-agent  Bash  "$(b 'npx playwright test')"                 "run e2e"
+expect allow e2e-agent       Write "$(w e2e/tests/a.spec.ts)"                   "write e2e spec"
+expect deny  e2e-agent       Write "$(w src/main/resources/templates/a.html)"   "write template"
+expect allow e2e-agent       Bash  "$(b 'cd e2e && source ../bin/env.sh && npx playwright test')" "run e2e"
+expect allow e2e-agent       Bash  "$(b 'bin/start.sh > /tmp/app.log 2>&1 &')" "start app in background"
+expect allow e2e-agent       Bash  "$(b 'kill $(lsof -t -i:8080)')"             "kill by port"
+expect deny  e2e-agent       Bash  "$(b 'bin/start.sh & cp x src/main/A.java')" "background sneak"
+expect deny  e2e-agent       Bash  "$(b 'mvn test')"                            "run unit tests"
+# --- shared walls ---------------------------------------------------------------------
+for r in spec-agent unit-test-agent dev-agent reviewer-agent e2e-agent; do
+  expect deny $r Bash  "$(b 'git commit -am x')"                 "git commit"
+  expect deny $r Write "$(w .claude/settings.json)"              "write .claude/"
+done
+expect deny  dev-agent       Write "$(w /etc/passwd)"                           "write outside project"
+expect deny  dev-agent       Bash  "$(b 'cat $(echo /etc/passwd)')"             "command substitution"
+expect deny  sub:dev-agent   Write "$(w src/test/java/ATest.java)"              "role via agent_type"
+expect none  -               Write "$(w src/main/java/A.java)"                  "no role → no opinion"
+
+# --- diff backstop (Bash-written files the hook could not see) ---------------------------
+T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
+mkdir -p "$T/p/.claude/orchestration/hooks"
+cp "$HERE"/{policy.sh,stage-check.sh} "$T/p/.claude/orchestration/hooks/"
+( cd "$T/p" && mkdir -p src/main/java src/test/java && echo a >src/main/java/A.java && echo t >src/test/java/T.java \
+  && git init -q && git add -A && git -c user.name=t -c user.email=t@t commit -q -m base )
+SC="$T/p/.claude/orchestration/hooks/stage-check.sh"
+# back <want-exit> <role> <pre-stage shell> <stage shell> <label>
+back() {
+  ( cd "$T/p" && git checkout -q -- . && git clean -qfd && eval "$3" )
+  "$SC" snapshot "$T/snap"
+  ( cd "$T/p" && eval "$4" )
+  "$SC" check "$2" "$T/snap" >/dev/null; local got=$?
+  [ "$got" = "$1" ] && ok "$(printf '%-16s exit=%s backstop %s' "$2" "$1" "$5")" \
+                    || bad "$(printf '%-16s want=%s got=%s backstop %s' "$2" "$1" "$got" "$5")"
+}
+back 1 dev-agent       true  'echo x >src/test/java/Sneak.java'  "new test file"
+back 1 dev-agent       true  'echo x >>src/test/java/T.java'     "modified test file"
+back 1 dev-agent       true  'rm src/test/java/T.java'           "deleted test file"
+back 0 dev-agent       true  'echo x >>src/main/java/A.java'     "own prod file"
+back 0 unit-test-agent true  'echo x >src/test/java/Ok.java'     "own test file"
+back 1 unit-test-agent true  'echo x >>src/main/java/A.java'     "prod file"
+back 0 unit-test-agent 'echo dev >>src/main/java/A.java' 'echo x >>src/test/java/T.java' "prior uncommitted dev work not blamed"
+back 1 unit-test-agent 'echo dev >>src/main/java/A.java' 'echo more >>src/main/java/A.java' "further change to already-dirty prod file"
+back 1 reviewer-agent  true  'echo x >>src/main/java/A.java'     "prod file"
+back 1 spec-agent      true  'mkdir -p e2e && echo x >e2e/x.ts'  "e2e file"
+back 1 e2e-agent       true  'echo x >>src/main/java/A.java'     "prod file"
+
+echo "---- $pass passed, $fail failed"
+[ "$fail" -eq 0 ]

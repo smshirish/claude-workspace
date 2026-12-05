@@ -12,5 +12,18 @@
       "Bash(git merge*)"
     ],
     "defaultMode": "acceptEdits"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/orchestration/hooks/role-guard.sh"
+          }
+        ]
+      }
+    ]
   }
 }
