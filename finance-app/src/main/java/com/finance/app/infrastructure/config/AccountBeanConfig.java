@@ -7,7 +7,7 @@ import com.finance.app.domain.port.in.SnapshotAwareGetAllAccountsUseCase;
 import com.finance.app.domain.port.in.ImportAccountsUseCase;
 import com.finance.app.domain.port.out.AccountFileParser;
 import com.finance.app.domain.port.out.AccountIdResolver;
-import com.finance.app.domain.port.out.AccountRepository;
+import com.finance.app.domain.port.out.SnapshotAwareAccountRepository;
 import com.finance.app.infrastructure.adapter.out.persistence.JsonFileAccountIdResolver;
 import com.finance.app.infrastructure.adapter.out.persistence.OpenCsvAccountParser;
 import org.springframework.beans.factory.annotation.Value;
@@ -40,25 +40,25 @@ public class AccountBeanConfig {
     // so @MockBean on one port in older tests doesn't remove the others from the context.
     @Bean
     public ImportAccountsUseCase importAccountsUseCase(AccountFileParser parser,
-                                                        @Lazy AccountRepository repository) {
+                                                        @Lazy SnapshotAwareAccountRepository repository) {
         return new AccountApplicationService(parser, repository);
     }
 
     @Bean
     public SnapshotAwareGetAllAccountsUseCase getAllAccountsUseCase(AccountFileParser parser,
-                                                        @Lazy AccountRepository repository) {
+                                                        @Lazy SnapshotAwareAccountRepository repository) {
         return new AccountApplicationService(parser, repository);
     }
 
     @Bean
     public SnapshotAwareFilterAccountsUseCase filterAccountsUseCase(AccountFileParser parser,
-                                                        @Lazy AccountRepository repository) {
+                                                        @Lazy SnapshotAwareAccountRepository repository) {
         return new AccountApplicationService(parser, repository);
     }
 
     @Bean
     public GetSnapshotDatesUseCase getSnapshotDatesUseCase(AccountFileParser parser,
-                                                            @Lazy AccountRepository repository) {
+                                                            @Lazy SnapshotAwareAccountRepository repository) {
         return new AccountApplicationService(parser, repository);
     }
 }
