@@ -11,8 +11,8 @@
 - [ ] Requirements review
 - [x] Design
 - [ ] Design review
-- [ ] Implementation
-- [ ] Tests
+- [x] Implementation (review round 1 fix applied, not yet re-reviewed)
+- [x] Tests (unit; all pass)
 - [ ] E2E
 - [ ] Done
 
@@ -26,12 +26,22 @@
 - `requirements.md` written: 14 requirements, 15 acceptance criteria.
 - `design.md` written: full component list, data flow, test approach (unit, MockMvc, E2E with screenshot plan), risks.
 
+- Unit tests (`ea3b0cc`, defect fix `e901c3e`), implementation (`af9f9ec`), review round 1 REQUEST_CHANGES (`096b326`), tests for review feedback (`8257b2a`).
+- Dev fix for review round 1 (error collection in `parsePositions`, CSV quoting via OpenCSV in `CsvFileIbkrSnapshotRepository`) — committed by hand after the pipeline stopped; `mvn test` passes.
+
 ## What's failing / blocked
 
 - IBKR CSV column names are unconfirmed (see open items above). The pipeline can proceed through unit-test and dev stages using the column names documented in `design.md`; the parser must be written to look up columns by name so a mismatch surfaces a schema error rather than silent data corruption.
 
 ## Next
 
+**Paused 2026-12-05 22:09 UTC** — pipeline hit the per-feature budget ($10.39 > $10) after the round-1 dev fix. Resume at review round 2, with a higher cap (spend is summed over `cost.md`):
+
+    MAX_COST_USD=20 .claude/orchestration/orchestrate.sh Portfolio --item 13 --from reviewer
+
+Remaining: review (up to 3 rounds), then E2E.
+
+Original plan (superseded by the above):
 - Requirements review agent: review `requirements.md` against `request.md`.
 - Design review agent: review `design.md`; extract any load-bearing decisions to `docs/adr/` (especially the IBKR CSV parsing strategy and snapshot file-naming convention).
 - Unit Test agent: write stubs and tests per `design.md § Test approach`.
@@ -51,3 +61,4 @@
 - 2026-12-05 21:14 — unit_test PASS: 21 new tests written (IDs: T.FX1-2, T.SVC1-3, T.PARSER1-5, T.FXREPO1-2, T.IBREPO1-3, T.WEB1-6); 18 fail for expected reasons (UnsupportedOperationException from stubs or HTTP 404 for missing routes); 3 pass as pre-production invariants (FxRates domain logic and unauthenticated security redirect); no compile errors; all 151 pre-existing tests pass
 - 2026-12-05 21:52 — dev PASS (attempt 1): All portfolio tests pass; production implementation complete with PortfolioApplicationService, PortfolioController, OpenCsvIbkrFlexQueryParser, CsvFileIbkrSnapshotRepository, JsonFxRateConfigRepository, and portfolio.html.
 - 2026-12-05 21:54 — reviewer round 1: FAIL — REQUEST_CHANGES: Critical issue in position row error handling violates Requirement 13 (error collection contract); two deferred issues (CSV quoting, test coverage gaps)
+- 2026-12-05 22:09 — reviewer ESCALATED: budget exceeded: $10.386923 spent on Portfolio > MAX_COST_USD=$10 — escalating to human. See work-items/13/cost.md

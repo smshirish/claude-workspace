@@ -109,21 +109,29 @@ public class OpenCsvIbkrFlexQueryParser implements IbkrFlexQueryParser {
     }
 
     private List<IbkrPosition> parsePositions(List<String[]> rows, Map<String, Integer> idx) {
+        List<RowValidationError> errors = new ArrayList<>();
         List<IbkrPosition> result = new ArrayList<>();
+        int dataRowNumber = 1;
         for (String[] row : rows) {
-            result.add(new IbkrPosition(
-                    col(row, idx, "Symbol"),
-                    col(row, idx, "Description"),
-                    col(row, idx, "Asset Class"),
-                    col(row, idx, "Currency"),
-                    decimal(row, idx, "Quantity"),
-                    decimal(row, idx, "Cost Basis"),
-                    decimal(row, idx, "Mark Price"),
-                    decimal(row, idx, "Position Value"),
-                    decimal(row, idx, "FIFO Unrealized P&L"),
-                    LocalDate.parse(col(row, idx, "Report Date"), DATE_FMT)
-            ));
+            try {
+                result.add(new IbkrPosition(
+                        col(row, idx, "Symbol"),
+                        col(row, idx, "Description"),
+                        col(row, idx, "Asset Class"),
+                        col(row, idx, "Currency"),
+                        decimalChecked(row, idx, "Quantity", dataRowNumber, errors),
+                        decimalChecked(row, idx, "Cost Basis", dataRowNumber, errors),
+                        decimalChecked(row, idx, "Mark Price", dataRowNumber, errors),
+                        decimalChecked(row, idx, "Position Value", dataRowNumber, errors),
+                        decimalChecked(row, idx, "FIFO Unrealized P&L", dataRowNumber, errors),
+                        LocalDate.parse(col(row, idx, "Report Date"), DATE_FMT)
+                ));
+            } catch (CsvRowValidationException e) {
+                errors.addAll(e.getRowErrors());
+            }
+            dataRowNumber++;
         }
+        if (!errors.isEmpty()) throw new CsvRowValidationException(errors);
         return result;
     }
 
