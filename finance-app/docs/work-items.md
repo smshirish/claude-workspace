@@ -26,6 +26,8 @@ Significant decisions that should outlive a single work item are extracted into 
 - Future agents read `docs/adr/` before making related decisions so they do not redo or ignore past choices.
 - See `docs/adr/README.md` for the full process and template.
 
+**Future work — agent instructions:** Minimal ADR instructions for agents live in `docs/adr/agent-instructions.md`. When agents are updated, copy them into `.claude/agents/project-guide.md` (preferred) so they are not forgotten.
+
 ## Folder layout
 
 ```
@@ -47,6 +49,7 @@ finance-app/work-items/
 finance-app/docs/adr/
   README.md
   template.md
+  agent-instructions.md
   NNNN-title.md
 ```
 
