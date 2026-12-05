@@ -1,13 +1,6 @@
 # Design
 
-**Issue:** #ISSUE_NUMBER  
-**Status:** Draft | Review closed — this document is current
-
-## Open items
-
-(Short links only. Remove once resolved. Agents check this section.)
-
-- None
+**Issue:** #ISSUE_NUMBER
 
 ## Overview
 
@@ -31,6 +24,10 @@ High-level approach.
 
 - ...
 
+## Related ADRs
+
+- None
+
 ## Agentic instructions
 
 Guidelines for how agents should use the documents in this work item.
@@ -40,18 +37,19 @@ Guidelines for how agents should use the documents in this work item.
 | Document | How agents should use it |
 |----------|--------------------------|
 | `request.md` | Read for original intent. Do not modify. |
-| `requirements.md` | Treat as the single source of truth for what to build. Do not read the review unless linked from Open items. |
-| `requirements-review.md` | Historical record only. Do not read unless explicitly linked. |
-| `design.md` | Treat as the single source of truth for how to build. |
-| `design-review.md` | Historical record only. Do not read unless explicitly linked. |
-| `handoff.md` | Update status after each stage. |
+| `requirements.md` | Single source of truth for what to build. |
+| `requirements-review.md` | Historical record only. Do not read unless linked from handoff. |
+| `design.md` | Single source of truth for how to build. |
+| `design-review.md` | Historical record only. Do not read unless linked from handoff. |
+| `handoff.md` | Status and open items. Update after each stage. |
 | `cost.md` | Record approximate token usage for the stage. |
+| `docs/adr/` | Read related ADRs before deciding. |
 
 ### Stage rules
 
-- Agents must not edit live design & implementation documents after they are approved, unless the human explicitly reopens them.
+- Agents must not edit live documents after they are approved, unless the human explicitly reopens them.
 - Agent artifacts (`handoff.md`, `cost.md`, `result.json`, etc.) may be written freely.
-- If an agent needs a clarification that changes requirements or design, stop and record the question in `handoff.md` instead of proceeding.
+- If an agent needs a clarification that changes requirements or design, stop and record the question in `handoff.md`.
 - Do not duplicate content between a live document and its review record.
 
 ### Out of scope for agents
