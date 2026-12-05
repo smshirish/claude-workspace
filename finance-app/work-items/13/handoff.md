@@ -48,3 +48,4 @@
 (Appended by orchestrate.sh.)
 
 - 2026-12-05 17:37 — spec PASS: Requirements (14 req, 15 AC) and design (components, data flow, test approach) written for Portfolio MVP; one open item flagged: IBKR CSV column names need confirmation from a sample export.
+- 2026-12-05 21:14 — unit_test PASS: 21 new tests written (IDs: T.FX1-2, T.SVC1-3, T.PARSER1-5, T.FXREPO1-2, T.IBREPO1-3, T.WEB1-6); 18 fail for expected reasons (UnsupportedOperationException from stubs or HTTP 404 for missing routes); 3 pass as pre-production invariants (FxRates domain logic and unauthenticated security redirect); no compile errors; all 151 pre-existing tests pass
