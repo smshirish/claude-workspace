@@ -4,7 +4,7 @@
 
 ## Overview
 
-Add concise agent instructions so that every agent follows the work-items document structure by default. The instructions live in the shared project guide and are referenced from individual agent settings.
+Add concise agent instructions so that every agent follows the work-items document structure by default. The instructions live in the shared project guide, are referenced from agent settings, and the agent-specific rule files under `.claude/rules/` are updated to match.
 
 ## Components
 
@@ -12,12 +12,16 @@ Add concise agent instructions so that every agent follows the work-items docume
    - Add a new section “Document structure and agent rules”.
    - Content is taken from the requirements (live documents, handoff, ADR extraction, limits).
 
-2. **Agent settings files** under `.claude/orchestration/settings/`
+2. **Agent rule files** under `.claude/rules/`
+   - Update each rule file so it references the new work-items structure instead of the old `.claude/context/PLAN_*.md` paths.
+   - Keep the files short. Do not duplicate the full rules; point to the project guide where possible.
+
+3. **Agent settings files** under `.claude/orchestration/settings/`
    - Add a short “also read” note that points to the new section in `project-guide.md`.
    - Do not duplicate the full rules.
 
-3. **No other files**
-   - Do not change agent implementation code in this work item.
+4. **No other files**
+   - Do not change agent implementation code (orchestration scripts) in this work item.
    - Do not create new agent files.
 
 ## Data flow / behaviour
@@ -34,6 +38,7 @@ Add concise agent instructions so that every agent follows the work-items docume
 | File | Change |
 |------|--------|
 | `.claude/agents/project-guide.md` | Add document-structure rules section |
+| `.claude/rules/*.md` | Update to reference work-items structure instead of old PLAN_ paths |
 | `.claude/orchestration/settings/*.settings.json` | Add short “also read project-guide.md” note |
 
 ## Related ADRs
@@ -42,12 +47,12 @@ Add concise agent instructions so that every agent follows the work-items docume
 
 ## Test approach
 
-- Manual review of the updated guide and settings files.
-- Confirm the rules match the accepted requirements.
+- Manual review of the updated guide, rule files, and settings files.
+- Confirm the rules match the accepted requirements and no longer point to the old context paths.
 
 ## Risks / open questions
 
-- None. Scope is limited to documentation and settings notes.
+- None. Scope is limited to documentation, rule files, and settings notes.
 
 ## Agentic instructions
 
