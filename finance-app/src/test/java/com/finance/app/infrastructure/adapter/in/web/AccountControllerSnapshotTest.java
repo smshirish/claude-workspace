@@ -24,6 +24,7 @@ import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.Collections;
+import com.finance.app.domain.port.in.ImportResult;
 import java.util.List;
 
 import static org.mockito.BDDMockito.*;
@@ -157,7 +158,7 @@ class AccountControllerSnapshotTest {
     @Test
     @WithMockUser
     void importAccounts_success_redirectsWithAsOfDateAndImportSuccessParams() throws Exception {
-        given(importAccountsUseCase.importAccounts(any())).willReturn(List.of(CHASE, ALLY));
+        given(importAccountsUseCase.importAccounts(any())).willReturn(new ImportResult(3, SEP_30));
 
         var csvFile = new MockMultipartFile(
                 "file", "accounts.csv", "text/csv",
