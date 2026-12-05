@@ -1,6 +1,24 @@
 # FR-5: Single-Session + Hooks Prototype — Evaluation Report
 
-Status: **prototype built; walls verified; cost comparison pending one paid run** (AC-8 partially met).
+Status: **DECIDED 2026-12-05: single-session design not adopted; its walls were moved into `orchestrate.sh`.**
+The prototype (sections 1–4 below) is archived on branch `archive_notmerged_fr5_single_session` (3153ff4), not merged.
+
+## 0. Decision
+
+- Measurements (`pipeline/.last_*.json`: `duration_ms` vs `duration_api_ms`) show stage time is model time:
+  - spec: 347 of 356 s;
+  - unit-test: 1227 of 1364 s over 56 turns.
+  - Process start-up is only a few seconds. A single session would not fix slowness, and it moves retries and the review loop from bash into the model's prompt.
+- Kept: the **PreToolUse hook** and the **diff backstop**, now in the per-process orchestrator:
+  - `orchestrate.sh` `run_agent` exports `ROLE_GUARD_ROLE=<role>`. Every `settings/<role>.settings.json` registers `hooks/role-guard.sh`. The settings deny lists stay as a first layer.
+  - Before each agent call, `hooks/stage-check.sh snapshot` hashes every dirty/untracked file. Afterwards, `check` compares against that snapshot. A change outside the role's walls → **escalate (exit 2), nothing committed**. Because the check compares content, earlier uncommitted work (e.g. failed Dev attempts) is not blamed on the next stage.
+  - Hook denials are logged to `pipeline/.last_guard_<role>.jsonl`.
+- Tests:
+  - `hooks/test-walls.sh`: 55/55.
+  - Fake-claude harness: happy path, retry+TEST_DEFECT, review loop, and sneak → escalation.
+  - Live Haiku check ($0.035): the hook denied `mvn test; touch src/test/...`, which the old prefix rule `Bash(mvn test*)` let through.
+- Files listed in §1 that exist only on the archive branch: `orchestrate-session.sh`, `agents.json`, `settings/session.settings.json`, `hooks/session-cost.sh`, `hooks/stage-commit.sh`.
+- Still open, to speed things up: fewer turns and shorter output per stage (not FR-5).
 Branch: `workflow-design`. Request: `docs/REQUEST_WorkflowImprovements.md` §FR-5.
 
 ## 1. Design

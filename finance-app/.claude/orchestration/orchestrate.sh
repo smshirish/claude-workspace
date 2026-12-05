@@ -23,6 +23,7 @@ cd "$REPO_ROOT/finance-app"
 
 CTX=".claude/context"
 SETTINGS=".claude/orchestration/settings"
+GUARD=".claude/orchestration/hooks"
 # .claude/** is a hardcoded-protected path: headless Write/Edit/Bash calls are
 # denied there regardless of permissions.allow. Agents draft/write here instead;
 # the orchestrator (a plain trusted script, not permission-gated) copies
@@ -228,12 +229,22 @@ run_agent() {
   local model="${AGENT_MODEL[$role]:-claude-sonnet-4-6}"
   check_budget
   rm -f "$RESULT_FILE"
+  local snap="$PIPELINE/.last_snapshot_${role}.txt"
+  "$GUARD/stage-check.sh" snapshot "$snap"
+  # ROLE_GUARD_ROLE tells the PreToolUse hook (hooks/role-guard.sh) whose walls apply
+  ROLE_GUARD_ROLE="$role" ROLE_GUARD_LOG="$PWD/$PIPELINE/.last_guard_${role}.jsonl" \
   claude -p "$prompt" \
     --model "$model" \
     --settings "$SETTINGS/${role}.settings.json" \
     --permission-mode acceptEdits \
     --output-format json > "$PIPELINE/.last_${role}.json" || true
+  # diff backstop: files changed by the agent must lie inside the role's walls
+  # (checked before log_cost, which writes the orchestrator-owned COST file)
+  local violations=""
+  "$GUARD/stage-check.sh" check "$role" "$snap" >"$snap.violations" || violations=$(cat "$snap.violations")
   log_cost "$role" "$attempt" "$PIPELINE/.last_${role}.json"
+  [[ -z "$violations" ]] || escalate "WALL VIOLATION by $role — nothing committed, working tree left for inspection:
+$violations"
   if [[ ! -f "$RESULT_FILE" ]]; then
     fail_stage "ERROR: $role exited without writing RESULT.json — see $PIPELINE/.last_${role}.json"
   fi

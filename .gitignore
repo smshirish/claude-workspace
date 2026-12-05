@@ -10,7 +10,7 @@ finance-app/pipeline/WORKFLOW_STATE.json
 finance-app/pipeline/RESULT.json
 finance-app/pipeline/PLAN_*.md
 finance-app/pipeline/REVIEW_*.md
-finance-app/pipeline/.last_*.json
+finance-app/pipeline/.last_*
 finance-app/pipeline/archive/
 finance-app/tools/screenshots/node_modules/
 finance-app/tools/screenshots/output/

@@ -69,7 +69,7 @@ Before any agent call, verify and fail with a fix-it message:
 - Per-feature spend budget (e.g. `MAX_COST_USD`, default $10): stop and escalate when exceeded.
 
 ### FR-5: Evaluate single-session + hooks design (decision required, not yet chosen)
-> Prototype: see `docs/FR5_SingleSessionHooks.md` (walls verified 2026-12-05; cost comparison pending).
+> Decided 2026-12-05: single-session not adopted (archived on `archive_notmerged_fr5_single_session`); the hook and diff backstop are integrated into `orchestrate.sh`. See `docs/FR5_SingleSessionHooks.md` §0.
 Alternative to one-process-per-stage: one orchestrating session invoking role subagents, with walls enforced by hooks.
 - **PreToolUse** hook (not PostToolUse — Post fires after the write has happened) inspects the calling subagent's type and the target path; denies e.g. dev-agent `Edit|Write` on `src/test/**`. Hooks are evaluated by the harness, not the model — this addresses the objection in `agentic-workflow.md` §1 that sub-agents "share the parent's permission grant".
 - Backstop: after each stage, `git diff --name-only` checked against the role's allowed paths (catches writes via Bash).
