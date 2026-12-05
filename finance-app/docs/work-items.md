@@ -17,6 +17,15 @@ Templates for all of these live in `finance-app/templates/`.
 - Open items are surfaced with a short link or reference in the live document (or in `handoff.md`) so agents see them without reading the full review.
 - No duplication between a live document and its review.
 
+## Architecture Decision Records (ADRs)
+
+Significant decisions that should outlive a single work item are extracted into `docs/adr/`.
+
+- Extract during design review (preferred) or as a short check when closing the work item.
+- Link from the work item’s `design.md` under “Related ADRs”.
+- Future agents read `docs/adr/` before making related decisions so they do not redo or ignore past choices.
+- See `docs/adr/README.md` for the full process and template.
+
 ## Folder layout
 
 ```
@@ -34,6 +43,11 @@ finance-app/work-items/
     cost.md
     result.json
     workflow-state.json
+
+finance-app/docs/adr/
+  README.md
+  template.md
+  NNNN-title.md
 ```
 
 ## Design & implementation documents
@@ -47,6 +61,7 @@ These are the inputs and permanent records of the design process.
 | `requirements-review.md` | Record | Simplicity rebuttal. Commentary and closed findings only. |
 | `design.md` | Live | Plan / design document. Single source of truth for how to build. |
 | `design-review.md` | Record | Review of the design. Commentary and closed findings only. |
+| `docs/adr/NNNN-*.md` | Record | Significant decisions that outlive the work item. |
 
 ## Agent artifacts
 
@@ -66,8 +81,10 @@ These are outputs produced by agents while work is in progress. They track statu
 2. Create the folder `work-items/<issue-number>/`.
 3. Copy templates from `finance-app/templates/` and fill them in, in order (request → requirements → requirements-review → design → design-review).
 4. After a review is accepted, update the live document with the approved changes. Leave the review as a historical record with no duplicated content.
-5. As agents run, they read only the live documents and write their artifacts into the same folder.
-6. Later pipeline stages continue to follow the same pattern.
+5. During design review, extract any significant decisions into `docs/adr/` and link them from `design.md`.
+6. As agents run, they read only the live documents (and linked ADRs) and write their artifacts into the same folder.
+7. When closing the work item, do a short check for any missed ADRs.
+8. Later pipeline stages continue to follow the same pattern.
 
 ## Naming
 
@@ -75,6 +92,7 @@ These are outputs produced by agents while work is in progress. They track statu
 - Design documents are plain Markdown.
 - Agent artifacts may be Markdown or JSON as appropriate.
 - Reviews are always a separate file named `<stage>-review.md`.
+- ADRs are numbered `NNNN-short-title.md` under `docs/adr/`.
 
 ## Migration note
 
