@@ -50,6 +50,14 @@ Before any agent call, verify and fail with a fix-it message:
 - Add `--from <stage>` to start at an explicit stage without re-running earlier ones.
 - `--force` remains only for overriding the checkpoint validation.
 
+### FR-2a: Launch an individual stage by flag
+- `--stage <spec|unit_test|dev|reviewer|e2e>` runs exactly that one stage (same prompt, model, settings file, `RESULT.json` contract, cost logging and stage commit as in a full run), then exits.
+- Exit code reflects that stage's result (0 PASS, 1 FAIL, 2 escalation inside the stage's own retry loop).
+- `reviewer` keeps its internal review→test→dev loop; `--stage reviewer --no-loop` runs a single review pass only.
+- Checkpoint validation still applies (the stage's prerequisites must be committed, e.g. `reviewer` requires a committed dev stage); `--force` overrides.
+- `WORKFLOW_STATE.json` is updated as in a full run, so a later plain re-run (FR-2) resumes correctly after the stage.
+- Mutually exclusive with `--from`.
+
 ### FR-3: Route test defects back to the Test agent
 - Dev's `RESULT.json` may report `{"result":"TEST_DEFECT","tests":[...],"summary":"file:line — reason"}`.
 - Orchestrator then runs `unit-test-agent` once with that report, commits, and re-runs Dev — instead of spending remaining Dev retries.
@@ -80,6 +88,9 @@ Run each feature in its own git worktree so `git add -A` cannot capture user edi
 | AC-2 | With a `done` state file for another feature present, the run archives it and proceeds. |
 | AC-3 | After a Dev escalation (exit 2) and a manual fix commit, re-running starts at Reviewer; COST log shows no new unit-test/dev rows for the prior stages. |
 | AC-4 | `--from reviewer` skips Spec/Test/Dev. |
+| AC-4a | `--stage reviewer` runs only the review stage (plus its loop); COST log gains reviewer rows only (and loop rows if changes requested); no e2e row; state file shows `reviewer`. |
+| AC-4b | `--stage e2e` with no committed reviewer approval exits non-zero before any `claude -p` call unless `--force` is given. |
+| AC-4c | `--stage dev --from reviewer` is rejected with a usage error. |
 | AC-5 | Dev reporting `TEST_DEFECT` triggers exactly one unit-test-agent call, then Dev; Dev attempt count is not consumed by the defect. |
 | AC-6 | COST log has a cache-creation column and exactly one Total line, at the end, equal to the sum of all rows. |
 | AC-7 | Exceeding `MAX_COST_USD` exits 2 with the running total. |
