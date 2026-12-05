@@ -4,6 +4,8 @@ One folder per feature (named after its GitHub issue number).
 
 Documents are split into two categories. See `../docs/work-items.md` for the full process.
 
+**Templates** live in `../templates/`. Copy the ones you need into the issue folder.
+
 ## Design & implementation documents
 
 | File | Purpose |
