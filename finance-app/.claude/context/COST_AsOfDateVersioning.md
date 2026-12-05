@@ -11,3 +11,4 @@
 | dev-agent | 3 | claude-sonnet-4-6 | 252802 | 13 | 8288 | 479719 | 0.5029647 |
 
 **Total cost: $6.563446 USD**
+| reviewer-agent | 1 | claude-haiku-4-5-20251001 | 103295 | 154 | 7844 | 1206902 | 0.2939442 |
