@@ -1,14 +1,7 @@
 # Requirements
 
 **Issue:** #ISSUE_NUMBER  
-**Title:** Feature title  
-**Status:** Draft | Review closed — this document is current
-
-## Open items
-
-(Short links only. Remove once resolved. Agents check this section.)
-
-- None
+**Title:** Feature title
 
 ## Summary
 
@@ -36,4 +29,4 @@ One-paragraph description of the feature.
 
 ## Notes for agents
 
-This is the live requirements document. Treat it as the single source of truth. Do not read `requirements-review.md` unless an open item above links to it.
+This is the live requirements document. Treat it as the single source of truth. Status and open items live in `handoff.md`. Do not read `requirements-review.md` unless handoff links to it.
