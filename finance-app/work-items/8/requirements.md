@@ -11,7 +11,10 @@ Update agent definitions and related setup files so that agents consistently fol
 
 - What should agents do with the new structure? → Follow it exactly as defined in `docs/work-items.md` and `docs/adr/README.md`.
 - Should we change agent code now? → No. This work item is design only. Implementation happens after the design is approved.
-- Where should the instructions live? → Preferred location is `.claude/agents/project-guide.md` (already noted as future work).
+- Where should the instructions live? → `.claude/agents/project-guide.md` plus a short “also read” note in each relevant agent settings file.
+- How strict on conflicts? → Stop and record in `handoff.md`. Do not continue or re-decide.
+- Who extracts ADRs? → Any design or design-review agent.
+- How to treat old/archived work? → Agents ignore the archive by default. Extracting ADRs from the archive is a separate backlog item.
 
 ## Requirements
 
@@ -24,11 +27,15 @@ Update agent definitions and related setup files so that agents consistently fol
 
 3. Agents must treat review records (`requirements-review.md`, `design-review.md`) as historical. They must not duplicate content from the live documents into the reviews.
 
-4. During design review, agents must extract significant decisions into `docs/adr/` and link them from `design.md` under “Related ADRs”.
+4. During design review, any design or design-review agent must extract significant decisions into `docs/adr/` and link them from `design.md` under “Related ADRs”.
 
-5. Agent definitions and setup files must be updated so the above behaviour is the default (design only in this work item).
+5. If an agent finds an open item or a conflict with an accepted ADR, it must stop and record the issue in `handoff.md`. It must not continue or re-decide.
 
-6. The preferred place for the new instructions is `.claude/agents/project-guide.md`. Other setup files may reference it.
+6. Agent definitions and setup files must be updated so the above behaviour is the default (design only in this work item).
+
+7. Instructions go in `.claude/agents/project-guide.md`, with a short “also read” note in each relevant agent settings file under `.claude/orchestration/settings/`.
+
+8. Agents ignore files under `archive/` by default. Extracting ADRs from archived items is tracked as a long-term backlog item in `docs/backlog.md`.
 
 ## Acceptance criteria
 
@@ -40,6 +47,7 @@ Update agent definitions and related setup files so that agents consistently fol
 
 - Actually modifying agent code or prompts in this work item.
 - Migrating existing `.claude/context/` files (handled separately under the archive note).
+- Extracting ADRs from the archive (see `docs/backlog.md`).
 - Creating or closing GitHub issues.
 
 ## Notes for agents
