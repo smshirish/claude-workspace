@@ -1,7 +1,14 @@
 # Requirements
 
 **Issue:** #ISSUE_NUMBER  
-**Title:** Feature title
+**Title:** Feature title  
+**Status:** Draft | Review closed — this document is current
+
+## Open items
+
+(Short links only. Remove once resolved. Agents check this section.)
+
+- None
 
 ## Summary
 
@@ -26,3 +33,7 @@ One-paragraph description of the feature.
 ## Out of scope
 
 - ...
+
+## Notes for agents
+
+This is the live requirements document. Treat it as the single source of truth. Do not read `requirements-review.md` unless an open item above links to it.
