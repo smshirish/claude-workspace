@@ -19,7 +19,8 @@ D. Grand total section should show:
    - A total of account holdings
    - A subtotal of positions per platform
    - In the end, all amounts summed up
-   - The portfolio table should also show summed-up values for both P&L columns
+   - The portfolio table should also show summed-up values for both P&L columns  
+   **Clarification:** Grand total row at the bottom of the table + per-platform subtotal rows.
 
 ## Why
 
@@ -35,4 +36,4 @@ The current portfolio view does not clearly show base currency, FX rates, multi-
 - Base currency and FX rate visible (including per-row in accounts and positions columns).
 - Position table has platform column (last column) and FX rate column.
 - Realized P&L has FX rate column (per row).
-- Grand totals and per-platform subtotals are clear, and P&L columns show summed values.
+- Grand total row at the bottom + per-platform subtotal rows; P&L columns show summed values.
