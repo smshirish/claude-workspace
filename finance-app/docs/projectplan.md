@@ -12,6 +12,8 @@
 | 2.3 | Column sorting | Sort by Bank Name, Account Type, or Balance; toggle direction |
 | 2.4 | Filter bar | Partial case-insensitive filter on Bank Name, Account Number, Account Type; AND logic; GET-based, preserves sort |
 | 2.5 | Filtered total | Balance sum in `<tfoot>`, reflects the active filter; row hidden with the table in the empty state |
+| 2.6 | As Of Date | Nullable `asOfDate` on `BankAccount`, imported from CSV (ISO `YYYY-MM-DD`, not in the future) and shown as a column; not sortable or filterable; legacy rows read as null |
+| 2.7 | As Of Date versioning | Each import is stored as a snapshot keyed by its `asOfDate` (all rows must share one date; re-importing a date replaces that snapshot); snapshot dropdown on Accounts, selected via `?asOfDate=`; confirmation "Imported N accounts for YYYY-MM-DD" |
 
 ---
 
@@ -19,7 +21,7 @@
 
 ### Phase 2 — Account Listing Enhancements
 
-Complete. All three features (A Column sorting, B Filter bar, C Filtered total) implemented and merged — see Implemented Features 2.3–2.5.
+Complete. A Column sorting, B Filter bar, C Filtered total, D As Of Date and E As Of Date versioning are implemented and merged — see Implemented Features 2.3–2.7.
 
 Deferred from Feature C (see `.claude/context/REQUEST_C_FilteredTotal.md`):
 - Visual styling of the total row (bold, distinct color, total icon)
