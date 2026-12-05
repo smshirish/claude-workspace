@@ -18,11 +18,15 @@
 
 ## Open items
 
-- None
+- Update `docs/agentic-workflow.md` and `docs/ai-workflow.md` to point at work-items structure
+- Add short “also read” notes to remaining agent settings files if needed
 
 ## What's done
 
 - Request, requirements, requirements review, design, and design review are complete and accepted.
+- Updated `.claude/agents/project-guide.md` with document-structure rules.
+- Updated `.claude/rules/spec.md`, `dev.md`, `reviewer.md`.
+- Updated `CLAUDE.md` with new structure and discoverable links to workflow docs.
 
 ## What's failing / blocked
 
@@ -30,8 +34,8 @@
 
 ## Next
 
-- Implement the documentation and rule updates listed in `design.md` (when approved).
+- Finish updating the two workflow docs and any remaining rule files.
 
 ## Notes
 
-Design is accepted. Implementation is the next step.
+Implementation started.
