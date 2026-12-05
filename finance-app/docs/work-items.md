@@ -9,6 +9,14 @@ Documents are split into two categories:
 
 Templates for all of these live in `finance-app/templates/`.
 
+## Core principle: live documents vs review records
+
+- **Live documents** (`requirements.md`, `design.md`) are the single source of truth. Agents read only these for what to build.
+- **Review records** (`requirements-review.md`, `design-review.md`) hold commentary, findings, and decision history. They do **not** duplicate the content of the live document.
+- After a review is complete and accepted changes are applied, the live document is updated. Closed items stay only in the review record.
+- Open items are surfaced with a short link or reference in the live document (or in `handoff.md`) so agents see them without reading the full review.
+- No duplication between a live document and its review.
+
 ## Folder layout
 
 ```
@@ -16,10 +24,10 @@ finance-app/work-items/
   <issue-number>/
     # Design & implementation documents
     request.md
-    requirements.md
-    requirements-review.md
-    design.md
-    design-review.md
+    requirements.md                 # live
+    requirements-review.md          # record
+    design.md                       # live
+    design-review.md                # record
 
     # Agent artifacts (examples)
     handoff.md
@@ -32,13 +40,13 @@ finance-app/work-items/
 
 These are the inputs and permanent records of the design process.
 
-| File | Purpose |
-|------|---------|
-| `request.md` | High-level original idea or request that started the feature |
-| `requirements.md` | Detailed requirements, produced after asking questions |
-| `requirements-review.md` | Rebuttal review focused on simplicity |
-| `design.md` | Plan / design document |
-| `design-review.md` | Review of the design |
+| File | Role | Purpose |
+|------|------|---------|
+| `request.md` | Record | High-level original idea or request that started the feature |
+| `requirements.md` | Live | Detailed requirements. Single source of truth for what to build. |
+| `requirements-review.md` | Record | Simplicity rebuttal. Commentary and closed findings only. |
+| `design.md` | Live | Plan / design document. Single source of truth for how to build. |
+| `design-review.md` | Record | Review of the design. Commentary and closed findings only. |
 
 ## Agent artifacts
 
@@ -57,8 +65,9 @@ These are outputs produced by agents while work is in progress. They track statu
 1. Create a GitHub issue for the feature.
 2. Create the folder `work-items/<issue-number>/`.
 3. Copy templates from `finance-app/templates/` and fill them in, in order (request → requirements → requirements-review → design → design-review).
-4. As agents run, they write their artifacts into the same folder (using the corresponding templates).
-5. Later pipeline stages continue to follow the same pattern.
+4. After a review is accepted, update the live document with the approved changes. Leave the review as a historical record with no duplicated content.
+5. As agents run, they read only the live documents and write their artifacts into the same folder.
+6. Later pipeline stages continue to follow the same pattern.
 
 ## Naming
 
