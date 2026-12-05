@@ -1,0 +1,50 @@
+# Handoff
+
+**Issue:** #13  
+**Feature:** Portfolio  
+**Last updated:** 2026-12-05
+
+## Status
+
+- [x] Request
+- [x] Requirements
+- [ ] Requirements review
+- [x] Design
+- [ ] Design review
+- [ ] Implementation
+- [ ] Tests
+- [ ] E2E
+- [ ] Done
+
+## Open items
+
+- **[BLOCKER — IBKR CSV columns]** Exact Flex Query CSV column names and multi-section structure must be confirmed from a sample export before `OpenCsvIbkrFlexQueryParser` can be finalised. The design documents the expected format; the dev agent must verify against a real export and adjust the parser's column map accordingly. If the structure differs materially, update `design.md` and record an ADR.
+
+## What's done
+
+- Request written (requirements interview stage).
+- `requirements.md` written: 14 requirements, 15 acceptance criteria.
+- `design.md` written: full component list, data flow, test approach (unit, MockMvc, E2E with screenshot plan), risks.
+
+## What's failing / blocked
+
+- IBKR CSV column names are unconfirmed (see open items above). The pipeline can proceed through unit-test and dev stages using the column names documented in `design.md`; the parser must be written to look up columns by name so a mismatch surfaces a schema error rather than silent data corruption.
+
+## Next
+
+- Requirements review agent: review `requirements.md` against `request.md`.
+- Design review agent: review `design.md`; extract any load-bearing decisions to `docs/adr/` (especially the IBKR CSV parsing strategy and snapshot file-naming convention).
+- Unit Test agent: write stubs and tests per `design.md § Test approach`.
+- Dev agent: implement per `design.md`.
+
+## Notes
+
+- `SnapshotAwareAccountRepository` needs a new `findLatestPerAccount()` method (see `design.md § Risks`). The dev agent must add it to the port interface and implement it in `CsvFileAccountRepository`.
+- The FX config file (`~/.finance-app/data/fx-rates.json`) does not exist in the repo; `DataInitializer` or setup docs should be updated to note it must be created by the user.
+- No ADRs have been written for this feature yet. The design review agent should evaluate whether the IBKR CSV parsing strategy and snapshot naming convention warrant ADRs.
+
+## Pipeline log
+
+(Appended by orchestrate.sh.)
+
+- 2026-12-05 17:37 — spec PASS: Requirements (14 req, 15 AC) and design (components, data flow, test approach) written for Portfolio MVP; one open item flagged: IBKR CSV column names need confirmation from a sample export.
