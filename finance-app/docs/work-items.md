@@ -7,6 +7,8 @@ Documents are split into two categories:
 1. **Design & implementation documents** — needed to define and build the feature.
 2. **Agent artifacts** — produced by agents to track progress, status, cost, and handoff.
 
+Templates for all of these live in `finance-app/templates/`.
+
 ## Folder layout
 
 ```
@@ -54,8 +56,8 @@ These are outputs produced by agents while work is in progress. They track statu
 
 1. Create a GitHub issue for the feature.
 2. Create the folder `work-items/<issue-number>/`.
-3. Write the design & implementation documents in order (request → requirements → requirements-review → design → design-review).
-4. As agents run, they write their artifacts into the same folder.
+3. Copy templates from `finance-app/templates/` and fill them in, in order (request → requirements → requirements-review → design → design-review).
+4. As agents run, they write their artifacts into the same folder (using the corresponding templates).
 5. Later pipeline stages continue to follow the same pattern.
 
 ## Naming
