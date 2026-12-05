@@ -49,6 +49,15 @@ finance-app/docs/adr/
   template.md
   agent-instructions.md
   NNNN-title.md
+
+finance-app/archive/
+  .claude/context/                  # old structure preserved exactly
+    PLAN_*.md
+    REQUEST_*.md
+    REVIEW_*.md
+    COST_*.md
+    HANDOFF.md
+    ...
 ```
 
 Only `design.md` is used for design. There is no `plan.md`.
@@ -91,8 +100,16 @@ Only `design.md` is used for design. There is no `plan.md`.
 
 ## Migration note
 
-Older PLAN_*, REQUEST_*, REVIEW_*, COST_*, and HANDOFF files under `.claude/context/` remain for historical reference.
+Old files under `.claude/context/` (PLAN_*, REQUEST_*, REVIEW_*, COST_*, HANDOFF, etc.) should be moved **unchanged** into `archive/` so the original structure is preserved exactly.
 
-**Old plan files** (any `plan.md` or `PLAN_*.md`) should be renamed to `design.md` when moved into a work-item folder.
+Example:
+```
+archive/
+  .claude/
+    context/
+      PLAN_B_FilterBar.md
+      REQUEST_B_FilterBar.md
+      ...
+```
 
-New features use this layout.
+Do not edit the contents of these files when moving them. New features use the work-items layout.
