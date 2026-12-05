@@ -10,8 +10,10 @@ import com.finance.app.domain.model.BankAccount;
 import com.finance.app.domain.model.SortDirection;
 import com.finance.app.domain.port.in.FilterAccountsUseCase;
 import com.finance.app.domain.port.in.GetAllAccountsUseCase;
+import com.finance.app.domain.port.in.GetSnapshotDatesUseCase;
 import com.finance.app.domain.port.in.ImportAccountsUseCase;
 import com.finance.app.domain.port.in.ImportAccountsUseCase.ImportAccountsCommand;
+import com.finance.app.domain.port.in.ImportResult;
 import com.finance.app.domain.port.out.AccountIdResolver;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -23,6 +25,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -40,15 +44,18 @@ public class AccountController {
     private final ImportAccountsUseCase importAccountsUseCase;
     private final GetAllAccountsUseCase getAllAccountsUseCase;
     private final FilterAccountsUseCase filterAccountsUseCase;
+    private final GetSnapshotDatesUseCase getSnapshotDatesUseCase;
     private final AccountIdResolver accountIdResolver;
 
     public AccountController(ImportAccountsUseCase importAccountsUseCase,
                              GetAllAccountsUseCase getAllAccountsUseCase,
                              FilterAccountsUseCase filterAccountsUseCase,
+                             GetSnapshotDatesUseCase getSnapshotDatesUseCase,
                              AccountIdResolver accountIdResolver) {
         this.importAccountsUseCase = importAccountsUseCase;
         this.getAllAccountsUseCase = getAllAccountsUseCase;
         this.filterAccountsUseCase = filterAccountsUseCase;
+        this.getSnapshotDatesUseCase = getSnapshotDatesUseCase;
         this.accountIdResolver = accountIdResolver;
     }
 
@@ -59,7 +66,11 @@ public class AccountController {
             @RequestParam(required = false, defaultValue = "") String bankName,
             @RequestParam(required = false, defaultValue = "") String accountNumber,
             @RequestParam(required = false, defaultValue = "") String accountType,
+            @RequestParam(required = false) String asOfDate,
+            @RequestParam(required = false) Boolean importSuccess,
+            @RequestParam(required = false, defaultValue = "0") int importCount,
             Model model) {
+
         AccountSortField field = sortField != null ? SORT_FIELD_MAP.get(sortField) : null;
         AccountSortCriteria criteria;
         String activeField;
@@ -75,6 +86,9 @@ public class AccountController {
             activeDir = "asc";
         }
 
+        List<LocalDate> snapshotDates = getSnapshotDatesUseCase.getSnapshotDates();
+        LocalDate selectedDate = resolveSelectedDate(snapshotDates, asOfDate);
+
         List<BankAccount> accounts;
         if (!bankName.isBlank() || !accountNumber.isBlank() || !accountType.isBlank()) {
             accounts = sortAccounts(
@@ -88,6 +102,11 @@ public class AccountController {
                 .map(BankAccount::balance)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        String clearFilterUrl = "/accounts?sortField=" + activeField + "&sortDir=" + activeDir;
+        if (selectedDate != null) {
+            clearFilterUrl += "&asOfDate=" + selectedDate;
+        }
+
         model.addAttribute("accounts", resolveIds(accounts));
         model.addAttribute("totalBalance", totalBalance);
         model.addAttribute("activeSortField", activeField);
@@ -95,8 +114,29 @@ public class AccountController {
         model.addAttribute("filterBankName", bankName);
         model.addAttribute("filterAccountNumber", accountNumber);
         model.addAttribute("filterAccountType", accountType);
-        model.addAttribute("clearFilterUrl", "/accounts?sortField=" + activeField + "&sortDir=" + activeDir);
+        model.addAttribute("clearFilterUrl", clearFilterUrl);
+        model.addAttribute("snapshotDates", snapshotDates);
+        if (selectedDate != null) {
+            model.addAttribute("selectedAsOfDate", selectedDate);
+        }
+        if (Boolean.TRUE.equals(importSuccess)) {
+            model.addAttribute("importSuccess", true);
+            model.addAttribute("importCount", importCount);
+        }
+
         return "accounts";
+    }
+
+    private LocalDate resolveSelectedDate(List<LocalDate> snapshotDates, String asOfDateParam) {
+        if (snapshotDates.isEmpty()) return null;
+        if (asOfDateParam != null) {
+            try {
+                LocalDate parsed = LocalDate.parse(asOfDateParam);
+                if (snapshotDates.contains(parsed)) return parsed;
+            } catch (Exception ignored) {
+            }
+        }
+        return snapshotDates.get(0);
     }
 
     private List<BankAccount> resolveIds(List<BankAccount> accounts) {
@@ -120,25 +160,38 @@ public class AccountController {
     @PostMapping("/import")
     public String importAccounts(@RequestParam("file") MultipartFile file, Model model) {
         try {
-            importAccountsUseCase.importAccounts(
+            Object result = importAccountsUseCase.importAccounts(
                     new ImportAccountsCommand(file.getInputStream(), file.getOriginalFilename()));
+            if (result instanceof ImportResult ir) {
+                return "redirect:/accounts?asOfDate=" + ir.asOfDate()
+                        + "&importSuccess=true&importCount=" + ir.accountCount();
+            }
             return "redirect:/accounts";
         } catch (CsvSchemaException e) {
             model.addAttribute("schemaError", e.getSchemaError());
-            model.addAttribute("accounts", resolveIds(getAllAccountsUseCase.getAllAccounts(AccountSortCriteria.DEFAULT)));
+            populateErrorModel(model);
             return "accounts";
         } catch (CsvRowValidationException e) {
             model.addAttribute("rowErrors", e.getRowErrors());
-            model.addAttribute("accounts", resolveIds(getAllAccountsUseCase.getAllAccounts(AccountSortCriteria.DEFAULT)));
+            populateErrorModel(model);
             return "accounts";
         } catch (AccountImportException e) {
             model.addAttribute("importError", e.getMessage());
-            model.addAttribute("accounts", resolveIds(getAllAccountsUseCase.getAllAccounts(AccountSortCriteria.DEFAULT)));
+            populateErrorModel(model);
             return "accounts";
         } catch (IOException e) {
             model.addAttribute("importError", "Could not read uploaded file.");
-            model.addAttribute("accounts", resolveIds(getAllAccountsUseCase.getAllAccounts(AccountSortCriteria.DEFAULT)));
+            populateErrorModel(model);
             return "accounts";
+        }
+    }
+
+    private void populateErrorModel(Model model) {
+        model.addAttribute("accounts", resolveIds(getAllAccountsUseCase.getAllAccounts(AccountSortCriteria.DEFAULT)));
+        List<LocalDate> snapshotDates = getSnapshotDatesUseCase.getSnapshotDates();
+        model.addAttribute("snapshotDates", snapshotDates);
+        if (!snapshotDates.isEmpty()) {
+            model.addAttribute("selectedAsOfDate", snapshotDates.get(0));
         }
     }
 }

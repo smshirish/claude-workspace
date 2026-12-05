@@ -3,6 +3,7 @@ package com.finance.app.infrastructure.config;
 import com.finance.app.application.service.AccountApplicationService;
 import com.finance.app.domain.port.in.FilterAccountsUseCase;
 import com.finance.app.domain.port.in.GetAllAccountsUseCase;
+import com.finance.app.domain.port.in.GetSnapshotDatesUseCase;
 import com.finance.app.domain.port.in.ImportAccountsUseCase;
 import com.finance.app.domain.port.out.AccountFileParser;
 import com.finance.app.domain.port.out.AccountIdResolver;
@@ -52,6 +53,12 @@ public class AccountBeanConfig {
     @Bean
     public FilterAccountsUseCase filterAccountsUseCase(AccountFileParser parser,
                                                         @Lazy AccountRepository repository) {
+        return new AccountApplicationService(parser, repository);
+    }
+
+    @Bean
+    public GetSnapshotDatesUseCase getSnapshotDatesUseCase(AccountFileParser parser,
+                                                            @Lazy AccountRepository repository) {
         return new AccountApplicationService(parser, repository);
     }
 }
