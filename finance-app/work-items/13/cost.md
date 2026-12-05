@@ -7,5 +7,6 @@
 | dev-agent | 1 | claude-sonnet-4-6 | 1961316 | 91 | 63883 | 6184028 | 155610 | 3.9107581499999986 |
 | unit-test-agent | defect-1 | claude-sonnet-4-6 | 44088 | 9 | 2203 | 225770 | 21187 | 0.22792500000000002 |
 | dev-agent | 1 | claude-sonnet-4-6 | 218863 | 24 | 4865 | 1149853 | 55165 | 0.7489929 |
+| reviewer-agent | 1 | claude-haiku-4-5-20251001 | 118273 | 154 | 8538 | 1067887 | 63045 | 0.2757227 |
 
-**Total cost: $8.548763 USD**
+**Total cost: $8.824486 USD**
