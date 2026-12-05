@@ -4,7 +4,8 @@
 # settings.deny scope, so guardrails are enforced by the permission system,
 # not by prompt convention.
 #
-# Usage: orchestrate.sh <FeatureName> [--from <stage> | --stage <stage> [--no-loop]] [--force|-f]
+# Usage: orchestrate.sh <FeatureName> --item <issue#> [--from <stage> | --stage <stage> [--no-loop]] [--force|-f]
+#   --item <issue#>  work item folder: all documents and state live in work-items/<issue#>/
 #   (no flag)        resume after the last completed stage (fresh run if none)
 #   --from <stage>   start at <stage>, then continue through the pipeline
 #   --stage <stage>  run only <stage>, then exit
@@ -15,22 +16,20 @@
 # Exit codes: 0 pass | 1 stage failed | 2 escalated to human (retries or budget
 # exhausted) | 3 checkpoint/state refused | 4 pre-flight failed | 64 usage error
 #
-# Env: MAX_COST_USD (default 10) — per-feature spend cap, summed over COST_<F>.md.
+# Work item layout (docs/work-items.md): request.md, requirements.md, design.md (live),
+# design-review.md (record), handoff.md (status), cost.md, result.json + workflow-state.json (gitignored).
+#
+# Env: MAX_COST_USD (default 10) — per-feature spend cap, summed over work-items/<id>/cost.md.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$REPO_ROOT/finance-app"
 
-CTX=".claude/context"
 SETTINGS=".claude/orchestration/settings"
 GUARD=".claude/orchestration/hooks"
-# .claude/** is a hardcoded-protected path: headless Write/Edit/Bash calls are
-# denied there regardless of permissions.allow. Agents draft/write here instead;
-# the orchestrator (a plain trusted script, not permission-gated) copies
-# finished PLAN/REVIEW drafts into $CTX for the permanent, committed record.
+# pipeline/ keeps only gitignored run debris (.last_* transcripts, snapshots, guard logs, archive)
+# and is where requirements-agent drops REQUEST_<F>.md before a work item exists.
 PIPELINE="pipeline"
-STATE_FILE="$PIPELINE/WORKFLOW_STATE.json"
-RESULT_FILE="$PIPELINE/RESULT.json"
 MAX_ATTEMPTS=3
 MAX_COST_USD="${MAX_COST_USD:-10}"
 
@@ -59,13 +58,14 @@ stage_index() {
 }
 
 # --- Argument parsing ---
-FORCE=0; NO_LOOP=0; FROM=""; ONLY=""; ARGS=()
+FORCE=0; NO_LOOP=0; FROM=""; ONLY=""; ITEM=""; ARGS=()
 while (( $# )); do
   case "$1" in
     --force|-f) FORCE=1 ;;
     --no-loop)  NO_LOOP=1 ;;
     --from)     [[ $# -ge 2 ]] || usage "--from needs a stage"; FROM="$2"; shift ;;
     --stage)    [[ $# -ge 2 ]] || usage "--stage needs a stage"; ONLY="$2"; shift ;;
+    --item)     [[ $# -ge 2 ]] || usage "--item needs a GitHub issue number"; ITEM="$2"; shift ;;
     -*)         usage "unknown option: $1" ;;
     *)          ARGS+=("$1") ;;
   esac
@@ -73,21 +73,28 @@ while (( $# )); do
 done
 (( ${#ARGS[@]} == 1 )) || usage "exactly one <FeatureName> required"
 FEATURE="${ARGS[0]}"
+[[ "$ITEM" =~ ^[0-9]+$ ]] || usage "--item <issue#> required (numeric GitHub issue; folder work-items/<issue#>/)"
 [[ -n "$FROM" && -n "$ONLY" ]] && usage "--from and --stage are mutually exclusive"
 for s in "$FROM" "$ONLY"; do
   [[ -z "$s" || "$(stage_index "$s")" != "-1" ]] || usage "unknown stage '$s' (valid: ${STAGES[*]})"
 done
 (( NO_LOOP )) && [[ "$ONLY" != "reviewer" ]] && usage "--no-loop only applies to --stage reviewer"
 
-PLAN_FILE="$CTX/PLAN_${FEATURE}.md"
-REVIEW_FILE="$CTX/REVIEW_${FEATURE}.md"
-DRAFT_PLAN_FILE="$PIPELINE/PLAN_${FEATURE}.md"
-DRAFT_REVIEW_FILE="$PIPELINE/REVIEW_${FEATURE}.md"
-COST_FILE="$CTX/COST_${FEATURE}.md"
+WI="work-items/$ITEM"
+TEMPLATES="templates"
+REQUEST_DOC="$WI/request.md"
+REQ_FILE="$WI/requirements.md"
+DESIGN_FILE="$WI/design.md"
+REVIEW_FILE="$WI/design-review.md"
+HANDOFF_FILE="$WI/handoff.md"
+COST_FILE="$WI/cost.md"
+STATE_FILE="$WI/workflow-state.json"
+RESULT_FILE="$WI/result.json"
+SPEC_DOCS="$REQ_FILE and $DESIGN_FILE (plus any ADRs linked from $DESIGN_FILE under docs/adr/)"
 BRANCH="feature/${FEATURE}"
 
 # --- State ---
-# WORKFLOW_STATE.json: {feature, branch, stage, attempt, max_attempts,
+# workflow-state.json: {feature, branch, stage, attempt, max_attempts,
 #   completed (last stage committed as PASS, "" if none), status
 #   (running|failed|escalated|done), head (HEAD sha when written)}
 COMPLETED=""; STATUS=""; CUR_STAGE=""; CUR_ATTEMPT=0
@@ -102,8 +109,8 @@ write_state() {
 }
 
 mark_complete() { COMPLETED="$1"; write_state "$1" "$CUR_ATTEMPT" "running"; }
-escalate()      { log "$*"; write_state "$CUR_STAGE" "$CUR_ATTEMPT" "escalated"; exit 2; }
-fail_stage()    { log "$*"; write_state "$CUR_STAGE" "$CUR_ATTEMPT" "failed"; exit 1; }
+escalate()      { log "$*"; write_state "$CUR_STAGE" "$CUR_ATTEMPT" "escalated"; handoff_log "$CUR_STAGE ESCALATED: ${1%%$'\n'*}"; exit 2; }
+fail_stage()    { log "$*"; write_state "$CUR_STAGE" "$CUR_ATTEMPT" "failed"; handoff_log "$CUR_STAGE FAILED: ${1%%$'\n'*}"; exit 1; }
 
 # Load state for this feature; archive a finished foreign one; refuse an active foreign one.
 load_state() {
@@ -112,7 +119,7 @@ load_state() {
   if [[ -n "$f" && "$f" != "$FEATURE" ]]; then
     if [[ "$s" == "done" || "$(state_get status)" == "done" || $FORCE -eq 1 ]]; then
       mkdir -p "$PIPELINE/archive"
-      mv "$STATE_FILE" "$PIPELINE/archive/WORKFLOW_STATE.${f}.$(date +%Y%m%d%H%M%S).json"
+      mv "$STATE_FILE" "$PIPELINE/archive/workflow-state.${ITEM}.${f}.$(date +%Y%m%d%H%M%S).json"
       log "archived state of finished feature '$f'"
       return 0
     fi
@@ -136,7 +143,7 @@ load_state() {
 REQUEST_FILE=""
 resolve_request() {
   local f
-  for f in "$CTX/REQUEST_${FEATURE}.md" "$PIPELINE/REQUEST_${FEATURE}.md"; do
+  for f in "$REQUEST_DOC" "$PIPELINE/REQUEST_${FEATURE}.md"; do
     [[ -f "$f" ]] && { REQUEST_FILE="$f"; return 0; }
   done
   return 1
@@ -147,8 +154,9 @@ preflight() {
   for t in claude jq mvn git; do command -v "$t" >/dev/null || errs+=("'$t' not on PATH"); done
   git config user.name  >/dev/null || errs+=("git user.name not set — run: git config user.name \"<name>\"")
   git config user.email >/dev/null || errs+=("git user.email not set — run: git config user.email \"<email>\"")
-  # pipeline/ and the cost log are orchestrator-owned; anything else would be swept into stage commits.
-  local dirty; dirty=$(git status --porcelain --untracked-files=normal | grep -vE "(^| |/)$PIPELINE/|$COST_FILE\$" || true)
+  # pipeline/, the cost log and the handoff log are orchestrator-owned; anything else would be swept
+  # into stage commits. --untracked-files=all so a new work-items/<id>/ folder is listed file by file.
+  local dirty; dirty=$(git status --porcelain --untracked-files=all | grep -vE "(^| |/)$PIPELINE/|$COST_FILE\$|$HANDOFF_FILE\$" || true)
   if [[ -n "$dirty" ]]; then
     local hint="commit or stash"
     [[ "$STATUS" == escalated || "$STATUS" == failed ]] && \
@@ -156,7 +164,7 @@ preflight() {
     errs+=("working tree not clean (stage commits use 'git add -A') — $hint:"$'\n'"$dirty")
   fi
   if [[ "$1" == "spec" ]] && ! resolve_request; then
-    errs+=("no request file — write $PIPELINE/REQUEST_${FEATURE}.md (e.g. via requirements-agent)")
+    errs+=("no request file — write $REQUEST_DOC or $PIPELINE/REQUEST_${FEATURE}.md (e.g. via requirements-agent)")
   fi
   if (( ${#errs[@]} )); then
     log "Pre-flight failed:"; printf '  - %s\n' "${errs[@]}"; exit 4
@@ -175,6 +183,16 @@ commit_stage() {
 }
 
 result_field() { jq -r ".$1 // empty" "$RESULT_FILE" 2>/dev/null; }
+
+# Append one line to the "## Pipeline log" section at the end of handoff.md (created if missing).
+# Agents own the rest of handoff.md (Open items etc.); the orchestrator only appends here.
+handoff_log() {
+  if [[ ! -f "$HANDOFF_FILE" ]]; then
+    printf '# Handoff\n\n**Issue:** #%s  \n**Feature:** %s\n' "$ITEM" "$FEATURE" > "$HANDOFF_FILE"
+  fi
+  grep -q '^## Pipeline log' "$HANDOFF_FILE" || printf '\n## Pipeline log\n\n(Appended by orchestrate.sh.)\n\n' >> "$HANDOFF_FILE"
+  printf -- '- %s — %s\n' "$(date '+%Y-%m-%d %H:%M')" "$*" >> "$HANDOFF_FILE"
+}
 
 # --- Cost log (FR-4) ---
 COST_HEADER="| Role | Attempt | Model(s) | Duration (ms) | Input Tok | Output Tok | Cache Read Tok | Cache Write Tok | Cost (USD) |"
@@ -246,7 +264,7 @@ run_agent() {
   [[ -z "$violations" ]] || escalate "WALL VIOLATION by $role — nothing committed, working tree left for inspection:
 $violations"
   if [[ ! -f "$RESULT_FILE" ]]; then
-    fail_stage "ERROR: $role exited without writing RESULT.json — see $PIPELINE/.last_${role}.json"
+    fail_stage "ERROR: $role exited without writing $RESULT_FILE — see $PIPELINE/.last_${role}.json"
   fi
   check_budget
 }
@@ -255,47 +273,54 @@ $violations"
 stage_spec() {
   write_state "spec"
   [[ -n "$REQUEST_FILE" ]] || resolve_request
-  # keep a committed copy next to the plan
-  [[ "$REQUEST_FILE" == "$CTX/"* ]] || { cp "$REQUEST_FILE" "$CTX/REQUEST_${FEATURE}.md"; REQUEST_FILE="$CTX/REQUEST_${FEATURE}.md"; }
+  # the work item keeps the committed request record (requirements-agent drops it in pipeline/)
+  [[ "$REQUEST_FILE" == "$REQUEST_DOC" ]] || { cp "$REQUEST_FILE" "$REQUEST_DOC"; REQUEST_FILE="$REQUEST_DOC"; }
   local spec_prompt
   spec_prompt=$(cat <<EOF
-Follow .claude/rules/spec.md. Feature: $FEATURE.
+Follow .claude/rules/spec.md and docs/work-items.md. Feature: $FEATURE. Work item: $WI (GitHub issue #$ITEM).
 
-Requirements (from $REQUEST_FILE):
+Request (from $REQUEST_FILE):
 $(cat "$REQUEST_FILE")
 
-Write the plan to $DRAFT_PLAN_FILE using $CTX/PLAN_template.md as the structure.
+Write, using the templates in $TEMPLATES/ as the structure:
+- $REQ_FILE (from $TEMPLATES/requirements.md): numbered requirements and testable acceptance criteria.
+- $DESIGN_FILE (from $TEMPLATES/design.md): components, data flow, and a "Test approach" section listing
+  the unit/MockMvc test scenarios and the E2E scenarios (including the UI states to screenshot).
+- $HANDOFF_FILE (from $TEMPLATES/handoff.md): status and open items. Keep any existing "## Pipeline log" section unchanged.
+Read docs/adr/ for related decisions and link them from $DESIGN_FILE.
 When done, write $RESULT_FILE as {"stage":"spec","result":"PASS","summary":"<one line>"}.
 EOF
 )
   run_agent "spec-agent" "$spec_prompt"
   [[ "$(result_field result)" == "PASS" ]] || fail_stage "spec stage failed: $(result_field summary)"
-  cp "$DRAFT_PLAN_FILE" "$PLAN_FILE"
-  commit_stage "spec: draft $PLAN_FILE from $REQUEST_FILE"
+  [[ -f "$REQ_FILE" && -f "$DESIGN_FILE" ]] || fail_stage "spec stage reported PASS but $REQ_FILE or $DESIGN_FILE is missing"
+  handoff_log "spec PASS: $(result_field summary)"
+  commit_stage "spec: requirements and design for $FEATURE (#$ITEM)"
   mark_complete "spec"
 }
 
 stage_unit_test() {
   write_state "unit_test"
-  run_agent "unit-test-agent" "Follow .claude/rules/testing.md. Read $PLAN_FILE section 4 (Test Scenarios).
+  run_agent "unit-test-agent" "Follow .claude/rules/testing.md. Read $SPEC_DOCS: the acceptance criteria and the design's \"Test approach\" section.
 Write unit/MockMvc tests for feature $FEATURE, expected to fail (no production code exists yet).
 Run mvn test and confirm the new tests fail for the expected reason, not a compile error.
 Write $RESULT_FILE as {\"stage\":\"unit_test\",\"result\":\"PASS|FAIL\",\"summary\":\"<one line, note test IDs written>\"}."
   [[ "$(result_field result)" == "PASS" ]] || fail_stage "unit_test stage failed: $(result_field summary)"
+  handoff_log "unit_test PASS: $(result_field summary)"
   commit_stage "test: add failing tests for $FEATURE"
   mark_complete "unit_test"
 }
 
 DEV_RESULT_CONTRACT="Write $RESULT_FILE as {\"stage\":\"dev\",\"result\":\"PASS|FAIL|TEST_DEFECT\",\"summary\":\"<one line>\"}.
-Use TEST_DEFECT only when a failing test itself contradicts $PLAN_FILE (wrong stub, wrong expected value, wrong type): do NOT work around it in production code (e.g. loosening a return type); summary must list each defect as 'TestClass.method (file:line) — what is wrong — what the plan says'."
+Use TEST_DEFECT only when a failing test itself contradicts $REQ_FILE or $DESIGN_FILE (wrong stub, wrong expected value, wrong type): do NOT work around it in production code (e.g. loosening a return type); summary must list each defect as 'TestClass.method (file:line) — what is wrong — what the requirements/design say'."
 
 # FR-3: a test defect is routed to the unit-test agent; it does not consume a Dev attempt.
 fix_test_defect() {
   local report="$1" round="$2"
   log "dev reported a test defect — routing to unit-test-agent: $report"
-  run_agent "unit-test-agent" "Follow .claude/rules/testing.md. The dev agent reports these tests contradict $PLAN_FILE:
+  run_agent "unit-test-agent" "Follow .claude/rules/testing.md. The dev agent reports these tests contradict $SPEC_DOCS:
 $report
-Verify each against $PLAN_FILE. Fix only the tests that are actually wrong; do not modify src/main/java.
+Verify each against those documents. Fix only the tests that are actually wrong; do not modify src/main/java.
 Write $RESULT_FILE as {\"stage\":\"unit_test\",\"result\":\"PASS|FAIL\",\"summary\":\"<one line: test IDs fixed, or why the report was rejected>\"}." "defect-$round"
   [[ "$(result_field result)" == "PASS" ]] || fail_stage "unit-test-agent could not resolve test defect: $(result_field summary)"
   commit_stage "test: fix test defect for $FEATURE ($(result_field summary))"
@@ -306,12 +331,13 @@ stage_dev() {
   while true; do
     attempt=$((attempt + 1))
     write_state "dev" "$attempt"
-    run_agent "dev-agent" "Follow .claude/rules/dev.md. Read $PLAN_FILE sections 1-3.
+    run_agent "dev-agent" "Follow .claude/rules/dev.md. Read $SPEC_DOCS.
 Implement production code so all tests for feature $FEATURE pass. Run mvn test to verify.
 $feedback
 $DEV_RESULT_CONTRACT" "$attempt"
     case "$(result_field result)" in
       PASS)
+        handoff_log "dev PASS (attempt $attempt): $(result_field summary)"
         commit_stage "feat: implement $FEATURE (attempt $attempt)"
         mark_complete "dev"
         return 0 ;;
@@ -334,10 +360,11 @@ stage_reviewer() {
   while true; do
     round=$((round + 1))
     write_state "reviewer" "$round"
-    run_agent "reviewer-agent" "Follow .claude/rules/reviewer.md. Compare \`git diff main...$BRANCH\` against $PLAN_FILE.
-Write your verdict to $DRAFT_REVIEW_FILE.
+    run_agent "reviewer-agent" "Follow .claude/rules/reviewer.md. Compare \`git diff main...$BRANCH\` against $SPEC_DOCS.
+Write your verdict to $REVIEW_FILE as a new \"## Round $round\" section (append; keep earlier rounds as the record).
 Write $RESULT_FILE as {\"stage\":\"reviewer\",\"result\":\"PASS|FAIL\",\"summary\":\"APPROVE or REQUEST_CHANGES, one line\"}." "$round"
-    cp "$DRAFT_REVIEW_FILE" "$REVIEW_FILE"
+    [[ -f "$REVIEW_FILE" ]] || fail_stage "reviewer did not write $REVIEW_FILE"
+    handoff_log "reviewer round $round: $(result_field result) — $(result_field summary)"
     commit_stage "review: round $round verdict for $FEATURE ($(result_field summary))"
     if [[ "$(result_field result)" == "PASS" ]]; then
       log "reviewer approved"
@@ -359,20 +386,21 @@ Write $RESULT_FILE as {\"stage\":\"dev\",\"result\":\"PASS|FAIL\",\"summary\":\"
 
 stage_e2e() {
   write_state "e2e"
-  run_agent "e2e-agent" "Follow .claude/rules/e2e.md. Read $PLAN_FILE section 5.
+  run_agent "e2e-agent" "Follow .claude/rules/e2e.md. Read $SPEC_DOCS: the acceptance criteria and the E2E scenarios and screenshot states in the design's \"Test approach\" section.
 Start the backend (bin/start.sh, background) if not already running, then write/run Playwright specs for $FEATURE (run \`source bin/env.sh\` first so ADMIN_PASSWORD is set).
 Write $RESULT_FILE as {\"stage\":\"e2e\",\"result\":\"PASS|FAIL\",\"summary\":\"<one line, e.g. 8/8 passed>\"}."
+  handoff_log "e2e $(result_field result): $(result_field summary)"
   commit_stage "test(e2e): add e2e specs for $FEATURE"
   [[ "$(result_field result)" == "PASS" ]] || escalate "E2E failed: $(result_field summary) — inspect $PIPELINE/.last_e2e-agent.json; route back to dev or unit-test manually"
   mark_complete "e2e"
 }
 
 # --- Main ---
-mkdir -p "$PIPELINE"
+mkdir -p "$PIPELINE" "$WI"
 load_state
 
 # Decide the first stage to run.
-[[ -z "$COMPLETED" && -f "$PLAN_FILE" ]] && COMPLETED="spec"   # plan already committed
+[[ -z "$COMPLETED" && -f "$DESIGN_FILE" ]] && COMPLETED="spec"   # design already committed
 if [[ -n "$ONLY" ]]; then START="$ONLY"
 elif [[ -n "$FROM" ]]; then START="$FROM"
 elif [[ "$STATUS" == "done" ]]; then log "Feature $FEATURE already complete. Use --from/--stage to re-run a stage."; exit 0
@@ -414,5 +442,7 @@ for (( i = $(stage_index "$START"); i < ${#STAGES[@]}; i++ )); do
 done
 
 write_state "done" 0 "done"
+handoff_log "pipeline done on $BRANCH — ready for human merge"
+commit_stage "docs: pipeline complete for $FEATURE (#$ITEM)"
 log "Feature $FEATURE complete on branch $BRANCH."
 log "Orchestrator does not push or merge — review the branch and merge to main yourself."
