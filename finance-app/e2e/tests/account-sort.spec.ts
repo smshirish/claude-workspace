@@ -51,7 +51,7 @@ test.describe('Column Sorting', () => {
   test.beforeEach(async ({ page }) => {
     await login(page);
     await importCsv(page, SORT_FIXTURE_CSV);
-    await page.waitForURL('**/accounts');
+    await page.waitForURL(/\/accounts(\?.*)?$/);
     // State after beforeEach: /accounts with no sort params → balance ASC is the default active sort
   });
 

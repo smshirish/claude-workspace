@@ -33,8 +33,8 @@ async function importCsv(page: Page, csvContent: string): Promise<void> {
 const VALID_ASOFDATE_CSV = [
   'bankName,accountNumber,accountType,balance,currency,asOfDate',
   'Chase,000111222,CHECKING,100.00,USD,2026-08-31',
-  'Wells Fargo,333444555,SAVINGS,200.00,USD,2026-01-15',
-  'Citi,666777888,CREDIT,300.00,USD,2020-06-01',
+  'Wells Fargo,333444555,SAVINGS,200.00,USD,2026-08-31',
+  'Citi,666777888,CREDIT,300.00,USD,2026-08-31',
 ].join('\n');
 
 // Header has only 5 columns — asOfDate absent (Tier-1 schema error)
@@ -73,7 +73,7 @@ test.describe('As Of Date column', () => {
   // E2E-1: Valid 6-col import → As Of Date header visible; first row shows correct date
   test('E2E-1: Valid import shows As Of Date column header and correct date in first row', async ({ page }) => {
     await importCsv(page, VALID_ASOFDATE_CSV);
-    await page.waitForURL('**/accounts');
+    await page.waitForURL(/\/accounts(\?.*)?$/);
 
     await expect(page.locator('[data-testid="column-asOfDate"]')).toBeVisible();
 
@@ -89,7 +89,7 @@ test.describe('As Of Date column', () => {
       'bankName,accountNumber,accountType,balance,currency,asOfDate',
       'Chase,111000222,CHECKING,50.00,USD,2026-08-31',
     ].join('\n'));
-    await page.waitForURL('**/accounts');
+    await page.waitForURL(/\/accounts(\?.*)?$/);
     const preCount = await page.locator('[data-testid="accounts-table"] tbody tr').count();
 
     await importCsv(page, MISSING_ASOFDATE_COLUMN_CSV);
@@ -134,7 +134,7 @@ test.describe('As Of Date column', () => {
   // E2E-6: After valid import, tfoot total is correct and footer row has 4 physical <td>s
   test('E2E-6: Total balance shows correct sum and tfoot has correct cell count', async ({ page }) => {
     await importCsv(page, VALID_ASOFDATE_CSV);
-    await page.waitForURL('**/accounts');
+    await page.waitForURL(/\/accounts(\?.*)?$/);
 
     // Total = 100 + 200 + 300 = 600.00
     await expect(page.locator('[data-testid="accounts-total-balance"]')).toHaveText('600.00');

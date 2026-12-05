@@ -21,7 +21,7 @@ test.describe('Shared Navigation Menu', () => {
   test('Clicking Accounts link navigates to /accounts', async ({ page }) => {
     await page.goto('/dashboard');
     await page.click('[data-testid="nav-accounts-link"]');
-    await page.waitForURL('**/accounts');
+    await page.waitForURL(/\/accounts(\?.*)?$/);
     expect(page.url()).toContain('/accounts');
   });
 

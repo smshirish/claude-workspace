@@ -72,16 +72,16 @@
     <thead>
     <tr>
         <th><a data-testid="sort-bankName"
-               th:href="@{/accounts(sortField='bankName',sortDir=${activeSortField == 'bankName' ? (activeSortDir == 'asc' ? 'desc' : 'asc') : 'asc'})} + ${selectedAsOfDate != null ? '&asOfDate=' + selectedAsOfDate : ''}">Bank Name<span
+               th:href="@{/accounts(sortField='bankName',sortDir=${activeSortField == 'bankName' ? (activeSortDir == 'asc' ? 'desc' : 'asc') : 'asc'})} + ${selectedAsOfDate != null ? '&asOfDate=' + selectedAsOfDate.toString() : ''}">Bank Name<span
                 th:if="${activeSortField == 'bankName'}"
                 th:text="${activeSortDir == 'asc' ? ' ↑' : ' ↓'}"></span></a></th>
         <th>Account Number</th>
         <th><a data-testid="sort-accountType"
-               th:href="@{/accounts(sortField='accountType',sortDir=${activeSortField == 'accountType' ? (activeSortDir == 'asc' ? 'desc' : 'asc') : 'asc'})} + ${selectedAsOfDate != null ? '&asOfDate=' + selectedAsOfDate : ''}">Account Type<span
+               th:href="@{/accounts(sortField='accountType',sortDir=${activeSortField == 'accountType' ? (activeSortDir == 'asc' ? 'desc' : 'asc') : 'asc'})} + ${selectedAsOfDate != null ? '&asOfDate=' + selectedAsOfDate.toString() : ''}">Account Type<span
                 th:if="${activeSortField == 'accountType'}"
                 th:text="${activeSortDir == 'asc' ? ' ↑' : ' ↓'}"></span></a></th>
         <th><a data-testid="sort-balance"
-               th:href="@{/accounts(sortField='balance',sortDir=${activeSortField == 'balance' ? (activeSortDir == 'asc' ? 'desc' : 'asc') : 'asc'})} + ${selectedAsOfDate != null ? '&asOfDate=' + selectedAsOfDate : ''}">Balance<span
+               th:href="@{/accounts(sortField='balance',sortDir=${activeSortField == 'balance' ? (activeSortDir == 'asc' ? 'desc' : 'asc') : 'asc'})} + ${selectedAsOfDate != null ? '&asOfDate=' + selectedAsOfDate.toString() : ''}">Balance<span
                 th:if="${activeSortField == 'balance'}"
                 th:text="${activeSortDir == 'asc' ? ' ↑' : ' ↓'}"></span></a></th>
         <th>Currency</th>
