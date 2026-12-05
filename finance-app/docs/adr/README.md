@@ -31,6 +31,12 @@ Files are numbered sequentially: `0001-short-title.md`. Numbers are never reused
 3. When closing a work item, do a short check for any missed ADRs.
 4. Future agents read this folder (or this README index) before making related decisions.
 
+## Agent instructions (future work)
+
+Minimal instructions for agents are in `agent-instructions.md`.
+
+**Proposal (not yet applied):** When agents are updated, copy the contents of `agent-instructions.md` into `.claude/agents/project-guide.md` under a new “Architecture Decision Records” section. This keeps the shared guide as the single place agents look, without duplicating instructions in every agent settings file.
+
 ## Index
 
 | Number | Title | Status | Work item |
