@@ -3,8 +3,8 @@ package com.finance.app.infrastructure.adapter.in.web;
 import com.finance.app.domain.model.AccountSortCriteria;
 import com.finance.app.domain.model.AccountType;
 import com.finance.app.domain.model.BankAccount;
-import com.finance.app.domain.port.in.GetAllAccountsUseCase;
 import com.finance.app.domain.port.in.ImportAccountsUseCase;
+import com.finance.app.domain.port.in.SnapshotAwareGetAllAccountsUseCase;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,7 +55,7 @@ class AccountControllerSortTest {
     ImportAccountsUseCase importAccountsUseCase;
 
     @MockBean
-    GetAllAccountsUseCase getAllAccountsUseCase;
+    SnapshotAwareGetAllAccountsUseCase snapshotAwareGetAllAccountsUseCase;
 
     private static final BankAccount ALLY  = BankAccount.create("Ally",  "333444555", AccountType.CHECKING, new BigDecimal("100.00"), "USD");
     private static final BankAccount BOFA  = BankAccount.create("BOFA",  "666777888", AccountType.SAVINGS,  new BigDecimal("300.00"), "USD");
@@ -65,7 +65,7 @@ class AccountControllerSortTest {
     @Test
     @WithMockUser
     void getAccounts_sortByBankNameAsc_setsCorrectModelAttributes() throws Exception {
-        given(getAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class)))
+        given(snapshotAwareGetAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class)))
                 .willReturn(List.of(ALLY, BOFA, CHASE));
 
         mockMvc.perform(get("/accounts").param("sortField", "bankName").param("sortDir", "asc"))
@@ -80,7 +80,7 @@ class AccountControllerSortTest {
     @Test
     @WithMockUser
     void getAccounts_sortByBalanceDesc_setsDescDirectionInModel() throws Exception {
-        given(getAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class)))
+        given(snapshotAwareGetAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class)))
                 .willReturn(List.of(CHASE, BOFA, ALLY));
 
         mockMvc.perform(get("/accounts").param("sortField", "balance").param("sortDir", "desc"))
@@ -93,7 +93,7 @@ class AccountControllerSortTest {
     @Test
     @WithMockUser
     void getAccounts_noSortParams_appliesDefaultAndSetsBalanceAscInModel() throws Exception {
-        given(getAllAccountsUseCase.getAllAccounts(eq(AccountSortCriteria.DEFAULT)))
+        given(snapshotAwareGetAllAccountsUseCase.getAllAccounts(eq(AccountSortCriteria.DEFAULT)))
                 .willReturn(List.of(ALLY, BOFA, CHASE));
 
         mockMvc.perform(get("/accounts"))
@@ -106,7 +106,7 @@ class AccountControllerSortTest {
     @Test
     @WithMockUser
     void getAccounts_unknownSortField_fallsBackToDefaultAndRendersWithoutError() throws Exception {
-        given(getAllAccountsUseCase.getAllAccounts(eq(AccountSortCriteria.DEFAULT)))
+        given(snapshotAwareGetAllAccountsUseCase.getAllAccounts(eq(AccountSortCriteria.DEFAULT)))
                 .willReturn(List.of(ALLY, BOFA, CHASE));
 
         mockMvc.perform(get("/accounts").param("sortField", "unknown").param("sortDir", "asc"))

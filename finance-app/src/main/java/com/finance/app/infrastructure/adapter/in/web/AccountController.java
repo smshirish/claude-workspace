@@ -8,12 +8,12 @@ import com.finance.app.domain.model.AccountSortCriteria;
 import com.finance.app.domain.model.AccountSortField;
 import com.finance.app.domain.model.BankAccount;
 import com.finance.app.domain.model.SortDirection;
-import com.finance.app.domain.port.in.FilterAccountsUseCase;
-import com.finance.app.domain.port.in.GetAllAccountsUseCase;
 import com.finance.app.domain.port.in.GetSnapshotDatesUseCase;
 import com.finance.app.domain.port.in.ImportAccountsUseCase;
 import com.finance.app.domain.port.in.ImportAccountsUseCase.ImportAccountsCommand;
 import com.finance.app.domain.port.in.ImportResult;
+import com.finance.app.domain.port.in.SnapshotAwareFilterAccountsUseCase;
+import com.finance.app.domain.port.in.SnapshotAwareGetAllAccountsUseCase;
 import com.finance.app.domain.port.out.AccountIdResolver;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -42,14 +42,14 @@ public class AccountController {
     );
 
     private final ImportAccountsUseCase importAccountsUseCase;
-    private final GetAllAccountsUseCase getAllAccountsUseCase;
-    private final FilterAccountsUseCase filterAccountsUseCase;
+    private final SnapshotAwareGetAllAccountsUseCase getAllAccountsUseCase;
+    private final SnapshotAwareFilterAccountsUseCase filterAccountsUseCase;
     private final GetSnapshotDatesUseCase getSnapshotDatesUseCase;
     private final AccountIdResolver accountIdResolver;
 
     public AccountController(ImportAccountsUseCase importAccountsUseCase,
-                             GetAllAccountsUseCase getAllAccountsUseCase,
-                             FilterAccountsUseCase filterAccountsUseCase,
+                             SnapshotAwareGetAllAccountsUseCase getAllAccountsUseCase,
+                             SnapshotAwareFilterAccountsUseCase filterAccountsUseCase,
                              GetSnapshotDatesUseCase getSnapshotDatesUseCase,
                              AccountIdResolver accountIdResolver) {
         this.importAccountsUseCase = importAccountsUseCase;
@@ -90,12 +90,15 @@ public class AccountController {
         LocalDate selectedDate = resolveSelectedDate(snapshotDates, asOfDate);
 
         List<BankAccount> accounts;
-        if (!bankName.isBlank() || !accountNumber.isBlank() || !accountType.isBlank()) {
+        if (selectedDate == null) {
+            accounts = Collections.emptyList();   // no snapshots imported yet
+        } else if (!bankName.isBlank() || !accountNumber.isBlank() || !accountType.isBlank()) {
             accounts = sortAccounts(
-                    filterAccountsUseCase.filterAccounts(new AccountFilterCriteria(bankName, accountNumber, accountType)),
+                    filterAccountsUseCase.filterAccounts(
+                            new AccountFilterCriteria(bankName, accountNumber, accountType), selectedDate),
                     criteria);
         } else {
-            accounts = getAllAccountsUseCase.getAllAccounts(criteria);
+            accounts = getAllAccountsUseCase.getAllAccounts(criteria, selectedDate);
         }
 
         BigDecimal totalBalance = accounts.stream()
@@ -187,11 +190,15 @@ public class AccountController {
     }
 
     private void populateErrorModel(Model model) {
-        model.addAttribute("accounts", resolveIds(getAllAccountsUseCase.getAllAccounts(AccountSortCriteria.DEFAULT)));
         List<LocalDate> snapshotDates = getSnapshotDatesUseCase.getSnapshotDates();
         model.addAttribute("snapshotDates", snapshotDates);
-        if (!snapshotDates.isEmpty()) {
-            model.addAttribute("selectedAsOfDate", snapshotDates.get(0));
+        if (snapshotDates.isEmpty()) {
+            model.addAttribute("accounts", Collections.emptyList());
+        } else {
+            LocalDate latest = snapshotDates.get(0);
+            model.addAttribute("selectedAsOfDate", latest);
+            model.addAttribute("accounts",
+                    resolveIds(getAllAccountsUseCase.getAllAccounts(AccountSortCriteria.DEFAULT, latest)));
         }
     }
 }
