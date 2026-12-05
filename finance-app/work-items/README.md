@@ -6,7 +6,8 @@ One folder per feature (named after its GitHub issue number).
 
 | File | Purpose |
 |------|---------|
-| `requirements.md` | Clear requirements, produced after asking questions |
+| `request.md` | High-level original idea or request that started the feature |
+| `requirements.md` | Detailed requirements, produced after asking questions |
 | `requirements-review.md` | Rebuttal review focused on simplicity |
 | `design.md` | Plan / design document |
 | `design-review.md` | Review of the design |
