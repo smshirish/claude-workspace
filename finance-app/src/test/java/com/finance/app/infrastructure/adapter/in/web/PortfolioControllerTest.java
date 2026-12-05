@@ -104,6 +104,7 @@ class PortfolioControllerTest {
         );
         given(importIbkrSnapshotUseCase.importSnapshot(any()))
                 .willThrow(new CsvSchemaException("Missing required section: Open Positions"));
+        given(getPortfolioUseCase.getPortfolio()).willReturn(PortfolioView.empty());
 
         mockMvc.perform(multipart("/portfolio/upload").file(csvFile).with(csrf()))
                 .andExpect(status().isOk())
@@ -121,6 +122,7 @@ class PortfolioControllerTest {
         var rowErrors = List.of(new RowValidationError(1, "Quantity", "Not a valid number"));
         given(importIbkrSnapshotUseCase.importSnapshot(any()))
                 .willThrow(new CsvRowValidationException(rowErrors));
+        given(getPortfolioUseCase.getPortfolio()).willReturn(PortfolioView.empty());
 
         mockMvc.perform(multipart("/portfolio/upload").file(csvFile).with(csrf()))
                 .andExpect(status().isOk())

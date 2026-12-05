@@ -13,6 +13,8 @@ finance:
   storage:
     users-file: ${user.home}/.finance-app/data/users.csv
     accounts-file: ${user.home}/.finance-app/data/accounts.csv
+    ibkr-data-dir: ${user.home}/.finance-app/data
+    fx-rates-file: ${user.home}/.finance-app/data/fx-rates.json
   security:
     default-admin-password: ${ADMIN_PASSWORD}
   anonymisation:
