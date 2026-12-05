@@ -2,7 +2,9 @@
 
 One folder per feature (named after its GitHub issue number).
 
-## Standard documents
+Documents are split into two categories. See `../docs/work-items.md` for the full process.
+
+## Design & implementation documents
 
 | File | Purpose |
 |------|---------|
@@ -11,9 +13,15 @@ One folder per feature (named after its GitHub issue number).
 | `requirements-review.md` | Rebuttal review focused on simplicity |
 | `design.md` | Plan / design document |
 | `design-review.md` | Review of the design |
-| `implementation.md` | (optional) Implementation notes |
-| `tests.md` | (optional) Unit / integration test notes |
-| `e2e.md` | (optional) E2E notes |
-| `final-review.md` | (optional) Final acceptance review |
 
-See `../docs/work-items.md` for the full process.
+## Agent artifacts
+
+Produced by agents to track progress, status, cost, and handoff.
+
+| File | Purpose |
+|------|---------|
+| `handoff.md` | Live status: what's done, failing, next |
+| `cost.md` | Token / cost notes for the feature |
+| `result.json` | Stage pass/fail contract |
+| `workflow-state.json` | Orchestrator state for resume/debug |
+| Other drafts / transcripts | Intermediate agent outputs |
