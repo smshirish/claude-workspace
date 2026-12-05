@@ -37,7 +37,7 @@ finance-app/work-items/
     request.md
     requirements.md                 # live
     requirements-review.md          # record
-    design.md                       # live (sole design document)
+    design.md                       # live
     design-review.md                # record
     handoff.md                      # status + open items
     cost.md
@@ -51,7 +51,7 @@ finance-app/docs/adr/
   NNNN-title.md
 ```
 
-`plan.md` is an optional detailed appendix only when needed.
+Only `design.md` is used for design. There is no `plan.md`.
 
 ## Design & implementation documents
 
@@ -91,4 +91,8 @@ finance-app/docs/adr/
 
 ## Migration note
 
-Older files under `.claude/context/` remain for historical reference. New features use this layout.
+Older PLAN_*, REQUEST_*, REVIEW_*, COST_*, and HANDOFF files under `.claude/context/` remain for historical reference.
+
+**Old plan files** (any `plan.md` or `PLAN_*.md`) should be renamed to `design.md` when moved into a work-item folder.
+
+New features use this layout.
