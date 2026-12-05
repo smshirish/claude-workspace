@@ -7,6 +7,7 @@ Each feature is tracked as a GitHub issue and documented under a dedicated folde
 ```
 finance-app/work-items/
   <issue-number>/
+    request.md
     requirements.md
     requirements-review.md
     design.md
@@ -18,11 +19,12 @@ finance-app/work-items/
 
 1. Create a GitHub issue for the feature.
 2. Create the folder `work-items/<issue-number>/`.
-3. **requirements.md** — Produced by asking clarifying questions and writing a clear, concise statement of the requirements.
-4. **requirements-review.md** — A rebuttal-style review whose primary goal is simplicity. Challenge scope, remove unnecessary complexity, and confirm the requirements are minimal and clear.
-5. **design.md** — The plan / design document (architecture, components, data flow, test approach).
-6. **design-review.md** — Review of the design for correctness, simplicity, and alignment with the requirements.
-7. Subsequent pipeline stages (implementation notes, unit tests, E2E, final review, handoff) live in the same folder and follow the same "artifact + review" pattern.
+3. **request.md** — The high-level idea or original request that originated the feature. Captures raw intent before clarification.
+4. **requirements.md** — Detailed requirements produced after asking clarifying questions and writing a clear, concise statement of what must be built.
+5. **requirements-review.md** — A rebuttal-style review whose primary goal is simplicity. Challenge scope, remove unnecessary complexity, and confirm the requirements are minimal and clear.
+6. **design.md** — The plan / design document (architecture, components, data flow, test approach).
+7. **design-review.md** — Review of the design for correctness, simplicity, and alignment with the requirements.
+8. Subsequent pipeline stages (implementation notes, unit tests, E2E, final review, handoff) live in the same folder and follow the same "artifact + review" pattern.
 
 ## Naming
 
