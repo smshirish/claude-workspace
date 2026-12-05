@@ -1,0 +1,115 @@
+# Work Items — Feature Documentation Structure
+
+Each feature is tracked as a GitHub issue and documented under a dedicated folder.
+
+Documents are split into two categories:
+
+1. **Design & implementation documents** — needed to define and build the feature.
+2. **Agent artifacts** — produced by agents to track progress, status, cost, and handoff.
+
+Templates for all of these live in `finance-app/templates/`.
+
+## Core principle: live documents vs review records
+
+- **Live documents** (`requirements.md`, `design.md`) are the single source of truth. Agents read only these for what to build.
+- **Review records** (`requirements-review.md`, `design-review.md`) hold commentary and closed findings. They do **not** duplicate the live document.
+- **Status and open items** live only in `handoff.md`.
+- After a review is accepted, update the live document. Leave the review as a historical record.
+- No duplication between a live document and its review.
+
+## Architecture Decision Records (ADRs)
+
+Significant decisions that should outlive a single work item are extracted into `docs/adr/`.
+
+- Extract during design review (preferred).
+- Closing check is optional and rare.
+- Link from the work item’s `design.md` under “Related ADRs”.
+- Future agents read `docs/adr/` before making related decisions.
+- See `docs/adr/README.md`.
+
+**Future work — agent instructions:** Minimal ADR instructions live in `docs/adr/agent-instructions.md`. When agents are updated, copy them into `.claude/agents/project-guide.md`.
+
+## Folder layout
+
+```
+finance-app/work-items/
+  <issue-number>/
+    request.md
+    requirements.md                 # live
+    requirements-review.md          # record
+    design.md                       # live
+    design-review.md                # record
+    handoff.md                      # status + open items
+    cost.md
+    result.json
+    workflow-state.json
+
+finance-app/docs/adr/
+  README.md
+  template.md
+  agent-instructions.md
+  NNNN-title.md
+
+finance-app/archive/
+  .claude/context/                  # old structure preserved exactly
+    PLAN_*.md
+    REQUEST_*.md
+    REVIEW_*.md
+    COST_*.md
+    HANDOFF.md
+    ...
+```
+
+Only `design.md` is used for design. There is no `plan.md`.
+
+## Design & implementation documents
+
+| File | Role | Purpose |
+|------|------|---------|
+| `request.md` | Record | High-level original idea |
+| `requirements.md` | Live | Detailed requirements. Single source of truth for what to build. |
+| `requirements-review.md` | Record | Simplicity rebuttal. No duplicated content. |
+| `design.md` | Live | Design document. Single source of truth for how to build. |
+| `design-review.md` | Record | Design review. No duplicated content. |
+| `docs/adr/NNNN-*.md` | Record | Significant decisions that outlive the work item. |
+
+## Agent artifacts
+
+| File | Purpose | Typical producer |
+|------|---------|------------------|
+| `handoff.md` | Status, open items, what's done / next | Orchestrator / agents |
+| `cost.md` | Token / cost notes | Cost-tracking step |
+| `result.json` | Stage pass/fail contract | Pipeline agents |
+| `workflow-state.json` | Orchestrator state | Orchestrator |
+
+## Process
+
+1. Create a GitHub issue for the feature.
+2. Create the folder `work-items/<issue-number>/`.
+3. Copy templates and fill them in order (request → requirements → requirements-review → design → design-review).
+4. After a review is accepted, update the live document. Leave the review as a record.
+5. During design review, extract significant decisions into `docs/adr/` and link them from `design.md`.
+6. Agents read only the live documents, linked ADRs, and `handoff.md` for status.
+7. Later stages follow the same pattern.
+
+## Naming
+
+- Folder name = GitHub issue number (e.g. `42`).
+- Reviews are named `<stage>-review.md`.
+- ADRs are numbered `NNNN-short-title.md` under `docs/adr/`.
+
+## Migration note
+
+Old files under `.claude/context/` (PLAN_*, REQUEST_*, REVIEW_*, COST_*, HANDOFF, etc.) should be moved **unchanged** into `archive/` so the original structure is preserved exactly.
+
+Example:
+```
+archive/
+  .claude/
+    context/
+      PLAN_B_FilterBar.md
+      REQUEST_B_FilterBar.md
+      ...
+```
+
+Do not edit the contents of these files when moving them. New features use the work-items layout.

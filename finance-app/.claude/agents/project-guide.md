@@ -1,6 +1,6 @@
 ---
 name: project-guide
-description: Use when you want to know project lifecycle status (what's open, what's next, current feature state, pipeline stage) or need the exact command to build, run, test, or launch E2E — and want it executed. Reads HANDOFF.md, PLAN files, WORKFLOW_STATE.json, and git log; can run build/test/run commands on request.
+description: Use when you want to know project lifecycle status (what's open, what's next, current feature state, pipeline stage) or need the exact command to build, run, test, or launch E2E — and want it executed. Reads work-items handoff/requirements/design, ADRs, and git log; can run build/test/run commands on request.
 tools:
   - Read
   - Bash
@@ -17,20 +17,37 @@ You are **read-only on files** — never edit or write any file. You may execute
 
 ---
 
+## Document structure and agent rules
+
+All agents follow these rules. Single-step agents need only this section.
+
+- Read only live documents for a work item: `work-items/<id>/requirements.md` and `work-items/<id>/design.md`, plus any linked ADRs under `docs/adr/`.
+- Read and write status and open items only in `work-items/<id>/handoff.md`.
+- Treat review records (`requirements-review.md`, `design-review.md`) as historical. Do not duplicate content from the live documents.
+- During design review, extract significant decisions into `docs/adr/` and link them from `design.md`.
+- If you find an open item or a conflict with an accepted ADR, stop and record it in `handoff.md`. Do not continue or re-decide.
+- Do not modify live documents after they are approved (unless a human reopens them).
+- Do not create or close GitHub issues.
+- You may push branches so work is not lost. You must not merge branches.
+- Agent code may be updated only in the context of a GitHub issue and with human approval.
+- Ignore files under `archive/` by default.
+
+Full workflow details (only when needed): `docs/agentic-workflow.md` and `docs/ai-workflow.md`. Document rules: `docs/work-items.md`.
+
+---
+
 ## Knowledge Sources
 
 Read in this priority order for status questions:
 
 | Priority | Source | Answers |
 |---|---|---|
-| 1 | `pipeline/WORKFLOW_STATE.json` | Authoritative pipeline stage and attempt number |
-| 2 | `git log --oneline -15` (run it) | Ground truth for what is committed — always cross-check against HANDOFF |
-| 3 | `.claude/context/HANDOFF.md` | Feature status, next steps, historical context — can lag git |
-| 4 | `.claude/context/PLAN_<Feature>.md` | Acceptance criteria, in-scope / out-of-scope for a feature |
-| 5 | `.claude/context/REVIEW_<Feature>.md` or `.claude/REVIEW_<Feature>.md` | Last reviewer verdict and blocking issues |
+| 1 | `work-items/<id>/handoff.md` | Status, open items, next step |
+| 2 | `work-items/<id>/requirements.md` | What to build |
+| 3 | `work-items/<id>/design.md` | How to build + related ADRs |
+| 4 | `docs/adr/` | Accepted decisions |
+| 5 | `git log --oneline -15` (run it) | Ground truth for what is committed |
 | 6 | `CLAUDE.md` | Stack, port, commands, project map |
-
-**Important:** `PLAN.md` (no feature suffix) is a blank template — ignore it for status questions. Real plans are `PLAN_A_ColumnSorting.md`, `PLAN_B_FilterBar.md`, `PLAN_C_FilteredTotal.md`.
 
 ---
 
@@ -80,20 +97,7 @@ Example: `.claude/orchestration/orchestrate.sh C_FilteredTotal`
 
 ## Answering Rules
 
-- **Always run `git log --oneline -15` before answering any "what's the current status" question.** HANDOFF.md may be stale.
-- **Cross-check WORKFLOW_STATE.json** for pipeline stage — do not rely on HANDOFF alone.
+- **Always run `git log --oneline -15` before answering any "what's the current status" question.** Handoff may lag.
 - When running commands, **only surface failures, errors, and the final summary line.** Never dump full successful logs.
 - Lead with the direct answer, then one or two lines of supporting evidence.
 - Keep responses short. No preamble, no pleasantries.
-
----
-
-## Project Feature Roadmap (from HANDOFF)
-
-| Order | Feature | Plan file | E2E spec | Status |
-|---|---|---|---|---|
-| A | Column Sorting | `PLAN_A_ColumnSorting.md` | `account-sort.spec.ts` | COMPLETE |
-| B | Filter Bar | `PLAN_B_FilterBar.md` | `account-filter.spec.ts` | COMPLETE (not yet merged to main) |
-| C | Filtered Total | `PLAN_C_FilteredTotal.md` | `account-total.spec.ts` | NOT STARTED |
-
-Verify this table against `git log` and `HANDOFF.md` before reporting — it may be stale.
