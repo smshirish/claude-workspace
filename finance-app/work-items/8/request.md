@@ -13,7 +13,7 @@ The documentation structure is now defined (live documents vs review records, AD
 ## Scope
 
 - Design the changes needed to agent prompts / definitions and setup files.
-- Do not change agent code until this design is approved.
+- Agent code may be updated only in the context of a GitHub issue and with human approval.
 
 ## Success looks like
 
