@@ -23,6 +23,9 @@
 #   pipeline/work-items/<id>/  handoff.md (status), cost.md, result.json + workflow-state.json (gitignored)
 # ADRs extracted in design review go to docs/adr/.
 #
+# Git: commits per stage; pushes the branch once at start so bin/status.sh shows it
+# (a failed push only warns); never merges.
+#
 # Env: MAX_COST_USD (default 10) — per-feature spend cap, summed over pipeline/work-items/<id>/cost.md.
 set -euo pipefail
 
@@ -236,6 +239,24 @@ handoff_log() {
   fi
   grep -q '^## Pipeline log' "$HANDOFF_FILE" || printf '\n## Pipeline log\n\n(Appended by orchestrate.sh.)\n\n' >> "$HANDOFF_FILE"
   printf -- '- %s — %s\n' "$(date '+%Y-%m-%d %H:%M')" "$*" >> "$HANDOFF_FILE"
+}
+
+# Commit the item's start files (spec start only) and push, so the branch is visible to bin/status.sh
+# before any paid stage. Only these two paths are committed; pre-flight already rejected other dirt.
+start_publish() {
+  if [[ "$START" == spec ]]; then
+    [[ -n "$REQUEST_FILE" ]] || resolve_request
+    [[ "$REQUEST_FILE" == "$REQUEST_DOC" ]] || { cp "$REQUEST_FILE" "$REQUEST_DOC"; REQUEST_FILE="$REQUEST_DOC"; }
+    handoff_log "work item started on $BRANCH"
+    git add -- "$REQUEST_DOC" "$HANDOFF_FILE"
+    if ! git diff --cached --quiet -- "$REQUEST_DOC" "$HANDOFF_FILE"; then
+      git commit -q -m "docs: start $FEATURE (#$ITEM)" -- "$REQUEST_DOC" "$HANDOFF_FILE"
+      log "committed start files"
+    fi
+  fi
+  local err
+  if err=$(GIT_TERMINAL_PROMPT=0 git push -q -u origin "$BRANCH" 2>&1); then log "pushed $BRANCH"
+  else log "WARNING: push of $BRANCH failed (${err%%$'\n'*}) — continuing; bin/status.sh will not show it"; fi
 }
 
 # --- Cost log (FR-4) ---
@@ -530,6 +551,7 @@ fi
 
 preflight "$START"
 git rev-parse --verify "$BRANCH" >/dev/null 2>&1 && git checkout -q "$BRANCH" || git checkout -q -b "$BRANCH"
+start_publish
 
 if (( ${MANUAL_DEV_FIX:-0} )); then
   log "dev was $STATUS and the branch moved since — verifying the manual fix with mvn test"
@@ -548,4 +570,4 @@ write_state "done" 0 "done"
 handoff_log "pipeline done on $BRANCH — ready for human merge"
 commit_stage "docs: pipeline complete for $FEATURE (#$ITEM)"
 log "Feature $FEATURE complete on branch $BRANCH."
-log "Orchestrator does not push or merge — review the branch and merge to main yourself."
+log "Orchestrator pushed the branch at start only and never merges — push, review and merge yourself."
