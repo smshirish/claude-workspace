@@ -79,39 +79,6 @@ class AccountControllerTest {
                 .andExpect(model().attribute("accounts", List.of()));
     }
 
-    // T6.3
-    @Test
-    @WithMockUser
-    void importAccounts_withValidCsvFile_callsUseCaseAndRedirects() throws Exception {
-        var csvFile = new MockMultipartFile(
-                "file", "accounts.csv", "text/csv",
-                "bankName,accountNumber,accountType,balance,currency\nING,ACC1,CHECKING,100,EUR".getBytes()
-        );
-        given(importAccountsUseCase.importAccounts(any())).willReturn(List.of(
-                BankAccount.create("ING", "ACC1", AccountType.CHECKING, BigDecimal.ONE, "EUR")
-        ));
-
-        mockMvc.perform(multipart("/accounts/import").file(csvFile).with(csrf()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/accounts"));
-    }
-
-    // T6.4
-    @Test
-    @WithMockUser
-    void importAccounts_whenUseCaseThrows_rendersErrorResponse() throws Exception {
-        var emptyFile = new MockMultipartFile(
-                "file", "empty.csv", "text/csv",
-                "bankName,accountNumber,accountType,balance,currency\n".getBytes()
-        );
-        given(importAccountsUseCase.importAccounts(any()))
-                .willThrow(new AccountImportException("No accounts found in file"));
-
-        mockMvc.perform(multipart("/accounts/import").file(emptyFile).with(csrf()))
-                .andExpect(status().isOk())
-                .andExpect(model().attributeExists("importError"));
-    }
-
     // T6.5
     @Test
     void getAccounts_unauthenticated_redirectsToLogin() throws Exception {
@@ -120,60 +87,4 @@ class AccountControllerTest {
                 .andExpect(redirectedUrlPattern("**/login"));
     }
 
-    // C-1: use case throws CsvSchemaException → model has schemaError, no rowErrors
-    @Test
-    @WithMockUser
-    void importAccounts_whenUseCaseThrowsCsvSchemaException_rendersSchemaErrorAttribute() throws Exception {
-        var csvFile = new MockMultipartFile(
-                "file", "bad-schema.csv", "text/csv",
-                "accountNumber,bankName,accountType,balance,currency\nNL91,ING,CHECKING,100,EUR".getBytes()
-        );
-        given(importAccountsUseCase.importAccounts(any()))
-                .willThrow(new CsvSchemaException("Expected column 'bankName' at position 1 but found 'accountNumber'"));
-
-        mockMvc.perform(multipart("/accounts/import").file(csvFile).with(csrf()))
-                .andExpect(status().isOk())
-                .andExpect(model().attributeExists("schemaError"))
-                .andExpect(model().attributeDoesNotExist("rowErrors"));
-    }
-
-    // C-2: use case throws CsvRowValidationException with 2 errors → model has rowErrors list size 2, no schemaError
-    @Test
-    @WithMockUser
-    void importAccounts_whenUseCaseThrowsCsvRowValidationException_rendersRowErrorsAttribute() throws Exception {
-        var csvFile = new MockMultipartFile(
-                "file", "bad-rows.csv", "text/csv",
-                "bankName,accountNumber,accountType,balance,currency\n,ACC1,CHECKING,100,EUR\nING,ACC2,MORTGAGE,200,EUR".getBytes()
-        );
-        var rowErrors = List.of(
-                new RowValidationError(1, "bankName", "Field is required"),
-                new RowValidationError(2, "accountType", "'MORTGAGE' is not a valid account type. Allowed values: CHECKING, SAVINGS, CREDIT, INVESTMENT, OTHER")
-        );
-        given(importAccountsUseCase.importAccounts(any()))
-                .willThrow(new CsvRowValidationException(rowErrors));
-
-        mockMvc.perform(multipart("/accounts/import").file(csvFile).with(csrf()))
-                .andExpect(status().isOk())
-                .andExpect(model().attributeExists("rowErrors"))
-                .andExpect(model().attribute("rowErrors", rowErrors))
-                .andExpect(model().attributeDoesNotExist("schemaError"));
-    }
-
-    // C-3: use case throws generic AccountImportException → model has importError (existing fallback behaviour)
-    @Test
-    @WithMockUser
-    void importAccounts_whenUseCaseThrowsGenericAccountImportException_rendersImportErrorAttribute() throws Exception {
-        var csvFile = new MockMultipartFile(
-                "file", "error.csv", "text/csv",
-                "bankName,accountNumber,accountType,balance,currency\n".getBytes()
-        );
-        given(importAccountsUseCase.importAccounts(any()))
-                .willThrow(new AccountImportException("Something went wrong"));
-
-        mockMvc.perform(multipart("/accounts/import").file(csvFile).with(csrf()))
-                .andExpect(status().isOk())
-                .andExpect(model().attributeExists("importError"))
-                .andExpect(model().attributeDoesNotExist("schemaError"))
-                .andExpect(model().attributeDoesNotExist("rowErrors"));
-    }
 }

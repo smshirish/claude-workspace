@@ -27,7 +27,7 @@ public class AccountBeanConfig {
 
     @Bean
     public AccountIdResolver accountIdResolver(
-            @Value("${finance.anonymisation.mapping-file}") String mappingFilePath) {
+            @Value("${finance.anonymisation.mapping-file:}") String mappingFilePath) {
         return new JsonFileAccountIdResolver(mappingFilePath);
     }
 

@@ -15,3 +15,9 @@
 [orchestrator 20:48:23] committed: review: design review for 22-account-import (#22)
 [orchestrator 20:48:23] ▶ START unit_test — unit-test-agent (attempt 1, claude-sonnet-5-5)
 [orchestrator 20:54:37] ■ END   unit_test — unit-test-agent: PASS (6m14s, $0.75; total $2.70 / $10)
+[orchestrator 20:54:54] committed: test: add failing tests for 22-account-import
+[orchestrator 20:54:55] ▶ START dev — dev-agent (attempt 1, claude-sonnet-5-5)
+[orchestrator 21:10:37] ■ END   dev — dev-agent: TEST_DEFECT (15m41s, $0.85; total $3.55 / $10)
+[orchestrator 21:10:37] dev reported a test defect — routing to unit-test-agent: All new 22 tests pass; 7 stale tests still exercise removed POST /accounts/import (req 20 and design 'Accounts page' / AccountControllerTest say endpoint is removed and its tests deleted): AccountControllerTest.importAccounts_withValidCsvFile_callsUseCaseAndRedirects (AccountControllerTest.java:95), AccountControllerTest.importAccounts_whenUseCaseThrows_rendersErrorResponse (:111), AccountControllerTest.importAccounts_whenUseCaseThrowsCsvSchemaException_rendersSchemaErrorAttribute (:135), AccountControllerTest.importAccounts_whenUseCaseThrowsCsvRowValidationException_rendersRowErrorsAttribute (:156), AccountControllerTest.importAccounts_whenUseCaseThrowsGenericAccountImportException_rendersImportErrorAttribute (:174), AccountControllerSnapshotTest.importAccounts_success_redirectsWithAsOfDateAndImportSuccessParams (AccountControllerSnapshotTest.java:196), AccountControllerSnapshotTest.importAccounts_mixedDateException_rendersImportErrorWithAccounts (:216) — each expects the removed endpoint (now 404) — design says remove POST /accounts/import and delete tests of it
+[orchestrator 21:10:37] ▶ START dev — unit-test-agent (attempt defect-1, claude-sonnet-5-5)
+[orchestrator 21:14:15] ■ END   dev — unit-test-agent: PASS (3m38s, $0.25; total $3.80 / $10)

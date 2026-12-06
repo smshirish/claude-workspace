@@ -1,5 +1,6 @@
 package com.finance.app.infrastructure.adapter.in.web;
 
+import com.finance.app.domain.exception.AccountImportException;
 import com.finance.app.domain.exception.UnrecognisedFormatException;
 import com.finance.app.domain.model.importing.ImportDataType;
 import com.finance.app.domain.model.importing.PendingImport;
@@ -63,12 +64,23 @@ public class ImportController {
     }
 
     @PostMapping("/confirm")
-    public String confirm(HttpSession session) {
+    public String confirm(HttpSession session, Model model) {
         if (!(session.getAttribute(PENDING) instanceof PendingImport pending) || pending.preview().hasErrors()) {
             return "redirect:/import";
         }
-        confirmUseCase.confirm(pending);
+        try {
+            confirmUseCase.confirm(pending);
+        } catch (AccountImportException e) {
+            model.addAttribute("dataTypes", ImportDataType.values());
+            model.addAttribute("preview", pending.preview());
+            model.addAttribute("confirmError", e.getMessage());
+            return "import";
+        }
         session.removeAttribute(PENDING);
+        if (pending.preview().dataType() == ImportDataType.ACCOUNTS) {
+            return "redirect:/accounts?asOfDate=" + pending.preview().asOfDate()
+                    + "&importSuccess=true&importCount=" + pending.preview().rowCount();
+        }
         return "redirect:/portfolio";
     }
 }

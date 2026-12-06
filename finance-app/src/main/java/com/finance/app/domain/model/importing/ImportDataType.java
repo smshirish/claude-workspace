@@ -6,7 +6,9 @@ public enum ImportDataType {
     PORTFOLIO("Portfolio", List.of("Symbol", "Description", "Asset Class", "Currency", "Quantity",
             "Cost Basis", "Mark Price", "Position Value", "Unrealized P&L", "Report Date")),
     TRADES("Trades", List.of("Symbol", "Date/Time", "Quantity", "Trade Price", "Proceeds", "Commission",
-            "Realised P&L", "Currency", "Trade ID"));
+            "Realised P&L", "Currency", "Trade ID")),
+    ACCOUNTS("Accounts", List.of("Bank Name", "Account Number", "Account Type", "Balance", "Currency",
+            "As Of Date"));
 
     private final String label;
     private final List<String> columns;

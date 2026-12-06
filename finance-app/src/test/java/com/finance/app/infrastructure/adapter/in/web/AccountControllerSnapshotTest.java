@@ -180,44 +180,6 @@ class AccountControllerSnapshotTest {
                 .andExpect(content().string(containsString("import-success-banner")));
     }
 
-    // C-7: POST /accounts/import success; ImportResult(3, 2026-09-30) →
-    //      redirect to /accounts?asOfDate=2026-09-30&importSuccess=true&importCount=3
-    @Test
-    @WithMockUser
-    void importAccounts_success_redirectsWithAsOfDateAndImportSuccessParams() throws Exception {
-        given(importAccountsUseCase.importAccounts(any())).willReturn(new ImportResult(3, SEP_30));
-
-        var csvFile = new MockMultipartFile(
-                "file", "accounts.csv", "text/csv",
-                "bankName,accountNumber,accountType,balance,currency,asOfDate\nChase,000111222,SAVINGS,500.00,USD,2026-09-30".getBytes()
-        );
-
-        mockMvc.perform(multipart("/accounts/import").file(csvFile).with(csrf()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/accounts?asOfDate=2026-09-30&importSuccess=true&importCount=3"));
-    }
-
-    // C-8: POST /accounts/import throws AccountImportException("All rows must share the same asOfDate")
-    //      → importError present; accounts present (empty list); no redirect
-    @Test
-    @WithMockUser
-    void importAccounts_mixedDateException_rendersImportErrorWithAccounts() throws Exception {
-        given(importAccountsUseCase.importAccounts(any()))
-                .willThrow(new AccountImportException("All rows must share the same asOfDate"));
-        given(snapshotAwareGetAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class))).willReturn(List.of());
-        given(getSnapshotDatesUseCase.getSnapshotDates()).willReturn(List.of());
-
-        var csvFile = new MockMultipartFile(
-                "file", "mixed.csv", "text/csv",
-                "bankName,accountNumber,accountType,balance,currency,asOfDate\nChase,000111222,SAVINGS,500.00,USD,2026-08-31\nAlly,666777888,SAVINGS,800.00,USD,2026-09-30".getBytes()
-        );
-
-        mockMvc.perform(multipart("/accounts/import").file(csvFile).with(csrf()))
-                .andExpect(status().isOk())
-                .andExpect(model().attributeExists("importError"))
-                .andExpect(model().attributeExists("accounts"));
-    }
-
     // C-9: sort links include &asOfDate= when selectedAsOfDate is active (AC-10)
     @Test
     @WithMockUser

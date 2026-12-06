@@ -2,6 +2,15 @@ package com.finance.app.infrastructure.config;
 
 import com.finance.app.application.service.ImportApplicationService;
 import com.finance.app.application.service.ImportPluginRegistry;
+import com.finance.app.domain.port.out.AnonymisationMappingRepository;
+import com.finance.app.domain.port.out.SnapshotAwareAccountRepository;
+import com.finance.app.infrastructure.adapter.out.importing.AccountsImportTarget;
+import com.finance.app.infrastructure.adapter.out.importing.BankAccountsSheetPlugin;
+import com.finance.app.infrastructure.adapter.out.importing.FinanceAppAccountsCsvPlugin;
+import com.finance.app.infrastructure.adapter.out.persistence.JsonFileAnonymisationMappingRepository;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
+import java.time.Clock;
 import com.finance.app.domain.port.out.IbkrSnapshotRepository;
 import com.finance.app.domain.port.out.TradeRepository;
 import com.finance.app.infrastructure.adapter.out.importing.IbkrActivityStatementPlugin;
@@ -19,9 +28,22 @@ public class ImportBeanConfig {
 
     /** Single registration point for import format plugins. */
     @Bean
-    public ImportPluginRegistry importPluginRegistry() {
+    public ImportPluginRegistry importPluginRegistry(Clock clock) {
         return new ImportPluginRegistry(List.of(new IbkrFlexQueryPlugin(), new IbkrActivityStatementPlugin(),
-                new IbkrFlexTradesPlugin()));
+                new IbkrFlexTradesPlugin(), new BankAccountsSheetPlugin(clock),
+                new FinanceAppAccountsCsvPlugin(clock)));
+    }
+
+    @Bean
+    public AnonymisationMappingRepository anonymisationMappingRepository(
+            @Value("${finance.anonymisation.mapping-file:}") String path) {
+        return new JsonFileAnonymisationMappingRepository(path);
+    }
+
+    @Bean
+    public AccountsImportTarget accountsImportTarget(@Lazy SnapshotAwareAccountRepository repository,
+                                                     AnonymisationMappingRepository mappingRepository) {
+        return new AccountsImportTarget(repository, mappingRepository);
     }
 
     @Bean
@@ -39,7 +61,8 @@ public class ImportBeanConfig {
     @Bean
     public ImportApplicationService importApplicationService(ImportPluginRegistry registry,
                                                              PortfolioImportTarget portfolioTarget,
-                                                             TradesImportTarget tradesTarget) {
-        return new ImportApplicationService(registry, List.of(portfolioTarget, tradesTarget));
+                                                             TradesImportTarget tradesTarget,
+                                                             AccountsImportTarget accountsTarget) {
+        return new ImportApplicationService(registry, List.of(portfolioTarget, tradesTarget, accountsTarget));
     }
 }

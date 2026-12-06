@@ -12,6 +12,7 @@
 
 <main class="app-main">
 <h1 class="page-title">Bank Accounts</h1>
+<p><a th:href="@{/import}" data-testid="accounts-import-link">Import</a></p>
 
 <div th:if="${importSuccess}" class="alert alert-success" data-testid="import-success-banner">
     <span th:text="'Imported ' + ${importCount} + ' accounts for ' + ${selectedAsOfDate}"></span>
@@ -30,28 +31,6 @@
     </form>
 </div>
 
-<div th:if="${importError}" class="alert-banner alert-banner--error" data-testid="accounts-import-error">
-    <p th:text="${importError}"></p>
-</div>
-
-<div th:if="${schemaError}" class="alert-banner alert-banner--error" data-testid="schema-error-banner">
-  <p th:text="${schemaError}"></p>
-</div>
-
-<div th:if="${rowErrors}" class="alert-banner alert-banner--error" data-testid="row-errors-banner">
-  <ul>
-    <li th:each="err : ${rowErrors}"
-        th:text="|Row ${err.rowNumber}, '${err.column}': ${err.message}|"
-        th:attr="data-testid='row-error-' + ${err.rowNumber}">
-    </li>
-  </ul>
-</div>
-
-<form class="import-form" method="post" th:action="@{/accounts/import}" enctype="multipart/form-data" data-testid="accounts-import-form">
-    <input type="file" name="file" accept=".csv" data-testid="accounts-file-input"/>
-    <button type="submit" class="btn-import" data-testid="accounts-import-button">Import CSV</button>
-</form>
-
 <form method="get" th:action="@{/accounts}" data-testid="filter-form" class="filter-form">
     <input type="hidden" name="sortField" th:value="${activeSortField}"/>
     <input type="hidden" name="sortDir" th:value="${activeSortDir}"/>
@@ -64,7 +43,8 @@
 </form>
 
 <div th:if="${#lists.isEmpty(accounts)}" class="empty-state" data-testid="accounts-empty-state">
-    <p>No accounts imported yet. Upload a CSV file to get started.</p>
+    <p>No accounts imported yet.
+        <a th:href="@{/import}" data-testid="accounts-empty-import-link">Import accounts</a></p>
 </div>
 
 <div th:unless="${#lists.isEmpty(accounts)}" class="table-card">
