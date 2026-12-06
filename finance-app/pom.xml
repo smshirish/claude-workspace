@@ -83,6 +83,20 @@
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <testExcludes>
+                        <!-- Stubs replaced by production implementations in src/main/java -->
+                        <testExclude>**/application/service/PortfolioApplicationService.java</testExclude>
+                        <testExclude>**/persistence/CsvFileIbkrSnapshotRepository.java</testExclude>
+                        <testExclude>**/persistence/JsonFxRateConfigRepository.java</testExclude>
+                        <testExclude>**/persistence/OpenCsvIbkrFlexQueryParser.java</testExclude>
+                        <testExclude>**/port/out/SnapshotAwareAccountRepository.java</testExclude>
+                    </testExcludes>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <configuration>
                     <excludes>

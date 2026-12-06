@@ -30,7 +30,7 @@ The repo contains everything needed, including the `Dockerfile`, so the whole en
 | 2 | Build the image locally from `.devcontainer/Dockerfile` | Host | **Docker or Podman** (+ internet to pull the base image from `mcr.microsoft.com`) |
 | 3 | Open the folder in VS Code and "Reopen in Container" | Host (VS Code) | **VS Code + Dev Containers extension + running container engine**; internet for features |
 | 4 | Container is created (automatic) | Container engine | Internet access to `ghcr.io` (features), VS Code Marketplace (extension) |
-| 5 | `postCreateCommand` runs (automatic) | Inside container | Internet access to npm registry and Playwright CDN. Tools used (`sudo`, `apt`, `node`, `npm`) already exist in the image |
+| 5 | `postCreateCommand` and `postStartCommand` run | Inside container | Internet access to npm registry and Playwright CDN; Debian repositories on first start if `glab` is missing |
 | 6 | Verify | Inside container | none |
 | 7 | Log in to Claude Code | Inside container | Anthropic account |
 
@@ -111,6 +111,13 @@ Runs inside the container as `node`:
 4. `npx playwright install chromium` and `npx playwright install-deps chromium` (downloads a browser, installs OS libs via sudo)
 
 Takes a few minutes. Watch progress via **View -> Output -> Dev Containers** or the "show log" link in the VS Code notification.
+
+### Step 5a - `postStartCommand` (automatic, every start)
+Runs inside the container as `node` and checks for `glab`. If it is missing, the
+command runs `sudo apt-get update && sudo apt-get install -y glab`. This avoids
+changing the Dockerfile; subsequent starts skip installation while `glab`
+remains installed in the container. Authenticate separately with `glab auth
+login` when needed.
 
 ### Step 6 - Verify (inside the container terminal)
 ```bash
@@ -241,6 +248,7 @@ Purpose: bake slow installs (JDK, Maven) into the image so container creation is
 | `remoteEnv` | `JAVA_HOME`, `PATH` | Java/Maven on PATH for VS Code processes |
 | `customizations.vscode.extensions` | `anthropic.claude-code` | Auto-installed in the container |
 | `postCreateCommand` | apt install, npm install, Playwright | Runs once after creation |
+| `postStartCommand` | Install `glab` if missing | Runs at each start; package install is retained until the container is rebuilt |
 
 Docs: [Dev Containers overview](https://code.visualstudio.com/docs/devcontainers/containers), [devcontainer.json reference](https://containers.dev/implementors/json_reference/), [Claude Code dev container guide](https://docs.anthropic.com/en/docs/claude-code/devcontainer).
 
@@ -264,6 +272,7 @@ Verified by inspecting the running container.
 | npm / pnpm / corepack | 11.13.0 / 11.5.0 / 0.35.0 | node feature |
 | Claude Code CLI | 2.1.159 | claude-code feature (global npm) |
 | Playwright + Chromium | 1.60.0 (exact pin in `finance-app/e2e/package.json` + `package-lock.json`) | **postCreateCommand** (`finance-app/e2e`) |
+| GitLab CLI (`glab`) | Debian repository version | **postStartCommand** (apt, only if missing) |
 | VS Code extension `anthropic.claude-code` | latest | devcontainer.json |
 
 Playwright: [docs](https://playwright.dev/docs/intro).

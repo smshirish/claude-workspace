@@ -30,5 +30,10 @@
     "bash",
     "-c",
     "sudo apt-get update && sudo apt-get install -y openjdk-21-jdk-headless maven && echo 'export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64' >> ~/.bashrc && echo 'export PATH=$PATH:/usr/lib/jvm/java-21-openjdk-amd64/bin' >> ~/.bashrc && cd /workspaces/claude-workspace/finance-app/e2e && npm ci && npx playwright install chromium && npx playwright install-deps chromium"
+  ],
+  "postStartCommand": [
+    "bash",
+    "-c",
+    "if ! command -v glab >/dev/null 2>&1; then sudo apt-get update && sudo apt-get install -y glab; fi"
   ]
 }

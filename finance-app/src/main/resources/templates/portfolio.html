@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance App — Portfolio</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<header th:replace="~{fragments/nav :: nav('portfolio')}"></header>
+
+<main class="app-main">
+    <h2>Portfolio</h2>
+
+    <!-- Upload errors -->
+    <div th:if="${schemaError}" class="error-box" data-testid="portfolio-schema-error">
+        <p th:text="${schemaError}"></p>
+    </div>
+    <div th:if="${rowErrors}" class="error-box" data-testid="portfolio-row-errors">
+        <ul>
+            <li th:each="err : ${rowErrors}"
+                th:text="|Row ${err.rowNumber()}, '${err.column()}': ${err.message()}|"></li>
+        </ul>
+    </div>
+    <div th:if="${importError}" class="error-box" data-testid="portfolio-import-error">
+        <p th:text="${importError}"></p>
+    </div>
+
+    <!-- IBKR Upload form -->
+    <section data-testid="portfolio-upload-section">
+        <h3>Upload IBKR Activity Statement</h3>
+        <form th:action="@{/portfolio/upload}" method="post" enctype="multipart/form-data">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <input type="file" name="file" accept=".csv" data-testid="portfolio-upload-input" required/>
+            <button type="submit" data-testid="portfolio-upload-button">Upload</button>
+        </form>
+    </section>
+
+    <!-- Accounts section -->
+    <section data-testid="portfolio-accounts-section">
+        <h3>Accounts</h3>
+        <div th:if="${portfolioView.accountRows().isEmpty()}" data-testid="portfolio-accounts-empty">
+            <p>No account snapshots available.</p>
+        </div>
+        <table th:unless="${portfolioView.accountRows().isEmpty()}" data-testid="portfolio-accounts-table">
+            <thead>
+                <tr>
+                    <th>Bank</th>
+                    <th>Account Number</th>
+                    <th>Type</th>
+                    <th>As-of Date</th>
+                    <th>Balance</th>
+                    <th>Currency</th>
+                    <th>Balance (CHF)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="row : ${portfolioView.accountRows()}"
+                    th:classappend="${row.fxFallback()} ? 'fx-fallback'"
+                    th:attr="data-testid=${row.fxFallback()} ? 'portfolio-row-fx-fallback' : 'portfolio-account-row'">
+                    <td th:text="${row.bankName()}"></td>
+                    <td th:text="${row.accountNumber()}"></td>
+                    <td th:text="${row.accountType()}"></td>
+                    <td th:text="${row.asOfDate()}"></td>
+                    <td th:text="${row.balance()}"></td>
+                    <td th:text="${row.currency()}"></td>
+                    <td th:text="${row.balanceChf()}"></td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr data-testid="portfolio-accounts-subtotal">
+                    <td colspan="6"><strong>Subtotal (CHF)</strong></td>
+                    <td th:text="${portfolioView.accountsSubtotalChf()}"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </section>
+
+    <!-- IBKR Holdings section -->
+    <section data-testid="portfolio-holdings-section">
+        <h3>IBKR Holdings</h3>
+        <div th:if="${portfolioView.ibkrHoldingRows().isEmpty()}" data-testid="portfolio-holdings-empty">
+            <p>No IBKR snapshot uploaded yet.</p>
+        </div>
+        <table th:unless="${portfolioView.ibkrHoldingRows().isEmpty()}" data-testid="portfolio-holdings-table">
+            <thead>
+                <tr>
+                    <th>Symbol</th>
+                    <th>Description</th>
+                    <th>Asset Class</th>
+                    <th>Currency</th>
+                    <th>Quantity</th>
+                    <th>Cost Basis</th>
+                    <th>Mark Price</th>
+                    <th>Position Value</th>
+                    <th>Unrealised PnL</th>
+                    <th>Unrealised PnL (CHF)</th>
+                    <th>Report Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="row : ${portfolioView.ibkrHoldingRows()}"
+                    th:classappend="${row.fxFallback()} ? 'fx-fallback'"
+                    th:attr="data-testid=${row.fxFallback()} ? 'portfolio-row-fx-fallback' : 'portfolio-holding-row'">
+                    <td th:text="${row.symbol()}"></td>
+                    <td th:text="${row.description()}"></td>
+                    <td th:text="${row.assetClass()}"></td>
+                    <td th:text="${row.currency()}"></td>
+                    <td th:text="${row.quantity()}"></td>
+                    <td th:text="${row.costBasis()}"></td>
+                    <td th:text="${row.markPrice()}"></td>
+                    <td th:text="${row.positionValue()}"></td>
+                    <td th:text="${row.unrealisedPnl()}"></td>
+                    <td th:text="${row.unrealisedPnlChf()}"></td>
+                    <td th:text="${row.reportDate()}"></td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr data-testid="portfolio-holdings-subtotal">
+                    <td colspan="10"><strong>Subtotal (CHF)</strong></td>
+                    <td th:text="${portfolioView.ibkrHoldingsSubtotalChf()}"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </section>
+
+    <!-- Realised PnL section -->
+    <section data-testid="portfolio-pnl-section">
+        <h3>Realised PnL</h3>
+        <div th:if="${portfolioView.realisedPnlRows().isEmpty()}" data-testid="portfolio-pnl-empty">
+            <p>No IBKR snapshot uploaded yet.</p>
+        </div>
+        <table th:unless="${portfolioView.realisedPnlRows().isEmpty()}" data-testid="portfolio-pnl-table">
+            <thead>
+                <tr>
+                    <th>Symbol</th>
+                    <th>Date/Time</th>
+                    <th>Quantity</th>
+                    <th>Trade Price</th>
+                    <th>Proceeds</th>
+                    <th>Commission</th>
+                    <th>Realised PnL</th>
+                    <th>Realised PnL (CHF)</th>
+                    <th>Currency</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="row : ${portfolioView.realisedPnlRows()}"
+                    th:classappend="${row.fxFallback()} ? 'fx-fallback'"
+                    th:attr="data-testid=${row.fxFallback()} ? 'portfolio-row-fx-fallback' : 'portfolio-pnl-row'">
+                    <td th:text="${row.symbol()}"></td>
+                    <td th:text="${row.dateTime()}"></td>
+                    <td th:text="${row.quantity()}"></td>
+                    <td th:text="${row.tradePrice()}"></td>
+                    <td th:text="${row.proceeds()}"></td>
+                    <td th:text="${row.commission()}"></td>
+                    <td th:text="${row.realisedPnl()}"></td>
+                    <td th:text="${row.realisedPnlChf()}"></td>
+                    <td th:text="${row.currency()}"></td>
+                </tr>
+            </tbody>
+            <tfoot>
+                <tr data-testid="portfolio-pnl-subtotal">
+                    <td colspan="8"><strong>Subtotal (CHF)</strong></td>
+                    <td th:text="${portfolioView.realisedPnlSubtotalChf()}"></td>
+                </tr>
+            </tfoot>
+        </table>
+    </section>
+
+    <!-- Grand total -->
+    <section data-testid="portfolio-grand-total-section">
+        <table>
+            <tr data-testid="portfolio-grand-total">
+                <td><strong>Grand Total (CHF)</strong></td>
+                <td th:text="${portfolioView.grandTotalChf()}"></td>
+            </tr>
+        </table>
+    </section>
+
+</main>
+
+</body>
+</html>

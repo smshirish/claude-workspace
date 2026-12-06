@@ -17,6 +17,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 @Repository
 public class CsvFileAccountRepository implements SnapshotAwareAccountRepository {
@@ -61,6 +62,19 @@ public class CsvFileAccountRepository implements SnapshotAwareAccountRepository 
         Path snapshotPath = snapshotPath(asOfDate);
         if (!Files.exists(snapshotPath)) return Collections.emptyList();
         return readLines(snapshotPath);
+    }
+
+    @Override
+    public List<BankAccount> findLatestPerAccount() {
+        List<LocalDate> dates = findAllAsOfDates();
+        if (dates.isEmpty()) return List.of();
+        Map<String, BankAccount> latestByAccountNumber = new java.util.LinkedHashMap<>();
+        for (LocalDate date : dates) {
+            for (BankAccount account : findByAsOfDate(date)) {
+                latestByAccountNumber.putIfAbsent(account.accountNumber(), account);
+            }
+        }
+        return List.copyOf(latestByAccountNumber.values());
     }
 
     @Override

@@ -9,4 +9,5 @@ public interface SnapshotAwareAccountRepository extends AccountRepository {
     void saveSnapshot(List<BankAccount> accounts, LocalDate asOfDate);
     List<BankAccount> findByAsOfDate(LocalDate asOfDate);
     List<LocalDate> findAllAsOfDates();
+    List<BankAccount> findLatestPerAccount();
 }
