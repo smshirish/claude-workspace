@@ -11,8 +11,8 @@
 - [ ] Requirements review
 - [x] Design
 - [x] Design review
-- [ ] Implementation
-- [ ] Verification
+- [x] Implementation
+- [x] Verification (design "Test approach" 1–11)
 - [ ] Done
 
 ## Open items
@@ -23,6 +23,7 @@
 
 - `bin/status.sh` (commit plan 1): test checks 1–7 and 1b pass in a scratch clone with a bare origin.
 - `orchestrate.sh` `start_publish` + header + final log line (commit plan 2): tests 8–11 pass (start commit = request + handoff only, branch on origin before the agent ran; unreachable origin → warning, stage still committed; walls 61/61; `bash -n`).
+- Docs (commit plan 3): `docs/ai-workflow.md` step 0 + status line, `docs/agentic-workflow.md` push-at-start bullet, `CLAUDE.md` Git bullet, `project-guide.md` description + status note.
 - Branch `feature/18-status-view` from `claude-101`; B-19 linked to #18 (in-progress).
 
 ## Decisions
@@ -39,4 +40,4 @@
 
 ## Next
 
-- Commit plan 3: documentation (design component 3), then verification record.
+- Human: confirm, then merge into claude-101; backlog B-19 → done.

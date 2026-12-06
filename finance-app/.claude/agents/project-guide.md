@@ -1,6 +1,6 @@
 ---
 name: project-guide
-description: Use when you want to know project lifecycle status (what's open, what's next, current feature state, pipeline stage) or need the exact command to build, run, test, or launch E2E — and want it executed. Reads work-item requirements/design (docs/work-items/), handoff (pipeline/work-items/), ADRs, and git log; can run build/test/run commands on request.
+description: Use when you want to know project lifecycle status (what's open, what's next, current feature state, pipeline stage) or need the exact command to build, run, test, or launch E2E — and want it executed. Reads work-item requirements/design (docs/work-items/), handoff (pipeline/work-items/), ADRs, and git log; runs bin/status.sh for cross-branch status; can run build/test/run commands on request.
 tools:
   - Read
   - Bash
@@ -48,6 +48,8 @@ Read in this priority order for status questions:
 | 4 | `docs/adr/` | Accepted decisions |
 | 5 | `git log --oneline -15` (run it) | Ground truth for what is committed |
 | 6 | `CLAUDE.md` | Stack, port, commands, project map |
+
+For work in flight on other branches, run `bin/status.sh`. It prints one line per handoff changed on each `origin/feature/*` branch.
 
 ---
 

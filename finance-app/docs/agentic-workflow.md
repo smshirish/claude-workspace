@@ -103,7 +103,7 @@ checkout feature/<Feature>
 [E2E Agent]
   │  commit: "test(e2e): add e2e specs for <Feature>"
   ▼
-STOP — report "ready to merge", orchestrator does not push or merge
+STOP — report "ready to merge"; later commits are not pushed, nothing is merged
 ```
 
 - **Dev retry cap: 3 attempts** against failing unit/MockMvc tests. Exceeding it halts the whole run (`exit 2`) rather than looping — a human should look at *why* Dev is stuck rather than let it keep guessing.
@@ -111,6 +111,7 @@ STOP — report "ready to merge", orchestrator does not push or merge
 - **E2E failure is not auto-retried.** Whether the fix belongs in Dev (prod bug) or the Unit Test Agent (bad fixture/assertion) is a judgment call the orchestrator doesn't make for you; it halts and points at the log.
 - **Every stage transition is a commit** on `feature/<Feature>` (never on `main`), so a bad Dev attempt or a rejected review round is independently bisectable later — nothing is squashed away.
 - **No stage ever pushes or merges.** The pipeline's terminal state is "branch complete, HANDOFF-worthy" — merging to `main` is always a manual decision.
+- **The orchestrator pushes once, at start.** It runs `start_publish` after the branch checkout and before the first stage. On a spec start, it first commits the item's `request.md` and `handoff.md`, adding only those two paths. Then it runs `git push -u origin <branch>`. If the push fails, it logs a warning and the run continues. This makes the item visible to `bin/status.sh`, the read-only cross-branch status view, which lists the handoffs each `origin/feature/*` branch changed relative to `origin/claude-101`.
 
 ---
 

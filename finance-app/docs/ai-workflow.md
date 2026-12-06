@@ -14,12 +14,14 @@ The automated pipeline is described in [agentic-workflow.md](agentic-workflow.md
 
 Same stages as the pipeline: Spec → Requirements review → Design → Design review → Test → Dev → Code review → E2E.
 Update `pipeline/work-items/<id>/handoff.md` after every step.
+To see the items in flight on other branches, run `bin/status.sh`. It is read-only; use `--no-fetch` to skip `git fetch`.
 
 ```
 0. Start      Pick a row in docs/backlog.md → create the GitHub issue → set Issue and
               status in-progress in the backlog → create docs/work-items/<id>/
               (documents), pipeline/work-items/<id>/ (handoff) and
-              branch feature/<id>-<short-name>
+              branch feature/<id>-<short-name> → commit request.md + handoff.md
+              → git push -u origin <branch> (so bin/status.sh shows the item)
 
 1. Request    request.md — the original idea, in the user's words
 
