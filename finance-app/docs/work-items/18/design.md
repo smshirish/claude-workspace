@@ -86,9 +86,11 @@ start_publish() {
 - **Why the request copy moves here.** `stage_spec` copies `pipeline/REQUEST_<F>.md` into `$REQUEST_DOC`. Doing that copy earlier, in `start_publish`, lets the start commit include it. The line in `stage_spec` then becomes a no-op and stays as it is, for `--only spec` runs that resume later.
 - **When the push runs.** It runs for every start stage, so a resumed run also publishes the branch. If the push fails, the run warns and continues (req 13). The push sets `GIT_TERMINAL_PROMPT=0` so a credential prompt fails fast instead of hanging.
 - **Final log line** (req 14):
-  > "Orchestrator pushes the branch but does not merge — review it and merge yourself."
+  > "Orchestrator pushed the branch at start only and never merges — push, review and merge yourself."
 
-  The header comment is updated to match, if it says anything about pushing. (Today it does not.)
+  *(Reworded during implementation: later stage commits are not pushed.)*
+
+  A `# Git:` line is added to the header comment.
 
 ### 3. Documentation (req 12, 15, 16)
 

@@ -22,6 +22,7 @@
 ## What's done
 
 - `bin/status.sh` (commit plan 1): test checks 1–7 and 1b pass in a scratch clone with a bare origin.
+- `orchestrate.sh` `start_publish` + header + final log line (commit plan 2): tests 8–11 pass (start commit = request + handoff only, branch on origin before the agent ran; unreachable origin → warning, stage still committed; walls 61/61; `bash -n`).
 - Branch `feature/18-status-view` from `claude-101`; B-19 linked to #18 (in-progress).
 
 ## Decisions
@@ -38,4 +39,4 @@
 
 ## Next
 
-- Commit plan 2: `orchestrate.sh` `start_publish` (tests 8–11).
+- Commit plan 3: documentation (design component 3), then verification record.
