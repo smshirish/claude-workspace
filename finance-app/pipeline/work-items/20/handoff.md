@@ -49,3 +49,4 @@ The existing per-page CSV upload on the Portfolio page must be located and remov
 
 - 2026-12-06 14:32 — work item started on feature/20-gui-import
 - 2026-12-06 14:34 — spec PASS: Requirements and handoff written for 20-gui-import: Import page with two CSV plugins (IBKR Flex Query, IBKR Activity Statement), preview/validate/confirm workflow, plugin registry architecture, 18 numbered requirements and 12 ACs.
+- 2026-12-06 14:35 — work item started on feature/20-gui-import
