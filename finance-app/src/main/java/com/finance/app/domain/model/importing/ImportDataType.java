@@ -4,7 +4,9 @@ import java.util.List;
 
 public enum ImportDataType {
     PORTFOLIO("Portfolio", List.of("Symbol", "Description", "Asset Class", "Currency", "Quantity",
-            "Cost Basis", "Mark Price", "Position Value", "Unrealized P&L", "Report Date"));
+            "Cost Basis", "Mark Price", "Position Value", "Unrealized P&L", "Report Date")),
+    TRADES("Trades", List.of("Symbol", "Date/Time", "Quantity", "Trade Price", "Proceeds", "Commission",
+            "Realised P&L", "Currency", "Trade ID"));
 
     private final String label;
     private final List<String> columns;

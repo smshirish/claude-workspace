@@ -21,3 +21,6 @@
 [orchestrator 20:03:11] committed: review: design review for 21-trade-import (#21)
 [orchestrator 20:03:11] ▶ START unit_test — unit-test-agent (attempt 1, claude-sonnet-5-5)
 [orchestrator 20:10:07] ■ END   unit_test — unit-test-agent: PASS (6m56s, $0.80; total $2.34 / $10)
+[orchestrator 20:10:24] committed: test: add failing tests for 21-trade-import
+[orchestrator 20:10:24] ▶ START dev — dev-agent (attempt 1, claude-sonnet-5-5)
+[orchestrator 20:20:35] ■ END   dev — dev-agent: PASS (10m11s, $0.57; total $2.91 / $10)

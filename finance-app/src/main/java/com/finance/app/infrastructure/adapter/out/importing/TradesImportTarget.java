@@ -8,8 +8,13 @@ import com.finance.app.domain.port.out.TradeRepository;
 import java.util.List;
 
 public class TradesImportTarget implements ImportTarget<List<IbkrTrade>> {
-    public TradesImportTarget(TradeRepository tradeRepository) {}
+    private final TradeRepository tradeRepository;
 
-    @Override public ImportDataType dataType() { throw new UnsupportedOperationException("not implemented"); }
-    @Override public void save(List<IbkrTrade> payload) { throw new UnsupportedOperationException("not implemented"); }
+    public TradesImportTarget(TradeRepository tradeRepository) {
+        this.tradeRepository = tradeRepository;
+    }
+
+    @Override public ImportDataType dataType() { return ImportDataType.TRADES; }
+
+    @Override public void save(List<IbkrTrade> payload) { tradeRepository.replaceAll(payload); }
 }

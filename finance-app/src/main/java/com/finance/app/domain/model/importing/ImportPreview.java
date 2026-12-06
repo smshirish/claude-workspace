@@ -9,7 +9,12 @@ import java.util.stream.Collectors;
 
 public record ImportPreview(ImportDataType dataType, String formatName, LocalDate asOfDate,
                             List<String> columns, List<ImportRow> rows,
-                            List<ImportError> errors) implements Serializable {
+                            List<ImportError> errors, DateRange dateRange) implements Serializable {
+    public ImportPreview(ImportDataType dataType, String formatName, LocalDate asOfDate,
+                         List<String> columns, List<ImportRow> rows, List<ImportError> errors) {
+        this(dataType, formatName, asOfDate, columns, rows, errors, null);
+    }
+
     public int rowCount() { return rows.size(); }
     public boolean hasErrors() { return !errors.isEmpty(); }
     public Set<Integer> errorRowNumbers() {

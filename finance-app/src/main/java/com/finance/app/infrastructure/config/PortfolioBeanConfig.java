@@ -5,7 +5,9 @@ import com.finance.app.domain.port.in.GetPortfolioUseCase;
 import com.finance.app.domain.port.out.FxRateConfigRepository;
 import com.finance.app.domain.port.out.IbkrSnapshotRepository;
 import com.finance.app.domain.port.out.SnapshotAwareAccountRepository;
+import com.finance.app.domain.port.out.TradeRepository;
 import com.finance.app.infrastructure.adapter.out.persistence.CsvFileIbkrSnapshotRepository;
+import com.finance.app.infrastructure.adapter.out.persistence.CsvFileTradeRepository;
 import com.finance.app.infrastructure.adapter.out.persistence.JsonFxRateConfigRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -24,6 +26,12 @@ public class PortfolioBeanConfig {
     }
 
     @Bean
+    public TradeRepository tradeRepository(
+            @Value("${finance.storage.ibkr-data-dir}") String ibkrDataDir) {
+        return new CsvFileTradeRepository(Path.of(ibkrDataDir).resolve("trades.csv"));
+    }
+
+    @Bean
     public FxRateConfigRepository fxRateConfigRepository(
             @Value("${finance.storage.fx-rates-file}") String fxRatesFile) {
         return new JsonFxRateConfigRepository(Path.of(fxRatesFile));
@@ -33,8 +41,9 @@ public class PortfolioBeanConfig {
     public GetPortfolioUseCase getPortfolioUseCase(
             @Lazy SnapshotAwareAccountRepository accountRepository,
             IbkrSnapshotRepository ibkrSnapshotRepository,
-            FxRateConfigRepository fxRateConfigRepository) {
+            FxRateConfigRepository fxRateConfigRepository,
+            TradeRepository tradeRepository) {
         return new PortfolioApplicationService(accountRepository, ibkrSnapshotRepository,
-                fxRateConfigRepository);
+                fxRateConfigRepository, tradeRepository);
     }
 }
