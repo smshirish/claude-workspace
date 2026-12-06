@@ -39,6 +39,7 @@ Feature work lives under `docs/work-items/<id>/`.
 - Document rules: `docs/work-items.md`
 - ADRs: `docs/adr/`
 - Short agent rules: section in `.claude/agents/project-guide.md`
+- Project maintenance: `docs/ideas.md` → `docs/goals.md` → `docs/backlog.md` (single backlog); shipped features: `docs/features.md`
 
 Full workflow details (load only when needed):
 - Automated pipeline: `docs/agentic-workflow.md`

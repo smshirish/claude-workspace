@@ -77,7 +77,7 @@ Since each role is a fresh process with no memory of the others, everything they
 
 The orchestrator only reads this file to decide pass/fail — never the role's free-text stdout. If a role exits without writing it, the orchestrator treats that as a hard failure (`orchestrate.sh` line: `[[ ! -f "$RESULT_FILE" ]] → exit 1`), because a role that can't confirm its own output can't be trusted to have done it correctly.
 
-**History:** before the work-items layout, PLAN/REVIEW were drafted in `pipeline/` and copied by the orchestrator into `.claude/context/`, because `.claude/**` is write-protected for headless agents (§2). Writing straight to `docs/work-items/<id>/` removes that indirection. The old files are preserved unchanged under `archive/.claude/context/`.
+**History:** before the work-items layout, PLAN/REVIEW were drafted in `pipeline/` and copied by the orchestrator into the former `.claude/context/` (now `archive/.claude/context/`), because `.claude/**` is write-protected for headless agents (§2). Writing straight to `docs/work-items/<id>/` removes that indirection. The old files are preserved unchanged under `archive/.claude/context/`.
 
 ---
 
