@@ -8,8 +8,8 @@
 
 - [x] Request
 - [x] Requirements
-- [ ] Requirements review
-- [ ] Design
+- [x] Requirements review
+- [x] Design
 - [ ] Design review
 - [ ] Implementation
 - [ ] Tests
@@ -18,18 +18,20 @@
 
 ## Open items
 
-- Req 20: preselecting Accounts on the Import page depends on whether the page already supports a query parameter. Design to check and decide.
-- Req 10: atomicity of mapping-file write vs snapshot write is left to design (neither may persist alone on failure).
-- Req 12: design must choose how `JsonFileAccountIdResolver` sees mapping changes without restart.
-- Req 20: design to confirm the old Accounts upload endpoint has no other users before removing it.
+- E2E/screenshots: existing `tools/screenshots/capture.mjs` functions `csv_import` and `csv_validation` drive the Accounts upload form removed by req 20. `.claude/rules/e2e.md` forbids editing existing capture functions — human to decide: allow the E2E agent to update/remove them, or accept they break.
+- Later cleanup (out of scope for #22): `ImportAccountsUseCase`, `ImportResult`, `AccountFileParser`, `OpenCsvAccountParser` and the `importAccountsUseCase` bean become unused once `POST /accounts/import` is removed.
+- Design review: candidate ADR "in-app anonymisation on confirm (mapping before snapshot, compensation; resolver reloads on change)".
+
+Resolved in design (`docs/work-items/22/design.md`): Import page has no preselect mechanism → not changed (req 20); mapping-then-snapshot with compensation (req 10); resolver reloads on `lastModified`/`size` change (req 12); `POST /accounts/import` has no other `src/main` caller → removed (req 20).
 
 ## What's done
 
 - Requirements written in `docs/work-items/22/requirements.md` (22 requirements, acceptance criteria).
+- Design written in `docs/work-items/22/design.md` (components, data flow, unit/MockMvc/integration/E2E test scenarios, screenshots `J_account_import`).
 
 ## Next
 
-- Requirements review, then design.
+- Design review.
 
 ## Pipeline log
 
@@ -38,3 +40,4 @@
 - 2026-12-06 20:37 — work item started on feature/22-account-import
 - 2026-12-06 20:39 — spec PASS: Requirements for 22-account-import written (22 reqs, acceptance criteria); handoff lists 4 open design items.
 - 2026-12-06 20:40 — requirements_review PASS: Requirements approved as-is; well-scoped, clear, and ready for design. No complexity creep identified.
+- 2026-12-06 20:46 — design PASS: Design for 22-account-import: ACCOUNTS data type, 2 plugins + AccountsImportTarget (mapping-then-snapshot with compensation), reloading id resolver, Accounts upload removed; test approach incl. E2E migration and J_account_import screenshots.
