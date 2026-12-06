@@ -45,3 +45,4 @@
 - 2026-12-06 19:51 — requirements_review PASS: Approved with simplification: removed implementation-detail assumption from requirement 14; scope matches request; acceptance criteria thorough.
 - 2026-12-06 19:54 — design PASS: Design for 21-trade-import: TRADES data type, IbkrFlexTradesPlugin, TradesImportTarget, TradeRepository (trades.csv); Realised P&L reads Trades dataset; unit/MockMvc/E2E + screenshot plan
 - 2026-12-06 19:56 — design_review PASS: Design approved as-is. All requirements addressed, test approach comprehensive. ADR-0002 created for trades dataset independence decision.
+- 2026-12-06 20:02 — design_review PASS: Design approved. All 15 requirements addressed; test approach comprehensive; ADRs correctly extracted and linked.
