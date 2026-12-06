@@ -14,7 +14,7 @@
 - [x] Implementation (design commits 1–5)
 - [x] Tests (verification checks in design.md: all pass, see below)
 - [ ] E2E (n/a: documentation only)
-- [ ] Done
+- [x] Done (merged into claude-101, 2026-12-06; open items below carried as follow-ups for the human)
 
 ## Open items
 

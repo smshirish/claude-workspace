@@ -13,11 +13,11 @@
 - [x] Design review
 - [x] Implementation
 - [x] Verification (design "Test approach" 1–6)
-- [ ] Done
+- [x] Done (merged into claude-101, 2026-12-06)
 
 ## Open items
 
-- Branch is based on `feature/16-doc-restructure`: merge #16 first.
+- None
 
 ## Decisions
 

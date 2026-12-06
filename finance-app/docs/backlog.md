@@ -13,7 +13,6 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | ID | Item | Goal | Type | Status | Issue |
 |---|---|---|---|---|---|
 | B-1 | Portfolio MVP | G-A2 | feature | in-progress | #13 |
-| B-2 | Documentation restructure: ideas → goals → backlog; current-state docs | process | process | in-progress | #16 |
 | B-15 | Agentic redesign for documentation organization | process | process | in-progress | #8 |
 | B-3 | Total row visual styling on Accounts (bold, distinct colour, total icon) | G-A1 | feature | open | |
 | B-4 | `data-testid` on the Accounts total label cell | G-A1 | tech-debt | open | |
@@ -27,7 +26,6 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-12 | Run the E2E suite against the Azure deployment | G-B2 | feature | open | |
 | B-13 | Mobile dev loop via Azure | G-B3 | process | open | |
 | B-14 | Operations runbook `docs/operations.md` | G-B4 | process | open | |
-| B-18 | Move `handoff.md` (pipeline status) out of `docs/work-items/<id>/` into a per-item folder under `pipeline/`, so `docs/work-items/` keeps only design documents | process | process | open | #17 |
 | B-19 | Cross-branch status view: a read-only command that fetches and lists `pipeline/work-items/<id>/handoff.md` from every `feature/*` branch; commit and push the branch at work-item start so it is visible | process | process | open | |
 
 ## Done / dropped
@@ -36,5 +34,7 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 |---|---|---|---|---|---|
 | B-16 | Orchestrator per-stage branch guard | process | process | done | #15 |
 | B-17 | Orchestrator stage START/END logging | process | process | done | #15 |
+| B-2 | Documentation restructure: ideas → goals → backlog; current-state docs | process | process | done | #16 |
+| B-18 | Move `handoff.md` (pipeline status) out of `docs/work-items/<id>/` into a per-item folder under `pipeline/`, so `docs/work-items/` keeps only design documents | process | process | done | #17 |
 
 Shipped product features are listed in [features.md](features.md).
