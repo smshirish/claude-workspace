@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page, Locator } from '@playwright/test';
 import { login } from './helpers/auth';
 import * as path from 'path';
 import * as os from 'os';
@@ -208,6 +208,13 @@ test.describe('E2 — Accounts-only portfolio (no IBKR upload)', () => {
     await expect(page.locator('[data-testid="portfolio-accounts-subtotal"]')).toBeVisible();
   });
 
+  test('Accounts subtotal and grand total use the shared total-row style; header uses the table style', async ({ page }) => {
+    for (const id of ['portfolio-accounts-subtotal', 'portfolio-grand-total']) {
+      expect(await cssOf(page.locator(`[data-testid="${id}"] td`).first(), 'backgroundColor')).toBe(TOTAL_BG);
+    }
+    expect(await cssOf(page.locator('[data-testid="portfolio-accounts-table"] th').first(), 'backgroundColor')).toBe(HEADER_BG);
+  });
+
   test('IBKR sections show empty state', async ({ page }) => {
     await expect(page.locator('[data-testid="portfolio-holdings-empty"]')).toBeVisible();
     await expect(page.locator('[data-testid="portfolio-pnl-empty"]')).toBeVisible();
@@ -255,6 +262,12 @@ test.describe('E3 — Full portfolio (accounts + IBKR upload)', () => {
     await expect(page.locator('[data-testid="portfolio-accounts-subtotal"]')).toBeVisible();
     await expect(page.locator('[data-testid="portfolio-holdings-subtotal"]')).toBeVisible();
     await expect(page.locator('[data-testid="portfolio-pnl-subtotal"]')).toBeVisible();
+  });
+
+  test('Holdings and realised PnL subtotals use the shared total-row style', async ({ page }) => {
+    for (const id of ['portfolio-holdings-subtotal', 'portfolio-pnl-subtotal']) {
+      expect(await cssOf(page.locator(`[data-testid="${id}"] td`).first(), 'backgroundColor')).toBe(TOTAL_BG);
+    }
   });
 
   test('Grand total row is visible', async ({ page }) => {
@@ -370,3 +383,11 @@ test.describe('E6 — Re-upload same Report Date overwrites snapshot', () => {
     await expect(page.locator('[data-testid="portfolio-holdings-table"]')).toContainText('MSFT');
   });
 });
+
+// Shared table style (ADR 0001)
+const TOTAL_BG = 'rgb(235, 244, 255)';
+const HEADER_BG = 'rgb(43, 108, 176)';
+
+function cssOf(locator: Locator, prop: string): Promise<string> {
+  return locator.evaluate((el, p) => getComputedStyle(el)[p as any], prop);
+}

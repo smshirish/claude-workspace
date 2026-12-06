@@ -1,4 +1,4 @@
-import { test, expect, Page } from '@playwright/test';
+import { test, expect, Page, Locator } from '@playwright/test';
 import { login } from './helpers/auth';
 import * as path from 'path';
 import * as os from 'os';
@@ -76,6 +76,7 @@ test.describe('Filtered Total', () => {
 
     await expect(page.locator('[data-testid="accounts-empty-state"]')).toBeVisible();
     await expect(page.locator('[data-testid="accounts-total-balance"]')).not.toBeVisible();
+    await expect(page.locator('[data-testid="accounts-total-row"]')).not.toBeVisible();
   });
 
   // E2E-4: Clear filter after E2E-2 → total returns to 600.00
@@ -89,4 +90,17 @@ test.describe('Filtered Total', () => {
     await expect(page.locator('[data-testid="accounts-total-balance"]')).toBeVisible();
     await expect(page.locator('[data-testid="accounts-total-balance"]')).toHaveText('600.00');
   });
+
+  // E2E-5: Total row uses the shared total-row style (ADR 0001)
+  test('E2E-5: Total row shows the Σ label with the shared total-row style', async ({ page }) => {
+    const label = page.locator('[data-testid="accounts-total-label"]');
+    await expect(page.locator('[data-testid="accounts-total-row"]')).toBeVisible();
+    await expect(label).toHaveText('Σ Total');
+    expect(await cssOf(label, 'backgroundColor')).toBe('rgb(235, 244, 255)');
+    expect(Number(await cssOf(label, 'fontWeight'))).toBeGreaterThanOrEqual(600);
+  });
 });
+
+function cssOf(locator: Locator, prop: string): Promise<string> {
+  return locator.evaluate((el, p) => getComputedStyle(el)[p as any], prop);
+}
