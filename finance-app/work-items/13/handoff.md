@@ -63,3 +63,4 @@ Original plan (superseded by the above):
 - 2026-12-05 21:54 — reviewer round 1: FAIL — REQUEST_CHANGES: Critical issue in position row error handling violates Requirement 13 (error collection contract); two deferred issues (CSV quoting, test coverage gaps)
 - 2026-12-05 22:09 — reviewer ESCALATED: budget exceeded: $10.386923 spent on Portfolio > MAX_COST_USD=$10 — escalating to human. See work-items/13/cost.md
 - 2026-12-06 07:50 — reviewer round 1: FAIL — REQUEST_CHANGES: Critical issue in trade row parsing—numeric fields T.Price, Proceeds, Comm/Fee, FIFO Realized P&L must use decimalChecked() to collect errors per Requirement 13 (position parsing fix applied; test coverage and CSV persistence improved)
+- 2026-12-06 08:03 — reviewer round 2: PASS — APPROVE — Round 1 and Round 2 REQUEST_CHANGES resolved; trade row parsing fixed to use decimalChecked() for all numeric fields per Requirement 13; all requirements met.
