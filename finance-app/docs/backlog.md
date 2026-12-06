@@ -1,11 +1,39 @@
-# Project Backlog
+# Backlog
 
-Long-term items that are not tied to a single work item.
+The only backlog. Every row traces to a goal milestone in [goals.md](goals.md), or is `process` (project and workflow upkeep).
+A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`). Stage-level status lives in that work item's `handoff.md`.
 
-## Open
+- **Priority:** order of rows in the Open table, top first.
+- **Type:** `feature` · `tech-debt` · `process`
+- **Status:** `open` · `in-progress` · `done` · `dropped`
+- New ideas go to [ideas.md](ideas.md) first, not here.
 
-- Extract ADRs from archived work items (under `archive/`) once the archive move is done. Agents ignore the archive by default; this is a separate extraction pass.
+## Open / in progress
 
-## Done
+| ID | Item | Goal | Type | Status | Issue |
+|---|---|---|---|---|---|
+| B-1 | Portfolio MVP | G-A2 | feature | in-progress | #13 |
+| B-2 | Documentation restructure: ideas → goals → backlog; current-state docs | process | process | in-progress | #16 |
+| B-15 | Agentic redesign for documentation organization | process | process | in-progress | #8 |
+| B-3 | Total row visual styling on Accounts (bold, distinct colour, total icon) | G-A1 | feature | open | |
+| B-4 | `data-testid` on the Accounts total label cell | G-A1 | tech-debt | open | |
+| B-5 | `AuthenticationApplicationService`: wire into the Spring Security filter chain, or remove it (login is driven by `DaoAuthenticationProvider`) | process | tech-debt | open | |
+| B-6 | Automate Playwright/Chromium installation in the dev container (now comments in `devcontainer.json`) | process | tech-debt | open | |
+| B-7 | Extract ADRs from archived work items under `archive/` (agents ignore the archive by default) | process | process | open | |
+| B-8 | Pension fund and pillar 3a holdings | G-A3 | feature | open | |
+| B-9 | Allocation views | G-A4 | feature | open | |
+| B-10 | Custom labels | G-A5 | feature | open | |
+| B-11 | First Azure deployment, documented in `docs/deployment.md` | G-B1 | feature | open | |
+| B-12 | Run the E2E suite against the Azure deployment | G-B2 | feature | open | |
+| B-13 | Mobile dev loop via Azure | G-B3 | process | open | |
+| B-14 | Operations runbook `docs/operations.md` | G-B4 | process | open | |
+| B-18 | Move `handoff.md` (pipeline status) out of `docs/work-items/<id>/` into a per-item folder under `pipeline/`, so `docs/work-items/` keeps only design documents (parked; review at the end of #16) | process | process | open | |
 
-(None yet.)
+## Done / dropped
+
+| ID | Item | Goal | Type | Status | Issue |
+|---|---|---|---|---|---|
+| B-16 | Orchestrator per-stage branch guard | process | process | done | #15 |
+| B-17 | Orchestrator stage START/END logging | process | process | done | #15 |
+
+Shipped product features are listed in [features.md](features.md).
