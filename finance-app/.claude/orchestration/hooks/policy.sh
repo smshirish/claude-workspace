@@ -21,6 +21,22 @@ declare -A CREATE_ONLY=(
   [unit-test-agent]="src/main/java/*"
 )
 
+# Paths a role may delete, only via `git rm [-q] [-r] [-f] [--] <path>...` (explicit paths, no globs or
+# '..'). Plain `rm` stays denied; `rm -rf` is in HARD_DENY. Deleting an obsolete class is part of dev's job.
+declare -A DELETE_ALLOW=(
+  [dev-agent]="src/main/*"
+)
+
+# A test-side source with the same relative path as a production source shadows the production class
+# on the test classpath (stale stubs broke `mvn test` in #20). Denied for every role; see shadow_of().
+TEST_SRC="src/test/java/"; MAIN_SRC="src/main/java/"
+shadow_of() { # $1 repo-relative path → prints the counterpart path if $1 is a .java source, else nothing
+  case "$1" in
+    "$TEST_SRC"*.java) echo "$MAIN_SRC${1#"$TEST_SRC"}" ;;
+    "$MAIN_SRC"*.java) echo "$TEST_SRC${1#"$MAIN_SRC"}" ;;
+  esac
+}
+
 # Bash segments each role may run beyond SHARED. Anything else is denied.
 declare -A BASH_ALLOW=(
   [spec-agent]=""

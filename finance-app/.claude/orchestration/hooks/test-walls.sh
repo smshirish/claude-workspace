@@ -64,6 +64,23 @@ expect allow e2e-agent       Bash  "$(b 'bin/start.sh > /tmp/app.log 2>&1 &')" "
 expect allow e2e-agent       Bash  "$(b 'kill $(lsof -t -i:8080)')"             "kill by port"
 expect deny  e2e-agent       Bash  "$(b 'bin/start.sh & cp x src/main/A.java')" "background sneak"
 expect deny  e2e-agent       Bash  "$(b 'mvn test')"                            "run unit tests"
+# --- B-24: dev-agent deletes obsolete prod files via git rm; no test-side shadows -------------
+expect allow dev-agent       Bash  "$(b 'git rm src/main/java/com/x/Old.java')"  "git rm prod file"
+expect allow dev-agent       Bash  "$(b 'git rm -q -- src/main/java/A.java src/main/java/B.java && mvn -q test')" "git rm two files then test"
+expect allow dev-agent       Bash  "$(b 'git rm -r src/main/java/com/x/old')"    "git rm prod package dir"
+expect deny  dev-agent       Bash  "$(b 'git rm src/test/java/ATest.java')"      "git rm test file"
+expect deny  dev-agent       Bash  "$(b 'git rm src/main/../test/java/A.java')"  "git rm via ../"
+expect deny  dev-agent       Bash  "$(b 'git rm src/main/java/*.java')"          "git rm glob"
+expect deny  dev-agent       Bash  "$(b 'git rm -rf src/main/java/x')"           "git rm -rf"
+expect deny  dev-agent       Bash  "$(b 'git rm --cached src/main/java/A.java')" "git rm unknown flag"
+expect deny  dev-agent       Bash  "$(b 'git rm -r .')"                          "git rm whole repo"
+expect deny  dev-agent       Bash  "$(b 'git rm')"                               "git rm no path"
+expect deny  dev-agent       Bash  "$(b 'rm src/main/java/A.java')"              "plain rm"
+expect deny  unit-test-agent Bash  "$(b 'git rm src/main/java/A.java')"          "git rm without delete right"
+expect deny  e2e-agent       Bash  "$(b 'git rm src/main/java/A.java')"          "git rm without delete right"
+PROD=$(cd "$ROOT" && git ls-files 'src/main/java/*.java' | head -1)
+expect deny  unit-test-agent Write "$(w "src/test/java/${PROD#src/main/java/}")" "test-side stub shadowing prod class"
+expect allow unit-test-agent Write "$(w "src/test/java/${PROD%.java}Test.java")" "test next to prod class"
 # --- shared walls ---------------------------------------------------------------------
 for r in spec-agent unit-test-agent dev-agent reviewer-agent e2e-agent; do
   expect deny $r Bash  "$(b 'git commit -am x')"                 "git commit"
@@ -83,7 +100,7 @@ cp "$HERE"/{policy.sh,stage-check.sh} "$T/p/.claude/orchestration/hooks/"
 SC="$T/p/.claude/orchestration/hooks/stage-check.sh"
 # back <want-exit> <role> <pre-stage shell> <stage shell> <label>
 back() {
-  ( cd "$T/p" && git checkout -q -- . && git clean -qfd && eval "$3" )
+  ( cd "$T/p" && git reset -q --hard && git clean -qfd && eval "$3" )
   "$SC" snapshot "$T/snap"
   ( cd "$T/p" && eval "$4" )
   "$SC" check "$2" "$T/snap" >/dev/null; local got=$?
@@ -103,6 +120,10 @@ back 1 unit-test-agent true  'rm src/main/java/A.java'           "deleted commit
 back 1 reviewer-agent  true  'echo x >>src/main/java/A.java'     "prod file"
 back 1 spec-agent      true  'mkdir -p e2e && echo x >e2e/x.ts'  "e2e file"
 back 1 e2e-agent       true  'echo x >>src/main/java/A.java'     "prod file"
+back 0 dev-agent       true  'git rm -q src/main/java/A.java'    "git rm own prod file"
+back 1 dev-agent       true  'git rm -q src/test/java/T.java'    "git rm test file (staged deletion)"
+back 1 unit-test-agent true  'echo x >src/test/java/A.java'      "test-side shadow of prod class"
+back 1 dev-agent       true  'echo x >src/main/java/T.java'      "prod class shadowed by test-side file"
 
 echo "---- $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
