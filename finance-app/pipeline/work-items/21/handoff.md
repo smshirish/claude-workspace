@@ -50,3 +50,4 @@
 - 2026-12-06 20:20 — dev PASS (attempt 1): Implemented TRADES import (plugin, target, CSV trade repository, TradeMerge, dateRange, portfolio P&L from trades.csv); mvn test exits 0
 - 2026-12-06 20:23 — reviewer round 1: PASS — APPROVE — all requirements met, test coverage comprehensive, architecture clean, no changes needed
 - 2026-12-06 20:30 — e2e PASS: 22/22 passed (14 trade-import + import.spec; portfolio.spec 44/44 combined run)
+- 2026-12-06 20:30 — pipeline done on feature/21-trade-import — ready for human merge

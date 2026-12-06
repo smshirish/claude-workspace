@@ -31,3 +31,4 @@
 [orchestrator 20:24:06] reviewer approved
 [orchestrator 20:24:06] ▶ START e2e — e2e-agent (attempt 1, claude-sonnet-5-5)
 [orchestrator 20:30:23] ■ END   e2e — e2e-agent: PASS (6m17s, $0.38; total $3.71 / $10)
+[orchestrator 20:30:37] committed: test(e2e): add e2e specs for 21-trade-import
