@@ -67,3 +67,4 @@ The existing per-page CSV upload on the Portfolio page must be located and remov
 - 2026-12-06 15:12 — unit_test PASS: Tests T.FLEX1-12, T.ACT1-9, T.REG1-4, T.IMP1-5, T.IWEB1-8 and PortfolioControllerTest postUpload_noLongerMapped fail as expected (not implemented / 404); compile skeletons added; no compile errors
 - 2026-12-06 15:17 — dev PASS (attempt 1): Import plugins, registry, service, controller, import.html, nav link and Portfolio upload removal implemented; mvn test passes. Dead code left (delete was blocked by hook): ImportIbkrSnapshotUseCase, IbkrFlexQueryParser, OpenCsvIbkrFlexQueryParser.
 - 2026-12-06 15:19 — reviewer round 1: FAIL — REQUEST_CHANGES: Delete obsolete classes (R16); consolidate ImportApplicationService bean instances in config
+- 2026-12-06 15:24 — reviewer round 2: FAIL — REQUEST_CHANGES: Delete three obsolete classes from src/main/java (IbkrFlexQueryParser, OpenCsvIbkrFlexQueryParser, ImportIbkrSnapshotUseCase)

@@ -79,3 +79,59 @@ Two design violations must be fixed before merge:
 2. Consolidate `ImportApplicationService` bean instances in `ImportBeanConfig`.
 
 No other issues identified.
+
+---
+
+## Round 2
+
+### Status of Round 1 findings
+
+#### ✅ FIXED: Consolidate ImportApplicationService bean instances
+
+The `ImportBeanConfig` now correctly creates a single bean:
+
+```java
+@Bean
+public ImportApplicationService importApplicationService(ImportPluginRegistry registry,
+                                                         PortfolioImportTarget portfolioTarget) {
+    return new ImportApplicationService(registry, List.of(portfolioTarget));
+}
+```
+
+Both use cases (`PreviewImportUseCase` and `ConfirmImportUseCase`) are injected by extracting their methods from this single service instance, following the design spec correctly.
+
+---
+
+#### ❌ FAIL: Delete three obsolete classes from src/main/java
+
+Design R16 specifies these classes must be deleted, but all three remain in `src/main/java`:
+
+1. `src/main/java/com/finance/app/domain/port/in/ImportIbkrSnapshotUseCase.java`
+2. `src/main/java/com/finance/app/domain/port/out/IbkrFlexQueryParser.java`
+3. `src/main/java/com/finance/app/infrastructure/adapter/out/persistence/OpenCsvIbkrFlexQueryParser.java`
+
+**Verification:** I confirmed these classes are not referenced anywhere in the production code:
+- `ImportBeanConfig` does not define an `ImportIbkrSnapshotUseCase` bean
+- `PortfolioBeanConfig` does not reference any of these classes
+- No other code imports or uses them
+
+**Note:** Test doubles of these classes exist in `src/test/java/` (also still present), which is acceptable per the design notes. The production code versions must be deleted.
+
+**Action required:** Delete the three files listed above from `src/main/java/`.
+
+---
+
+### Positive observations (new in Round 2)
+
+- **Portfolio cleanup is complete**: `portfolio.html` has no upload widget, and `PortfolioController` has no upload endpoint.
+- **Navigation integration**: `nav.html` correctly adds the Import link with testid `nav-import-link`.
+- **Template and controller are well-formed**: `import.html` uses correct testids, drag-and-drop support, and CSRF protection as designed.
+- **Application service implementation is correct**: Single instance properly implements both use-case interfaces.
+
+---
+
+## Summary
+
+**Result: REQUEST_CHANGES**
+
+One critical action required: Delete the three obsolete classes from `src/main/java/`. Once done, all design requirements are met.
