@@ -7,7 +7,7 @@
 ## Status
 
 - [x] Request
-- [ ] Requirements
+- [x] Requirements
 - [ ] Requirements review
 - [ ] Design
 - [ ] Design review
@@ -19,11 +19,12 @@
 
 ## Open items
 
-- Open questions 1–4 in `docs/work-items/19/request.md`.
+- None
 
 ## What's done
 
 - Branch `feature/19-accounts-total-row` from `claude-101`; B-3 and B-4 linked to #19 (in-progress).
+- `requirements.md`: 13 requirements; request questions 1–4 answered (Σ icon, light blue + border, Accounts + Portfolio, `accounts-total-row` / `accounts-total-label`).
 
 ## What's failing / blocked
 
@@ -31,4 +32,4 @@
 
 ## Next
 
-- Requirements (interactive).
+- Requirements review, then design (interactive).
