@@ -12,4 +12,4 @@ public record IbkrTrade(
         BigDecimal commission,
         BigDecimal realisedPnl,
         String currency
-) {}
+) implements java.io.Serializable {}

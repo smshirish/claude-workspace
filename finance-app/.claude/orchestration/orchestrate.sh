@@ -45,11 +45,11 @@ MAX_COST_USD="${MAX_COST_USD:-10}"
 # All other roles use Sonnet (code writing, test authoring, planning).
 # spec-agent also runs requirements_review, design and design_review (same walls: documents only).
 declare -A AGENT_MODEL=(
-  [spec-agent]="claude-sonnet-4-6"
-  [unit-test-agent]="claude-sonnet-4-6"
-  [dev-agent]="claude-sonnet-4-6"
+  [spec-agent]="claude-sonnet-5-5"
+  [unit-test-agent]="claude-sonnet-5-5"
+  [dev-agent]="claude-sonnet-5-5"
   [reviewer-agent]="claude-haiku-4-5-20251001"
-  [e2e-agent]="claude-sonnet-4-6"
+  [e2e-agent]="claude-sonnet-5-5"
 )
 
 # The design stage runs spec-agent on Opus (design quality matters most); spec stays on Sonnet.
@@ -309,7 +309,7 @@ check_budget() {
 # role, prompt, attempt -> runs headless, requires the agent to write $RESULT_FILE
 run_agent() {
   local role="$1" prompt="$2" attempt="${3:-1}"
-  local model="${4:-${AGENT_MODEL[$role]:-claude-sonnet-4-6}}"
+  local model="${4:-${AGENT_MODEL[$role]:-claude-sonnet-5-5}}"
   ensure_branch
   check_budget
   local t0=$SECONDS

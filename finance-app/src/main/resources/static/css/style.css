@@ -314,3 +314,19 @@ body {
     font-weight: 600;
     color: #276749;
 }
+
+.import-dropzone {
+    border: 2px dashed #a0aec0;
+    border-radius: 6px;
+    padding: 1rem;
+    margin-bottom: 1rem;
+}
+
+.import-dropzone--over {
+    border-color: #3182ce;
+    background: #ebf8ff;
+}
+
+.import-row--error td {
+    background: #fed7d7;
+}

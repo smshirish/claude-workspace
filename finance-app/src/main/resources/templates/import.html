@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Finance App — Import</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<header th:replace="~{fragments/nav :: nav('import')}"></header>
+
+<main class="app-main">
+    <h2>Import</h2>
+
+    <section data-testid="import-upload-section">
+        <form method="post" enctype="multipart/form-data" th:action="@{/import/preview}">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <p>
+                <label for="dataType">Data type</label>
+                <select id="dataType" name="dataType" data-testid="import-datatype-select">
+                    <option th:each="t : ${dataTypes}" th:value="${t.name()}" th:text="${t.label()}">Portfolio</option>
+                </select>
+            </p>
+            <div id="import-dropzone" class="import-dropzone" data-testid="import-dropzone">
+                <p>Drag a CSV file here or choose one</p>
+                <input type="file" id="import-file" name="file" accept=".csv" required
+                       data-testid="import-file-input"/>
+            </div>
+            <button type="submit" data-testid="import-upload-button">Upload</button>
+        </form>
+    </section>
+
+    <div th:if="${formatError}" class="error-box" data-testid="import-format-error">
+        <p th:text="${formatError}"></p>
+    </div>
+
+    <section th:if="${preview != null}" data-testid="import-preview">
+        <h3>Preview</h3>
+        <p>Format: <strong data-testid="import-format-name" th:text="${preview.formatName()}"></strong></p>
+        <p>As-of date: <strong data-testid="import-asof-date"
+                               th:text="${preview.asOfDate() != null ? preview.asOfDate() : '—'}"></strong></p>
+        <p>Rows: <strong data-testid="import-row-count" th:text="${preview.rowCount()}"></strong></p>
+
+        <div th:if="${preview.hasErrors()}" class="error-box">
+            <ul data-testid="import-error-list">
+                <li th:each="err : ${preview.errors()}"
+                    th:attr="data-testid='import-error-' + ${err.rowNumber()} + '-' + ${err.column()}"
+                    th:text="|Row ${err.rowNumber()}, ${err.column()}: ${err.message()}|"></li>
+            </ul>
+        </div>
+
+        <div class="table-card">
+            <table class="data-table" data-testid="import-preview-table">
+                <thead>
+                    <tr>
+                        <th th:each="c : ${preview.columns()}" th:text="${c}"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="row : ${preview.rows()}"
+                        th:attr="data-testid='import-row-' + ${row.rowNumber()}"
+                        th:classappend="${preview.errorRowNumbers().contains(row.rowNumber())} ? 'import-row--error'">
+                        <td th:each="c : ${preview.columns()}" th:text="${row.values().get(c)}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <form method="post" th:action="@{/import/confirm}">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <button type="submit" data-testid="import-confirm-button"
+                    th:disabled="${preview.hasErrors()}">Confirm</button>
+        </form>
+    </section>
+</main>
+
+<script>
+    (function () {
+        var zone = document.getElementById('import-dropzone');
+        var input = document.getElementById('import-file');
+        ['dragenter', 'dragover'].forEach(function (ev) {
+            zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.add('import-dropzone--over'); });
+        });
+        ['dragleave', 'drop'].forEach(function (ev) {
+            zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.remove('import-dropzone--over'); });
+        });
+        zone.addEventListener('drop', function (e) { input.files = e.dataTransfer.files; });
+    })();
+</script>
+</body>
+</html>

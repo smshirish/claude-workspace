@@ -39,7 +39,11 @@ check_write() {
   if [[ "$p" == "$ROOT"/* ]]; then rel="${p#"$ROOT"/}"
   elif [[ "$p" == /tmp/* ]]; then decide allow "temp path"
   else decide deny "write outside project: $p"; fi
-  matches_any "$rel" "${DENY_WRITE[$ROLE]}" && decide deny "$ROLE may not write $rel (wall: ${DENY_WRITE[$ROLE]})"
+  if matches_any "$rel" "${DENY_WRITE[$ROLE]}"; then
+    matches_any "$rel" "${CREATE_ONLY[$ROLE]:-}" && ! git -C "$ROOT" cat-file -e "HEAD:./$rel" 2>/dev/null \
+      && decide allow "$ROLE may create $rel (create-only: not in HEAD)"
+    decide deny "$ROLE may not write $rel (wall: ${DENY_WRITE[$ROLE]})"
+  fi
   decide allow "$ROLE write $rel within wall"
 }
 

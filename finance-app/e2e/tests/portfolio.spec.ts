@@ -42,10 +42,11 @@ function clearAccountSnapshots(): void {
 
 async function uploadIbkrCsv(page: Page, csvContent: string): Promise<void> {
   const filePath = writeTempFile(csvContent, 'ibkr-activity.csv');
-  await page.goto('/portfolio');
-  await page.setInputFiles('[data-testid="portfolio-upload-input"]', filePath);
-  await page.click('[data-testid="portfolio-upload-button"]');
-  await page.waitForLoadState('networkidle');
+  await page.goto('/import');
+  await page.setInputFiles('[data-testid="import-file-input"]', filePath);
+  await page.click('[data-testid="import-upload-button"]');
+  await page.click('[data-testid="import-confirm-button"]');
+  await page.waitForURL(/\/portfolio/);
   cleanupTempFile(filePath);
 }
 
@@ -313,38 +314,8 @@ test.describe('E4 — FX fallback row', () => {
 });
 
 // ---------------------------------------------------------------------------
-// E5 — Invalid IBKR CSV upload
+// E5 — Invalid IBKR upload scenarios moved to import.spec.ts
 // ---------------------------------------------------------------------------
-
-test.describe('E5 — Invalid IBKR CSV upload', () => {
-  test.beforeEach(async ({ page }) => {
-    clearIbkrSnapshots();
-    await login(page);
-  });
-
-  test('Upload with missing Open Positions section shows error', async ({ page }) => {
-    await uploadIbkrCsv(page, MISSING_OPEN_POSITIONS_CSV);
-    const schemaError = page.locator('[data-testid="portfolio-schema-error"]');
-    const importError = page.locator('[data-testid="portfolio-import-error"]');
-    const eitherError = schemaError.or(importError);
-    await expect(eitherError.first()).toBeVisible();
-  });
-
-  test('Upload with row validation errors shows row error list', async ({ page }) => {
-    await uploadIbkrCsv(page, BAD_ROW_IBKR_CSV);
-    const rowErrors = page.locator('[data-testid="portfolio-row-errors"]');
-    const schemaError = page.locator('[data-testid="portfolio-schema-error"]');
-    const importError = page.locator('[data-testid="portfolio-import-error"]');
-    const anyError = rowErrors.or(schemaError).or(importError);
-    await expect(anyError.first()).toBeVisible();
-  });
-
-  test('Invalid upload does not store snapshot (holdings section stays empty)', async ({ page }) => {
-    await uploadIbkrCsv(page, MISSING_OPEN_POSITIONS_CSV);
-    // After failed upload, the page re-renders with no holdings
-    await expect(page.locator('[data-testid="portfolio-holdings-empty"]')).toBeVisible();
-  });
-});
 
 // ---------------------------------------------------------------------------
 // E6 — Re-upload same Report Date (overwrite)

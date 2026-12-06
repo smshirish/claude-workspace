@@ -1,11 +1,7 @@
 package com.finance.app.infrastructure.adapter.in.web;
 
-import com.finance.app.domain.exception.CsvRowValidationException;
-import com.finance.app.domain.exception.CsvSchemaException;
 import com.finance.app.domain.model.PortfolioView;
-import com.finance.app.domain.model.validation.RowValidationError;
 import com.finance.app.domain.port.in.GetPortfolioUseCase;
-import com.finance.app.domain.port.in.ImportIbkrSnapshotUseCase;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,7 +40,6 @@ class PortfolioControllerTest {
     @Autowired MockMvc mockMvc;
 
     @MockBean GetPortfolioUseCase getPortfolioUseCase;
-    @MockBean ImportIbkrSnapshotUseCase importIbkrSnapshotUseCase;
 
     // T.WEB1
     @Test
@@ -78,54 +73,18 @@ class PortfolioControllerTest {
                 .andExpect(model().attributeExists("portfolioView"));
     }
 
-    // T.WEB4
+    // T.WEB4 (feature 20, R16): upload endpoint removed
     @Test
     @WithMockUser
-    void postUpload_validCsv_redirectsToGetPortfolio() throws Exception {
-        var csvFile = new MockMultipartFile(
-                "file", "ibkr.csv", "text/csv",
-                "valid,csv,content".getBytes()
-        );
-        given(importIbkrSnapshotUseCase.importSnapshot(any()))
-                .willReturn(new com.finance.app.domain.port.in.ImportResult(1, LocalDate.of(2024, 12, 1)));
+    void postUpload_noLongerMapped_returns404Or405() throws Exception {
+        var csvFile = new MockMultipartFile("file", "ibkr.csv", "text/csv", "x".getBytes());
 
         mockMvc.perform(multipart("/portfolio/upload").file(csvFile).with(csrf()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/portfolio"));
-    }
-
-    // T.WEB5
-    @Test
-    @WithMockUser
-    void postUpload_invalidSchema_returns200WithSchemaError() throws Exception {
-        var csvFile = new MockMultipartFile(
-                "file", "bad-schema.csv", "text/csv",
-                "wrong,header".getBytes()
-        );
-        given(importIbkrSnapshotUseCase.importSnapshot(any()))
-                .willThrow(new CsvSchemaException("Missing required section: Open Positions"));
-        given(getPortfolioUseCase.getPortfolio()).willReturn(PortfolioView.empty());
-
-        mockMvc.perform(multipart("/portfolio/upload").file(csvFile).with(csrf()))
-                .andExpect(status().isOk())
-                .andExpect(model().attributeExists("schemaError"));
-    }
-
-    // T.WEB6
-    @Test
-    @WithMockUser
-    void postUpload_rowValidationError_returns200WithRowErrors() throws Exception {
-        var csvFile = new MockMultipartFile(
-                "file", "bad-rows.csv", "text/csv",
-                "valid,csv,content".getBytes()
-        );
-        var rowErrors = List.of(new RowValidationError(1, "Quantity", "Not a valid number"));
-        given(importIbkrSnapshotUseCase.importSnapshot(any()))
-                .willThrow(new CsvRowValidationException(rowErrors));
-        given(getPortfolioUseCase.getPortfolio()).willReturn(PortfolioView.empty());
-
-        mockMvc.perform(multipart("/portfolio/upload").file(csvFile).with(csrf()))
-                .andExpect(status().isOk())
-                .andExpect(model().attributeExists("rowErrors"));
+                .andExpect(result -> {
+                    int s = result.getResponse().getStatus();
+                    if (s != 404 && s != 405) {
+                        throw new AssertionError("Expected 404 or 405 but was " + s);
+                    }
+                });
     }
 }

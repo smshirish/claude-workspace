@@ -13,30 +13,6 @@
 <main class="app-main">
     <h2>Portfolio</h2>
 
-    <!-- Upload errors -->
-    <div th:if="${schemaError}" class="error-box" data-testid="portfolio-schema-error">
-        <p th:text="${schemaError}"></p>
-    </div>
-    <div th:if="${rowErrors}" class="error-box" data-testid="portfolio-row-errors">
-        <ul>
-            <li th:each="err : ${rowErrors}"
-                th:text="|Row ${err.rowNumber()}, '${err.column()}': ${err.message()}|"></li>
-        </ul>
-    </div>
-    <div th:if="${importError}" class="error-box" data-testid="portfolio-import-error">
-        <p th:text="${importError}"></p>
-    </div>
-
-    <!-- IBKR Upload form -->
-    <section data-testid="portfolio-upload-section">
-        <h3>Upload IBKR Activity Statement</h3>
-        <form th:action="@{/portfolio/upload}" method="post" enctype="multipart/form-data">
-            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-            <input type="file" name="file" accept=".csv" data-testid="portfolio-upload-input" required/>
-            <button type="submit" data-testid="portfolio-upload-button">Upload</button>
-        </form>
-    </section>
-
     <!-- Accounts section -->
     <section data-testid="portfolio-accounts-section">
         <h3>Accounts</h3>
