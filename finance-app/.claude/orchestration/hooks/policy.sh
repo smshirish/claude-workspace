@@ -14,6 +14,13 @@ declare -A DENY_WRITE=(
   [e2e-agent]="src/main/* src/test/* .claude/*"
 )
 
+# Create-only exceptions to DENY_WRITE: the role may write a path matching these globs only while it
+# is not in HEAD (a new file, e.g. unit-test-agent's compile skeletons for types the tests need).
+# Committed files stay walled; deleting one is a violation.
+declare -A CREATE_ONLY=(
+  [unit-test-agent]="src/main/java/*"
+)
+
 # Bash segments each role may run beyond SHARED. Anything else is denied.
 declare -A BASH_ALLOW=(
   [spec-agent]=""
