@@ -9,7 +9,7 @@
 - [x] Request
 - [x] Requirements
 - [x] Requirements review
-- [ ] Design
+- [x] Design
 - [ ] Design review
 - [ ] Implementation
 - [ ] Tests
@@ -18,13 +18,19 @@
 
 ## Open items
 
-- None
+1. **Trades in the Activity Statement format (R9).** R9 says only `"Open Positions","Data"` rows are read. However, the current parser also reads `Trades`, and the Portfolio page's Realised P&L section depends on them.
+   - The design keeps parsing Trades rows when they are present. They are optional and not shown in the preview, so the existing behaviour does not regress.
+   - Human: confirm this, or say that trades should be dropped.
+2. **Screenshot function F.** The existing `capturePortfolio` (F) in `tools/screenshots/capture.mjs`, at lines 260–261 and 276–277, uses the `portfolio-upload-*` widget that this feature removes. `.claude/rules/e2e.md` forbids changing existing capture functions.
+   - Human: allow the E2E agent to switch F to seed data through `/import`, or accept that F breaks.
+3. **Test copies of main types.** `src/test/java` holds copies of main types that this feature deletes: `IbkrFlexQueryParser`, `OpenCsvIbkrFlexQueryParser` and `ImportIbkrSnapshotUseCase`. The test agent must remove or update them.
 
 ## What's done
 
 - Request written (`docs/work-items/20/request.md`).
 - Requirements written (`docs/work-items/20/requirements.md`).
 - Requirements review complete (`docs/work-items/20/requirements-review.md`) — approved as-is.
+- Design written (`docs/work-items/20/design.md`): plugin port, registry, session-held preview, two IBKR plugins, removal of `/portfolio/upload`, test approach.
 
 ## What's failing / blocked
 
@@ -32,7 +38,7 @@
 
 ## Next
 
-- Design (spec agent, `spec.md` rules).
+- Design review (spec agent, `doc-review.md` rules).
 
 ## Notes
 
@@ -54,3 +60,4 @@ The existing per-page CSV upload on the Portfolio page must be located and remov
 - 2026-12-06 14:35 — spec PASS: Requirements and handoff for 20-gui-import verified against sample files: Import page, two CSV format plugins, preview/validate/confirm, 18 requirements and acceptance criteria.
 - 2026-12-06 — requirements_review PASS: 18 requirements map well to request, no scope creep, data-type selector and validation rules justified by design goals.
 - 2026-12-06 14:37 — requirements_review PASS: Requirements approved as-is; 18 requirements map well to request, no scope creep, data-type selector and validation rules justified by design goals
+- 2026-12-06 14:41 — design PASS: Design for 20-gui-import: ImportFormatPlugin port + registry (single Spring config), Flex Query and Activity Statement plugins, session-held preview, confirm via IbkrSnapshotRepository, /portfolio/upload removed; unit/MockMvc/E2E scenarios and H_gui_import screenshots; 3 open items in handoff.
