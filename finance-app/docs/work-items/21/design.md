@@ -171,6 +171,7 @@ Scenarios:
 ## Related ADRs
 
 - [ADR-0001: Shared table and total-row style](../../adr/0001-shared-table-style.md). The preview table and Realised P&L table keep `.table-card` / `.data-table` / `.total-row`, and no new table CSS is added.
+- [ADR-0002: Trades dataset independent from Portfolio snapshots](../../adr/0002-trades-dataset.md). Explains the structural decision to store trades in a separate `trades.csv` file and the behaviour change that Activity Statement trades no longer feed Realised P&L.
 
 ## Agentic instructions
 
