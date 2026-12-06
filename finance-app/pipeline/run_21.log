@@ -24,3 +24,6 @@
 [orchestrator 20:10:24] committed: test: add failing tests for 21-trade-import
 [orchestrator 20:10:24] ▶ START dev — dev-agent (attempt 1, claude-sonnet-5-5)
 [orchestrator 20:20:35] ■ END   dev — dev-agent: PASS (10m11s, $0.57; total $2.91 / $10)
+[orchestrator 20:20:50] committed: feat: implement 21-trade-import (attempt 1)
+[orchestrator 20:20:51] ▶ START reviewer — reviewer-agent (attempt 1, claude-haiku-4-5-20251001)
+[orchestrator 20:23:52] ■ END   reviewer — reviewer-agent: PASS (3m1s, $0.42; total $3.33 / $10)
