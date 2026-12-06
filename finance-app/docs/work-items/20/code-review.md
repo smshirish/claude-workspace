@@ -185,3 +185,107 @@ The three classes marked for deletion in design R16 remain in the codebase:
 **Result: REQUEST_CHANGES**
 
 One action remains: Delete the three obsolete classes listed above from `src/main/java/`. All other design requirements (R1–R18) and architecture are correctly implemented. No other issues identified.
+
+---
+
+## Round 4
+
+### Status of Round 3 findings
+
+#### ✅ FIXED: Delete three obsolete classes from src/main/java
+
+All three classes marked for deletion in design R16 have been successfully removed from the codebase:
+
+1. `src/main/java/com/finance/app/domain/port/in/ImportIbkrSnapshotUseCase.java` — **deleted**
+2. `src/main/java/com/finance/app/domain/port/out/IbkrFlexQueryParser.java` — **deleted**
+3. `src/main/java/com/finance/app/infrastructure/adapter/out/persistence/OpenCsvIbkrFlexQueryParser.java` — **deleted**
+
+**Verification:** Git diff shows all three files are removed. No references to these classes exist in production code (`src/main/java`). Test doubles in `src/test/java` appropriately remain as permitted by the design notes.
+
+---
+
+### Full design compliance verification
+
+**Domain models** (domain/model/importing/):
+- ✅ `ImportDataType` enum with PORTFOLIO value and ordered domain columns (R2, R19)
+- ✅ `ImportRow` record (rowNumber, LinkedHashMap of values)
+- ✅ `ImportError` record (rowNumber, column, message)
+- ✅ `ParseResult` record with `hasErrors()` method and `extra` field for format-specific data
+- ✅ `ImportPreview` record with `rowCount()`, `hasErrors()`, `errorRowNumbers()` helpers
+- ✅ `PendingImport` record with preview and domainPayload (session-serializable)
+- ✅ `UnrecognisedFormatException` with correct error message format
+
+**Ports** (domain/port/):
+- ✅ `ImportFormatPlugin<D>` with all required methods: `dataType()`, `formatName()`, `detects()`, `parse()`, `map()`
+- ✅ `ImportTarget<D>` with `dataType()` and `save(D payload)`
+- ✅ `PreviewImportUseCase` with `preview(ImportDataType, String content)` signature
+- ✅ `ConfirmImportUseCase` with `confirm(PendingImport pending)` signature
+
+**Application layer** (application/service/):
+- ✅ `ImportApplicationService` implements both use cases (single instance per design R18)
+- ✅ `preview()` calls detect, then parse, then optionally map; throws `UnrecognisedFormatException` with format list
+- ✅ `confirm()` locates target by data type, calls `save()`; throws IllegalStateException if errors present
+- ✅ `ImportPluginRegistry` with `detect()` and `formatNames()` methods; single registration point in ImportBeanConfig
+
+**Infrastructure: Format plugins** (infrastructure/adapter/out/importing/):
+- ✅ `IbkrFlexQueryPlugin` detects HEADER,POST; parses DATA,POST rows; maps to domain columns per R8; uses dd/MM/yyyy date format; skips RATE section rows
+- ✅ `IbkrActivityStatementPlugin` detects "Open Positions","Header"; parses positions and optional trades; uses yyyy-MM-dd format; collects all errors simultaneously (R13)
+- ✅ `CsvImportSupport` provides shared validation: required columns, empty cells, non-numeric values, date parsing
+- ✅ `PortfolioImportTarget` delegates to `IbkrSnapshotRepository.save()` (overwrites same date, per R14)
+
+**Infrastructure: Web layer** (infrastructure/adapter/in/web/):
+- ✅ `ImportController` mapped at `/import`
+  - `GET /import` renders template with `dataTypes` and optional `preview` from session
+  - `POST /import/preview` reads file (UTF-8 with BOM stripping), calls `preview`, stores `PendingImport` in session
+  - `POST /import/confirm` validates pending import, calls `confirm`, redirects to `/portfolio`
+- ✅ Authentication enforced (redirects unauthenticated users to login)
+- ✅ CSRF protection on both POST endpoints
+- ✅ Session state management: session.pendingImport replaces on each preview, cleared on confirm or format error
+
+**Configuration** (infrastructure/config/):
+- ✅ `ImportBeanConfig` is single registration point (R18); creates one `ImportApplicationService` bean; registers both plugins
+
+**Templates and CSS** (templates/ and static/):
+- ✅ `import.html` includes nav, data-type select, file input, drag-and-drop zone, format error display, preview table with error highlighting, confirm button
+- ✅ All testids present: `import-datatype-select`, `import-dropzone`, `import-file-input`, `import-upload-button`, `import-format-error`, `import-preview`, `import-format-name`, `import-asof-date`, `import-row-count`, `import-error-list`, `import-error-<row>-<column>`, `import-preview-table`, `import-row-<rowNumber>`, `import-confirm-button`
+- ✅ Drag-and-drop JavaScript (10 lines, event-driven)
+- ✅ `nav.html` adds Import link with testid `nav-import-link`, active state when `activePage == 'import'` (R1)
+- ✅ `portfolio.html` has no upload widget; `portfolio-upload-*` testids absent
+- ✅ CSS: `.import-dropzone` with dashed border and hover effect; `.import-row--error td` with light red background (ADR-0001 compliant)
+
+**Removals** (design R16, all complete):
+- ✅ Upload section removed from `portfolio.html`
+- ✅ `POST /portfolio/upload` removed from `PortfolioController`
+- ✅ `ImportIbkrSnapshotUseCase` deleted
+- ✅ `IbkrFlexQueryParser` interface deleted
+- ✅ `OpenCsvIbkrFlexQueryParser` implementation deleted
+
+**Tests** (src/test/java):
+- ✅ `ImportControllerTest` with 8 test methods covering GET (auth, unauth), POST preview (valid, unrecognised format, CSRF), POST confirm (valid pending, errors, missing)
+- ✅ `IbkrFlexQueryPluginTest` covering detection, parsing with 18 rows, column mapping, error collection, map result
+- ✅ `IbkrActivityStatementPluginTest` covering detection, parsing with positions and trades, error collection
+- ✅ `ImportPluginRegistryTest` covering detection logic and formatNames()
+- ✅ `ImportApplicationServiceTest` covering preview with unknown format, clean parse with map, parse with errors (no map), confirm, confirm with errors
+- ✅ Test doubles of old classes exist in `src/test/java` (acceptable per design)
+
+---
+
+### Positive observations (new in Round 4)
+
+- **Plugin isolation:** Both `IbkrFlexQueryPlugin` and `IbkrActivityStatementPlugin` are cleanly isolated; they expose only the port interface, never referenced directly by controller or other layers (R17, R18).
+- **Trade handling in Activity Statement:** Trades are optional, properly parsed with their own validation, but excluded from preview (not shown in row count) — preview shows only positions (R9, design notes).
+- **Error collection:** Both plugins use `CsvImportSupport` to collect all errors in one pass (R13); errors block confirmation until a clean file is uploaded.
+- **Session state:** Pending import held in session between preview and confirm; session cleared on format error or successful confirm, so old errors don't leak to next upload (R5, design data flow).
+- **Bean wiring:** Single `ImportApplicationService` instance correctly injected as both use-case interfaces through Spring constructor injection.
+- **Template testids:** All testids follow naming convention `import-*` for the import page, `import-row-<number>` for data rows, `import-error-<row>-<column>` for errors (design spec §Templates).
+- **Removal cleanup:** Portfolio page correctly shows no upload widget, controller has no upload endpoint, navigation reflects the new structure.
+
+---
+
+## Summary
+
+**Result: APPROVE**
+
+All design requirements (R1–R18) and acceptance criteria are correctly implemented. All findings from prior rounds have been addressed. No new issues identified.
+
+Commits in this round successfully deleted the three obsolete classes, completing the design spec.

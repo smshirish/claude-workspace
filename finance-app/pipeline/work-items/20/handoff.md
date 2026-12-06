@@ -70,3 +70,4 @@ The existing per-page CSV upload on the Portfolio page must be located and remov
 - 2026-12-06 15:24 — reviewer round 2: FAIL — REQUEST_CHANGES: Delete three obsolete classes from src/main/java (IbkrFlexQueryParser, OpenCsvIbkrFlexQueryParser, ImportIbkrSnapshotUseCase)
 - 2026-12-06 15:28 — reviewer round 3: FAIL — REQUEST_CHANGES: Delete three obsolete classes from src/main/java (ImportIbkrSnapshotUseCase, IbkrFlexQueryParser, OpenCsvIbkrFlexQueryParser)
 - 2026-12-06 15:28 — reviewer ESCALATED: reviewer requested changes 3 times — escalating to human. See docs/work-items/20/code-review.md
+- 2026-12-06 15:49 — reviewer round 1: PASS — APPROVE — All design requirements met, all prior-round findings fixed.
