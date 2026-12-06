@@ -39,12 +39,30 @@ check_write() {
   if [[ "$p" == "$ROOT"/* ]]; then rel="${p#"$ROOT"/}"
   elif [[ "$p" == /tmp/* ]]; then decide allow "temp path"
   else decide deny "write outside project: $p"; fi
+  [[ "$rel" == "$TEST_SRC"* && -e "$ROOT/$(shadow_of "$rel")" ]] \
+    && decide deny "$rel would shadow production class $(shadow_of "$rel"); test the real class instead"
   if matches_any "$rel" "${DENY_WRITE[$ROLE]}"; then
     matches_any "$rel" "${CREATE_ONLY[$ROLE]:-}" && ! git -C "$ROOT" cat-file -e "HEAD:./$rel" 2>/dev/null \
       && decide allow "$ROLE may create $rel (create-only: not in HEAD)"
     decide deny "$ROLE may not write $rel (wall: ${DENY_WRITE[$ROLE]})"
   fi
   decide allow "$ROLE write $rel within wall"
+}
+
+check_git_rm() { # $1 one Bash segment starting with 'git rm' → allow-continue (return 0) or deny
+  local a only_flags=1 n=0
+  [ -z "${DELETE_ALLOW[$ROLE]:-}" ] && decide deny "$ROLE may not delete files"
+  for a in ${1#git rm}; do
+    if (( only_flags )) && [[ "$a" == -* ]]; then
+      [ "$a" = "--" ] && { only_flags=0; continue; }
+      [[ "$a" =~ ^(-q|--quiet|-r|-f)$ ]] || decide deny "git rm flag '$a' not allowed"
+      continue
+    fi
+    n=$((n+1))
+    [[ "$a" == *[\*\?\[]* || "$a" == *..* || "$a" == /* ]] && decide deny "git rm path '$a' must be explicit and repo-relative"
+    matches_any "$a" "${DELETE_ALLOW[$ROLE]}" || decide deny "$ROLE may not delete $a (allowed: ${DELETE_ALLOW[$ROLE]})"
+  done
+  (( n )) || decide deny "git rm without a path"
 }
 
 check_bash() {
@@ -65,6 +83,7 @@ check_bash() {
       [[ "$seg" =~ (^sed .*-i|-exec|-delete) ]] && decide deny "mutating flag in '$seg'"
       continue
     fi
+    [[ "$seg" == "git rm "* ]] && { check_git_rm "$seg"; continue; }
     matches_any "$seg" "${BASH_ALLOW[$ROLE]}" && continue
     decide deny "$ROLE may not run '$seg'"
   done <<<"$c"

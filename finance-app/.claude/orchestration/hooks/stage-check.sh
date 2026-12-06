@@ -10,8 +10,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$HERE/policy.sh"
 cd "$HERE/../../.." || exit 1   # project root (finance-app/)
 
-state() { # "<hash> <path>" for every modified, deleted or untracked (non-ignored) file
-  git ls-files -m -d -o --exclude-standard | sort -u | while IFS= read -r f; do
+state() { # "<hash> <path>" for every modified, deleted or untracked (non-ignored) file, staged or not
+  { git ls-files -m -d -o --exclude-standard; git diff --name-only HEAD --; } | sort -u | while IFS= read -r f; do
     if [ -e "$f" ]; then echo "$(git hash-object "$f") $f"; else echo "DELETED $f"; fi
   done
 }
@@ -30,6 +30,8 @@ case "${1:-}" in
         for g in "$@"; do [[ "$f" == $g ]] && skip=1; done
         (( skip )) && continue
       fi
+      s=$(shadow_of "$f")
+      [ -n "$s" ] && [ -e "$f" ] && [ -e "$s" ] && { echo "WALL VIOLATION [$ROLE]: $f shadows $s"; bad=1; }
       eval "set -- ${DENY_WRITE[$ROLE]}"
       for g in "$@"; do
         [[ "$f" == $g ]] && { echo "WALL VIOLATION [$ROLE]: $f (matches $g)"; bad=1; }
