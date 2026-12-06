@@ -9,7 +9,7 @@
 - [x] Request
 - [x] Requirements
 - [ ] Requirements review
-- [ ] Design
+- [x] Design
 - [ ] Design review
 - [ ] Implementation
 - [ ] Verification
@@ -17,7 +17,7 @@
 
 ## Open items
 
-- Human to review `docs/work-items/18/requirements.md`.
+- Human to review `docs/work-items/18/design.md`.
 
 ## What's done
 
@@ -35,4 +35,4 @@
 
 ## Next
 
-- Design (after requirements accepted).
+- Design review, then implementation.
