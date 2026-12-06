@@ -30,6 +30,7 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-21 | End-to-end import in the web GUI for accounts and portfolio: clean, transform (column mapping) and import in the app, replacing the offline `tools/csv-converter` step (I-11) | G-A1, G-A2 | feature | in-progress | #20 |
 | B-22 | Work-item folders and branches named `<issue#>-<short-description>` (description at most 30 characters, kebab-case), e.g. `docs/work-items/20-gui-import/`; orchestrator and `bin/status.sh` updated to match | process | process | open | |
 | B-23 | Pipeline `skeleton` stage between unit_test and dev: unit-test-agent writes tests only and lists missing types/signatures in `pipeline/work-items/<id>/missing-types.md` (compile error = expected red); dev-agent creates only those skeletons (bodies throw `UnsupportedOperationException`); orchestrator runs `mvn test` and requires compile OK + new tests failing. Revert the create-only `src/main/java` exception for unit-test-agent (`policy.sh`, `role-guard.sh`, `stage-check.sh`, `test-walls.sh`, `testing.md`, settings) | process | process | open | |
+| B-24 | Let dev-agent delete obsolete files in `src/main` (e.g. allow `git rm src/main/...` in `BASH_ALLOW`, keep `rm -rf` hard-denied; add `test-walls.sh` cases). Also forbid test-side stubs that shadow `src/main/java` classes (stale ones in `src/test/java` broke `mvn test` in #20). Found in #20: reviewer escalated after 3 rounds because dev could not delete 3 classes | process | process | open | |
 
 ## Done / dropped
 
