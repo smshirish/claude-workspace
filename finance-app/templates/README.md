@@ -1,6 +1,6 @@
 # Templates
 
-Shared templates for feature documentation. Copy into `work-items/<issue-number>/` and fill in.
+Shared templates for feature documentation. Copy into `docs/work-items/<issue-number>/` and fill in.
 
 ## Design & implementation
 

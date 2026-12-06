@@ -25,9 +25,9 @@ w() { jq -cn --arg p "$1" '{file_path:$p,content:"x"}'; }
 b() { jq -cn --arg c "$1" '{command:$c}'; }
 
 # --- per role: allowed + violating write, allowed + violating bash ----------------------
-expect allow spec-agent      Write "$(w work-items/13/design.md)"               "write own design"
-expect allow spec-agent      Write "$(w work-items/13/result.json)"             "write result"
-expect allow spec-agent      Write "$(w work-items/13/requirements-review.md)"  "write requirements review"
+expect allow spec-agent      Write "$(w docs/work-items/13/design.md)"               "write own design"
+expect allow spec-agent      Write "$(w docs/work-items/13/result.json)"             "write result"
+expect allow spec-agent      Write "$(w docs/work-items/13/requirements-review.md)"  "write requirements review"
 expect allow spec-agent      Write "$(w docs/adr/0001-x.md)"                   "write ADR"
 expect deny  spec-agent      Write "$(w .claude/rules/spec.md)"                 "write own rules"
 expect deny  spec-agent      Write "$(w src/main/java/A.java)"                  "write prod code"
@@ -48,7 +48,7 @@ expect deny  dev-agent       Bash  "$(b 'echo x > src/test/java/ATest.java')"   
 expect deny  dev-agent       Bash  "$(b 'mvn test; cp a src/test/java/B.java')" "compound sneak"
 expect deny  dev-agent       Bash  "$(b 'sed -i s/a/b/ src/test/java/ATest.java')" "sed -i"
 expect deny  dev-agent       Bash  "$(b 'git add -A')"                          "git add"
-expect allow reviewer-agent  Write "$(w work-items/13/code-review.md)"          "write code review"
+expect allow reviewer-agent  Write "$(w docs/work-items/13/code-review.md)"          "write code review"
 expect deny  reviewer-agent  Write "$(w src/main/java/A.java)"                  "write prod code"
 expect allow reviewer-agent  Bash  "$(b 'git diff main...feature/X')"           "git diff"
 expect deny  reviewer-agent  Bash  "$(b 'npx playwright test')"                 "run e2e"

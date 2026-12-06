@@ -6,7 +6,7 @@
 # not by prompt convention.
 #
 # Usage: orchestrate.sh <FeatureName> --item <issue#> [--from <stage> | --stage <stage> [--no-loop]] [--force|-f]
-#   --item <issue#>  work item folder: all documents and state live in work-items/<issue#>/
+#   --item <issue#>  work item folder: all documents and state live in docs/work-items/<issue#>/
 #   (no flag)        resume after the last completed stage (fresh run if none)
 #   --from <stage>   start at <stage>, then continue through the pipeline
 #   --stage <stage>  run only <stage>, then exit
@@ -21,7 +21,7 @@
 # requirements-review.md, design-review.md, code-review.md (records), handoff.md (status), cost.md,
 # result.json + workflow-state.json (gitignored). ADRs extracted in design review go to docs/adr/.
 #
-# Env: MAX_COST_USD (default 10) — per-feature spend cap, summed over work-items/<id>/cost.md.
+# Env: MAX_COST_USD (default 10) — per-feature spend cap, summed over docs/work-items/<id>/cost.md.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -92,14 +92,14 @@ while (( $# )); do
 done
 (( ${#ARGS[@]} == 1 )) || usage "exactly one <FeatureName> required"
 FEATURE="${ARGS[0]}"
-[[ "$ITEM" =~ ^[0-9]+$ ]] || usage "--item <issue#> required (numeric GitHub issue; folder work-items/<issue#>/)"
+[[ "$ITEM" =~ ^[0-9]+$ ]] || usage "--item <issue#> required (numeric GitHub issue; folder docs/work-items/<issue#>/)"
 [[ -n "$FROM" && -n "$ONLY" ]] && usage "--from and --stage are mutually exclusive"
 for s in "$FROM" "$ONLY"; do
   [[ -z "$s" || "$(stage_index "$s")" != "-1" ]] || usage "unknown stage '$s' (valid: ${STAGES[*]})"
 done
 (( NO_LOOP )) && [[ "$ONLY" != "reviewer" ]] && usage "--no-loop only applies to --stage reviewer"
 
-WI="work-items/$ITEM"
+WI="docs/work-items/$ITEM"
 TEMPLATES="templates"
 REQUEST_DOC="$WI/request.md"
 REQ_FILE="$WI/requirements.md"
@@ -176,7 +176,7 @@ preflight() {
   git config user.name  >/dev/null || errs+=("git user.name not set — run: git config user.name \"<name>\"")
   git config user.email >/dev/null || errs+=("git user.email not set — run: git config user.email \"<email>\"")
   # pipeline/, the cost log and the handoff log are orchestrator-owned; anything else would be swept
-  # into stage commits. --untracked-files=all so a new work-items/<id>/ folder is listed file by file.
+  # into stage commits. --untracked-files=all so a new docs/work-items/<id>/ folder is listed file by file.
   local dirty; dirty=$(git status --porcelain --untracked-files=all | grep -vE "(^| |/)$PIPELINE/|$COST_FILE\$|$HANDOFF_FILE\$" || true)
   if [[ -n "$dirty" ]]; then
     local hint="commit or stash"
@@ -208,7 +208,7 @@ commit_stage() {
   ensure_branch
   git add -A
   # Scope: a stage must not commit another work item's files.
-  local foreign; foreign=$(git diff --cached --name-only | grep -E '^finance-app/work-items/[^/]+/' | grep -vF "finance-app/$WI/" || true)
+  local foreign; foreign=$(git diff --cached --name-only | grep -E '^finance-app/docs/work-items/[^/]+/' | grep -vF "finance-app/$WI/" || true)
   [[ -z "$foreign" ]] || { git reset -q; escalate "OUT OF SCOPE: staged files belong to another work item — nothing committed:
 $foreign"; }
   if ! git diff --cached --quiet; then
