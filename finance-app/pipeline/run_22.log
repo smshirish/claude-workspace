@@ -12,3 +12,6 @@
 [orchestrator 20:46:19] committed: design: design for 22-account-import (#22)
 [orchestrator 20:46:20] ▶ START design_review — spec-agent (attempt 1, claude-haiku-4-5-20251001)
 [orchestrator 20:48:09] ■ END   design_review — spec-agent: PASS (1m49s, $0.13; total $1.95 / $10)
+[orchestrator 20:48:23] committed: review: design review for 22-account-import (#22)
+[orchestrator 20:48:23] ▶ START unit_test — unit-test-agent (attempt 1, claude-sonnet-5-5)
+[orchestrator 20:54:37] ■ END   unit_test — unit-test-agent: PASS (6m14s, $0.75; total $2.70 / $10)
