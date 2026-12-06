@@ -296,6 +296,43 @@ async function captureTotalRowStyling(page) {
   await shot(page, dir, '02_portfolio_tables.png');
 }
 
+async function captureFeatureH(page) {
+  const dir = path.join(OUT_DIR, 'H_gui_import');
+  ensureDir(dir);
+  console.log('\n[H] GUI import');
+  const root = path.join(fileURLToPath(import.meta.url), '..', '..', '..', 'e2e');
+  const flex = path.join(root, 'sample_data', 'OpenPositionsFlexMyFInAppv1_sanitised.csv');
+  const act = path.join(root, 'data', 'portfolio_ibkr_valid_2026-11-30.csv');
+  const badNum = path.join(root, 'data', 'portfolio_ibkr_invalid_bad_number.csv');
+  const missCol = path.join(root, 'data', 'portfolio_ibkr_invalid_missing_column.csv');
+  const noOpen = path.join(root, 'data', 'portfolio_ibkr_invalid_missing_open_positions.csv');
+  const up = async (f) => {
+    await page.goto(`${BASE_URL}/import`);
+    await page.setInputFiles('[data-testid="import-file-input"]', f);
+    await page.click('[data-testid="import-upload-button"]');
+    await page.waitForLoadState('networkidle');
+  };
+
+  await page.goto(`${BASE_URL}/import`);
+  await shot(page, dir, '01_import_empty.png');
+  await up(flex);
+  await shot(page, dir, '02_preview_flex_valid.png');
+  await up(act);
+  await shot(page, dir, '03_preview_activity_valid.png');
+  await up(badNum);
+  await shot(page, dir, '04_preview_row_errors.png');
+  await up(missCol);
+  await shot(page, dir, '05_preview_missing_column.png');
+  await up(noOpen);
+  await shot(page, dir, '06_unrecognised_format.png');
+  await up(flex);
+  await page.click('[data-testid="import-confirm-button"]');
+  await page.waitForLoadState('networkidle');
+  await shot(page, dir, '07_portfolio_after_import.png');
+  await page.goto(`${BASE_URL}/import`);
+  await shot(page, dir, '08_nav_import_link.png');
+}
+
 async function captureDashboard(page) {
   const dir = path.join(OUT_DIR, 'dashboard');
   ensureDir(dir);
@@ -327,6 +364,7 @@ await captureCsvImport(page);
 await captureCsvValidation(page);
 await captureFeatureE(page);
 await captureTotalRowStyling(page);
+await captureFeatureH(page);
 
 await browser.close();
 console.log(`\nDone. Screenshots saved to: ${OUT_DIR}`);
