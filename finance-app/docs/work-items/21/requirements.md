@@ -53,7 +53,7 @@ Adds **Trades** as a second data type on the Import page built in #20. A new for
 11. The preview shows the detected format name, as-of date, date range, row count, and a table of the mapped rows. Problem rows are highlighted. Confirm is disabled while there are errors.
 12. On confirm, the trades replace the entire stored trade list. The trade dataset is independent of Portfolio snapshots (importing trades does not change snapshots, and importing a portfolio does not change trades). No merge or de-duplication.
 13. After confirm the user is redirected to the Portfolio page. Its Realised P&L table reads from the Trades dataset, keeping the existing CHF conversion, and shows the imported trades.
-14. Portfolio import (#20) and its formats behave unchanged. The Portfolio page's Realised P&L no longer depends on trades stored in Portfolio snapshots.
+14. Portfolio import (#20) and its formats behave unchanged.
 15. Any new Thymeleaf elements follow the `data-testid` conventions in `.claude/rules/thymeleaf-templates.md`.
 
 ## Acceptance criteria
