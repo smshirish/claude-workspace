@@ -8,7 +8,7 @@
 
 - [x] Request
 - [x] Requirements
-- [ ] Requirements review
+- [x] Requirements review
 - [ ] Design
 - [ ] Design review
 - [ ] Implementation
@@ -24,6 +24,7 @@
 
 - Request written (`docs/work-items/20/request.md`).
 - Requirements written (`docs/work-items/20/requirements.md`).
+- Requirements review complete (`docs/work-items/20/requirements-review.md`) — approved as-is.
 
 ## What's failing / blocked
 
@@ -31,7 +32,7 @@
 
 ## Next
 
-- Requirements review (spec agent, `doc-review.md` rules).
+- Design (spec agent, `spec.md` rules).
 
 ## Notes
 
@@ -51,3 +52,5 @@ The existing per-page CSV upload on the Portfolio page must be located and remov
 - 2026-12-06 14:34 — spec PASS: Requirements and handoff written for 20-gui-import: Import page with two CSV plugins (IBKR Flex Query, IBKR Activity Statement), preview/validate/confirm workflow, plugin registry architecture, 18 numbered requirements and 12 ACs.
 - 2026-12-06 14:35 — work item started on feature/20-gui-import
 - 2026-12-06 14:35 — spec PASS: Requirements and handoff for 20-gui-import verified against sample files: Import page, two CSV format plugins, preview/validate/confirm, 18 requirements and acceptance criteria.
+- 2026-12-06 — requirements_review PASS: 18 requirements map well to request, no scope creep, data-type selector and validation rules justified by design goals.
+- 2026-12-06 14:37 — requirements_review PASS: Requirements approved as-is; 18 requirements map well to request, no scope creep, data-type selector and validation rules justified by design goals
