@@ -7,7 +7,7 @@
 ## Status
 
 - [x] Request
-- [ ] Requirements
+- [x] Requirements
 - [ ] Requirements review
 - [ ] Design
 - [ ] Design review
@@ -17,11 +17,17 @@
 
 ## Open items
 
-- Open questions 1–4 in `docs/work-items/18/request.md`.
+- Human to review `docs/work-items/18/requirements.md`.
 
 ## What's done
 
 - Branch `feature/18-status-view` from `claude-101`; B-19 linked to #18 (in-progress).
+
+## Decisions
+
+- Script at `bin/status.sh`; lists remote `feature/*` only.
+- `orchestrate.sh` commits start files and pushes before the first stage; push failure warns only.
+- Fetch by default; `--no-fetch` flag; fetch failure warns and continues.
 
 ## What's failing / blocked
 
@@ -29,4 +35,4 @@
 
 ## Next
 
-- Requirements (interactive).
+- Design (after requirements accepted).
