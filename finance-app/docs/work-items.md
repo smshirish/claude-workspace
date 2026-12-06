@@ -32,7 +32,7 @@ Significant decisions that should outlive a single work item are extracted into 
 ## Folder layout
 
 ```
-finance-app/work-items/
+finance-app/docs/work-items/
   <issue-number>/
     request.md
     requirements.md                 # live
@@ -87,7 +87,7 @@ Only `design.md` is used for design. There is no `plan.md`.
 ## Process
 
 1. Create a GitHub issue for the feature.
-2. Create the folder `work-items/<issue-number>/`.
+2. Create the folder `docs/work-items/<issue-number>/`.
 3. Copy templates and fill them in order (request → requirements → requirements-review → design → design-review).
 4. After a review is accepted, update the live document. Leave the review as a record.
 5. During design review, extract significant decisions into `docs/adr/` and link them from `design.md`.

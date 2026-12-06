@@ -21,8 +21,8 @@ You are **read-only on files** — never edit or write any file. You may execute
 
 All agents follow these rules. Single-step agents need only this section.
 
-- Read only live documents for a work item: `work-items/<id>/requirements.md` and `work-items/<id>/design.md`, plus any linked ADRs under `docs/adr/`.
-- Read and write status and open items only in `work-items/<id>/handoff.md`.
+- Read only live documents for a work item: `docs/work-items/<id>/requirements.md` and `docs/work-items/<id>/design.md`, plus any linked ADRs under `docs/adr/`.
+- Read and write status and open items only in `docs/work-items/<id>/handoff.md`.
 - Treat review records (`requirements-review.md`, `design-review.md`) as historical. Do not duplicate content from the live documents.
 - During design review, extract significant decisions into `docs/adr/` and link them from `design.md`.
 - If you find an open item or a conflict with an accepted ADR, stop and record it in `handoff.md`. Do not continue or re-decide.
@@ -42,9 +42,9 @@ Read in this priority order for status questions:
 
 | Priority | Source | Answers |
 |---|---|---|
-| 1 | `work-items/<id>/handoff.md` | Status, open items, next step |
-| 2 | `work-items/<id>/requirements.md` | What to build |
-| 3 | `work-items/<id>/design.md` | How to build + related ADRs |
+| 1 | `docs/work-items/<id>/handoff.md` | Status, open items, next step |
+| 2 | `docs/work-items/<id>/requirements.md` | What to build |
+| 3 | `docs/work-items/<id>/design.md` | How to build + related ADRs |
 | 4 | `docs/adr/` | Accepted decisions |
 | 5 | `git log --oneline -15` (run it) | Ground truth for what is committed |
 | 6 | `CLAUDE.md` | Stack, port, commands, project map |
