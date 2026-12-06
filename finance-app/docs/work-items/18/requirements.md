@@ -14,6 +14,7 @@ So that a new item shows up straight away, the branch is committed and pushed wh
 - Where does the script live? → `bin/status.sh`, next to `start.sh` and `stop.sh`. `project-guide` can run it through Bash.
 - Which branches are listed? → Remote `feature/*` only. Done items are already in the Done table of `docs/backlog.md`.
 - Does `orchestrate.sh` push at start? → Yes, before the first paid stage. If the push fails, it warns and continues.
+- Are inherited handoffs listed? → No. Only handoffs changed on the branch are listed, compared with `origin/claude-101` (decided during implementation).
 - Is there an offline mode? → Yes, `--no-fetch`. The script fetches by default, and if the fetch fails it warns and continues with the existing refs.
 
 ## Requirements
@@ -30,7 +31,7 @@ So that a new item shows up straight away, the branch is committed and pushed wh
    - the number of open items: bullets under `## Open items`, not counting `None`;
    - the date on the `Last updated` line;
    - the feature: the `**Feature:**` value.
-5. A handoff that is on several branches is listed once per branch.
+5. A branch lists only the handoffs it changed relative to the integration branch: `git diff <base>...<branch>`, where the base is `STATUS_BASE` and defaults to `origin/claude-101`. Handoffs inherited from the base are not in flight on that branch. If the base ref is missing, it warns and lists every handoff. *(Changed during implementation: on the real repository, each branch repeated every merged item.)*
 6. A branch with no handoff is skipped silently.
 7. If no branches match, it prints `no in-flight work items` and exits 0.
 8. It is read-only. It never writes to the working tree, the index or any branch. Its only git write is the fetch, which updates remote-tracking refs.

@@ -21,6 +21,7 @@
 
 ## What's done
 
+- `bin/status.sh` (commit plan 1): test checks 1–7 and 1b pass in a scratch clone with a bare origin.
 - Branch `feature/18-status-view` from `claude-101`; B-19 linked to #18 (in-progress).
 
 ## Decisions
@@ -29,10 +30,12 @@
 - `orchestrate.sh` commits start files and pushes before the first stage; push failure warns only.
 - Fetch by default; `--no-fetch` flag; fetch failure warns and continues.
 
+- Status view lists only handoffs changed on the branch vs `origin/claude-101` (`STATUS_BASE`); decided during implementation.
+
 ## What's failing / blocked
 
 - None
 
 ## Next
 
-- Implementation (commit plan 1–3).
+- Commit plan 2: `orchestrate.sh` `start_publish` (tests 8–11).

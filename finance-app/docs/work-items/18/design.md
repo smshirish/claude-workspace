@@ -34,10 +34,16 @@ The repository prefix (`finance-app/`) comes from `git rev-parse --show-prefix` 
    git for-each-ref --format='%(refname:short)' refs/remotes/origin/feature/
    ```
    A trailing-slash prefix, not a `*` glob, so nested names such as `feature/x/y` are listed too.
-   For each ref:
+   For each ref, list only the handoffs it changed relative to the base (req 5):
    ```
-   git ls-tree -r --name-only "$ref" -- "${PFX}pipeline/work-items/"
+   BASE=${STATUS_BASE:-origin/claude-101}
+   git diff --name-only --diff-filter=d "$BASE...$ref" -- ":(top)${PFX}pipeline/work-items/"
    ```
+   If `$BASE` does not resolve, print a warning to stderr and fall back to:
+   ```
+   git ls-tree -r --full-tree --name-only "$ref" -- "${PFX}pipeline/work-items/"
+   ```
+   *Pathspecs are top-relative (`:(top)`, `--full-tree`), because `git -C finance-app` would otherwise resolve them under `finance-app/` a second time.*
    Keep only paths matching `/<id>/handoff.md`, where `<id>` is digits. A branch with no match is skipped (req 6).
 4. **Parse** each handoff with `git show "$ref:$path" | awk` (req 4). The awk script tracks the current `## ` section:
    - **Stage:** the last `- [x] ` line under `## Status`, cut at the first ` (`. For example, `Done (merged …)` becomes `Done`. If none is checked, the stage is `-`.
@@ -46,7 +52,7 @@ The repository prefix (`finance-app/`) comes from `git rev-parse --show-prefix` 
 
      The pipeline's minimal handoff, which `handoff_log` creates, has no `## Status` and no `Last updated`. It is shown with `-` in those fields.
 5. **Output** (req 4, 5, 7).
-   - Each row is printed as `id<TAB>line`, then run through `sort -t$'\t' -k1,1n -k2` and `cut -f2-`. This orders rows by issue, then by line text (which begins with the branch). An item that is on several branches gets one row per branch (req 5).
+   - Each row is printed as `id<TAB>line`, then run through `sort -t$'\t' -k1,1n -k2` and `cut -f2-`. This orders rows by issue, then by line text (which begins with the branch).
    - Format:
      ```
      printf '#%-4s %-32s %-20s open:%-2s %-10s %s'
@@ -108,7 +114,7 @@ any agent / human:  bin/status.sh  → git fetch → origin/feature/* → git sh
 
 All tests run in a scratch clone, under `$SCRATCH`, of `feature/18-status-view`. Its `origin` is a scratch bare repository, so **nothing is pushed to the real remote**. A clone is used instead of a worktree because worktrees share the real `origin` config. The clone and bare repository are deleted afterwards.
 
-**Status view** (fixtures pushed to the bare repository):
+**Status view** (fixtures pushed to the bare repository). Every fixture branch starts from a `claude-101` fixture that holds an inherited handoff, #1:
 
 | Branch | Content |
 |--------|---------|
@@ -120,7 +126,8 @@ All tests run in a scratch clone, under `$SCRATCH`, of `feature/18-status-view`.
 
 Checks:
 
-1. The output is ordered #3, #5, #12, then `feature/d`'s item. The fields match, including `Design`, `open:2`, `-` and `open:0`. `feature/b` and `other` are absent.
+1. The output is ordered #3, #5, #12, then `feature/d`'s item. The fields match, including `Design`, `open:2`, `-` and `open:0`. `feature/b`, `other` and the inherited #1 are absent.
+   - **1b.** With `STATUS_BASE=origin/nope`: a warning is printed, and inherited #1 is listed for every branch.
 2. Run from `/` with the full path, the output is the same (req 9).
 3. With `--no-fetch` after a new fixture push, the new item is absent. After a normal run, it is present.
 4. With `origin` pointed at a missing path: a warning on stderr, the existing refs are listed, and the exit code is 0.
