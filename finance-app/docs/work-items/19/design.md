@@ -105,7 +105,7 @@ A small `cssOf(locator, prop)` helper (`locator.evaluate(el => getComputedStyle(
 
 ## Related ADRs
 
-- [ADR 0001 — Shared table and total-row style](../../adr/0001-shared-table-style.md), Proposed.
+- [ADR 0001 — Shared table and total-row style](../../adr/0001-shared-table-style.md), Accepted.
 
 ## Commit plan
 

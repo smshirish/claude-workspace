@@ -19,7 +19,7 @@
 
 ## Open items
 
-- ADR 0001 status Proposed → Accepted by the human at merge.
+- None (ADR 0001 accepted by the human, 2026-12-06).
 
 ## What's done
 
@@ -40,4 +40,4 @@
 
 ## Next
 
-- The human merges `feature/19-accounts-total-row` into `claude-101`, sets ADR 0001 to Accepted, and closes #19. Watch for a `portfolio.html` conflict with #13.
+- None. Merged into `claude-101` (16e283b). The human closes #19 on GitHub.

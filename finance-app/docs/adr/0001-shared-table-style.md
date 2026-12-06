@@ -1,6 +1,6 @@
 # ADR-0001: Shared table and total-row style
 
-**Status:** Proposed  
+**Status:** Accepted (2026-12-06, merged into claude-101 in 16e283b)  
 **Date:** 2026-12-06  
 **Related work item:** #19
 
