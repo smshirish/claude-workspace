@@ -49,3 +49,4 @@
 - 2026-12-06 20:10 — unit_test PASS: Wrote T.FTP1-17, T.TM1-7, T.PIT1-3, T.TIT1-2, T.CTR1-5, T.IMP6-9, T.SVC5-8 (T.SVC5 rewritten to read trades from TradeRepository), T.IWEB9-12; mvn test compiles, 46 new/changed tests fail at runtime (not implemented / missing TRADES, tradeId, ctor), 204 others pass.
 - 2026-12-06 20:20 — dev PASS (attempt 1): Implemented TRADES import (plugin, target, CSV trade repository, TradeMerge, dateRange, portfolio P&L from trades.csv); mvn test exits 0
 - 2026-12-06 20:23 — reviewer round 1: PASS — APPROVE — all requirements met, test coverage comprehensive, architecture clean, no changes needed
+- 2026-12-06 20:30 — e2e PASS: 22/22 passed (14 trade-import + import.spec; portfolio.spec 44/44 combined run)

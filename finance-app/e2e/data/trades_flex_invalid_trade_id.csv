@@ -1,0 +1,4 @@
+Symbol,DateTime,Quantity,TradePrice,Proceeds,IBCommission,FifoPnlRealized,CurrencyPrimary,TradeID
+AAPL,15/11/2026 10:30,-5,155,775,-1,74,USD,
+MSFT,18/11/2026 14:05,5,395,-1975,-1,0,USD,T2
+SAP,22/11/2026 11:15,3,195,-585,-2,0,EUR,T2
