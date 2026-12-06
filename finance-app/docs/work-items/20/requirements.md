@@ -37,6 +37,13 @@ Import portfolio data from an IBKR Flex Query result. The import must follow the
    - The Conversion Rates section is optional. If absent, conversion uses `fx-rates.json` as today.  
    - A present but malformed Conversion Rates section fails the import, like any other invalid section.
 
+6. **Mapping isolates the app from IBKR export changes**  
+   Every IBKR section used (Open Positions, Trades, Conversion Rates) goes through the mapping file.  
+   - Changes to the IBKR Flex export (renamed, added or removed columns, changed section codes) are absorbed by editing the mapping file only.  
+   - The parser and application code depend only on the normalized column names, never on IBKR field names.  
+   - Unmapped IBKR columns and sections are ignored.  
+   - A mapped column or required section missing from the export fails conversion with a clear error naming the section and column. Nothing is written.
+
 ## Acceptance criteria
 
 - [ ] User can provide an IBKR Flex Query result.
@@ -48,6 +55,9 @@ Import portfolio data from an IBKR Flex Query result. The import must follow the
 - [ ] A currency missing from the IBKR rates but present in `fx-rates.json` uses the `fx-rates.json` rate.
 - [ ] A currency in neither source uses rate 1 and the row is marked (unchanged behaviour).
 - [ ] Without a Conversion Rates section, the import succeeds and conversion uses `fx-rates.json`.
+- [ ] An extra column added to the IBKR export is ignored; conversion and import still succeed.
+- [ ] A renamed IBKR column is handled by editing the mapping file only (no code change).
+- [ ] A mapped column missing from the export fails conversion with an error naming the section and column; no output and no snapshot are written.
 
 ## Out of scope
 

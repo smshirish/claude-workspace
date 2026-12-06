@@ -17,11 +17,60 @@ Import portfolio data from an IBKR Flex Query result by reusing the existing Acc
 
 ## Design decisions
 
-### Column mapping — reuse offline converter pattern
+### Column mapping — section-aware mapping file
 - Do **not** introduce an in-app column-mapping UI.
-- Reuse the Accounts approach: an offline converter driven by `mapping.json` produces a normalized CSV.
-- The mapping configuration defines how Flex Query columns map to the expected portfolio fields.
-- The user uploads the already-normalized CSV.
+- Reuse the Accounts approach: an offline converter driven by a mapping file produces a normalized CSV, which the user uploads.
+- **Boundary rule:** IBKR field names and section codes appear only in the mapping file. The parser, model and services use only the normalized names (the mapping's right-hand side). A change in the IBKR export is fixed by editing the mapping, not code.
+
+**Converter extension.** The existing `CsvConverter` is single-table and account-specific (design review finding #1). Add a portfolio mode to the same tool, reusing its column mapping, date conversion and `Anonymiser`:
+
+```bash
+java -jar csv-converter.jar --portfolio <flex.csv> <portfolio-mapping.json> <output-dir>
+```
+
+- **Input:** IBKR Flex CSV with *Include section code and line descriptor = Yes*: rows `HEADER,<code>,...` and `DATA,<code>,...`. Other rows (BOF/EOF, trailers, unmapped sections) are ignored.
+- **Per mapped section:** find its `HEADER` row, index columns by name, map each `DATA` row through the section's `columns` (same value forms as accounts: plain string or `{to, type, from}`).
+- **Output:** one file `portfolio_anony_<reportDate>.csv` in the parser's format (`"Open Positions","Header",...` / `"Data"`), sections in mapping order, columns in mapping key order; plus the shared `anonym_to_real_id.json`. `reportDate` is the single Report Date of the Open Positions section.
+- **Anonymization:** `Anonymiser` becomes configurable by field name; portfolio mode anonymizes `Account ID` in every section with the same reverse map as accounts, so one IBKR account gets one `ANON-*` id everywhere.
+
+**Mapping format** (`tools/csv-converter/sample/portfolio-mapping.json`; section codes and field names to confirm from the sanitised sample):
+
+```json
+{
+  "rowTypes": { "header": "HEADER", "data": "DATA" },
+  "sections": {
+    "POST": { "to": "Open Positions", "columns": {
+      "ClientAccountID": "Account ID",
+      "Symbol": "Symbol", "Description": "Description", "AssetClass": "Asset Class",
+      "CurrencyPrimary": "Currency", "Quantity": "Quantity",
+      "CostBasisMoney": "Cost Basis", "MarkPrice": "Mark Price",
+      "PositionValue": "Position Value", "FifoPnlUnrealized": "FIFO Unrealized P&L",
+      "ReportDate": { "to": "Report Date", "type": "date", "from": "yyyy-MM-dd" } } },
+    "TRNT": { "to": "Trades", "columns": {
+      "ClientAccountID": "Account ID",
+      "Symbol": "Symbol", "DateTime": "Date/Time", "Quantity": "Quantity",
+      "TradePrice": "T. Price", "Proceeds": "Proceeds", "IBCommission": "Comm/Fee",
+      "FifoPnlRealized": "FIFO Realized P&L", "CurrencyPrimary": "Currency" } },
+    "RATE": { "to": "Conversion Rates", "optional": true, "columns": {
+      "ReportDate": "Report Date", "FromCurrency": "From Currency",
+      "ToCurrency": "To Currency", "Rate": "Rate" } }
+  }
+}
+```
+
+**Change handling:**
+
+| IBKR export change | Effect | Fix |
+|---|---|---|
+| Column added | Ignored (not in mapping) | None |
+| Column renamed | Conversion fails: mapped column missing | Edit left-hand key in mapping |
+| Column removed (mapped) | Conversion fails, names section + column | Re-add field in Flex Query, or remove from mapping if the app does not require it |
+| Section code changed | Required section missing → fails | Edit section key in mapping |
+| Row descriptor changed | No sections found → fails | Edit `rowTypes` |
+
+Conversion errors stop before any output is written, so a bad export never reaches the upload.
+
+**Tests (converter, unit):** sample Flex CSV → expected normalized CSV for all three sections; extra column ignored; renamed column passes after mapping edit only; missing mapped column / missing required section / optional section absent; `Account ID` gets the same `ANON-*` id across sections and across runs. **Integration:** converter output parsed by `OpenCsvIbkrFlexQueryParser` without error.
 
 ### Anonymization — reuse Accounts pattern
 - Reuse the Accounts anonymizer.
@@ -78,4 +127,4 @@ Import portfolio data from an IBKR Flex Query result by reusing the existing Acc
 
 ## Open items
 
-- Confirm Conversion Rates field codes and whether a Year-to-Date period lists one rate per day or per report date (from the sanitised sample).
+- Confirm section codes (`POST`, `TRNT`, `RATE`) and field names in `portfolio-mapping.json`, and Conversion Rates field codes and whether a Year-to-Date period lists one rate per day or per report date (from the sanitised sample).
