@@ -61,3 +61,4 @@ The existing per-page CSV upload on the Portfolio page must be located and remov
 - 2026-12-06 — requirements_review PASS: 18 requirements map well to request, no scope creep, data-type selector and validation rules justified by design goals.
 - 2026-12-06 14:37 — requirements_review PASS: Requirements approved as-is; 18 requirements map well to request, no scope creep, data-type selector and validation rules justified by design goals
 - 2026-12-06 14:41 — design PASS: Design for 20-gui-import: ImportFormatPlugin port + registry (single Spring config), Flex Query and Activity Statement plugins, session-held preview, confirm via IbkrSnapshotRepository, /portfolio/upload removed; unit/MockMvc/E2E scenarios and H_gui_import screenshots; 3 open items in handoff.
+- 2026-12-06 14:42 — design_review PASS: Design approved; fully implements all 18 requirements with comprehensive test coverage across unit, integration, and E2E layers
