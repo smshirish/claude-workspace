@@ -17,9 +17,12 @@
 
 ## Open items
 
-- Confirm defaults: `code-review.md` stays in `docs/work-items/<id>/`; the rest of `pipeline/` is unchanged.
-- ADR candidate (docs/pipeline split): currently documented in `docs/work-items.md` only — human decides.
 - Branch is based on `feature/16-doc-restructure`: merge #16 first.
+
+## Decisions
+
+- Defaults confirmed by the human: `code-review.md` stays in `docs/work-items/<id>/`; the rest of `pipeline/` is unchanged.
+- No ADR: the docs/pipeline split is documented in `docs/work-items.md`.
 
 ## What's done
 
