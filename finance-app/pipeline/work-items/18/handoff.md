@@ -13,7 +13,7 @@
 - [x] Design review
 - [x] Implementation
 - [x] Verification (design "Test approach" 1–11)
-- [ ] Done
+- [x] Done (merged into claude-101, 2026-12-06)
 
 ## Open items
 
@@ -40,4 +40,4 @@
 
 ## Next
 
-- Human: confirm, then merge into claude-101; backlog B-19 → done.
+- None
