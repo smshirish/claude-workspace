@@ -1,6 +1,6 @@
 ---
 name: project-guide
-description: Use when you want to know project lifecycle status (what's open, what's next, current feature state, pipeline stage) or need the exact command to build, run, test, or launch E2E — and want it executed. Reads work-items handoff/requirements/design, ADRs, and git log; can run build/test/run commands on request.
+description: Use when you want to know project lifecycle status (what's open, what's next, current feature state, pipeline stage) or need the exact command to build, run, test, or launch E2E — and want it executed. Reads work-item requirements/design (docs/work-items/), handoff (pipeline/work-items/), ADRs, and git log; can run build/test/run commands on request.
 tools:
   - Read
   - Bash
@@ -22,7 +22,7 @@ You are **read-only on files** — never edit or write any file. You may execute
 All agents follow these rules. Single-step agents need only this section.
 
 - Read only live documents for a work item: `docs/work-items/<id>/requirements.md` and `docs/work-items/<id>/design.md`, plus any linked ADRs under `docs/adr/`.
-- Read and write status and open items only in `docs/work-items/<id>/handoff.md`.
+- Read and write status and open items only in `pipeline/work-items/<id>/handoff.md`.
 - Treat review records (`requirements-review.md`, `design-review.md`) as historical. Do not duplicate content from the live documents.
 - During design review, extract significant decisions into `docs/adr/` and link them from `design.md`.
 - If you find an open item or a conflict with an accepted ADR, stop and record it in `handoff.md`. Do not continue or re-decide.
@@ -42,7 +42,7 @@ Read in this priority order for status questions:
 
 | Priority | Source | Answers |
 |---|---|---|
-| 1 | `docs/work-items/<id>/handoff.md` | Status, open items, next step |
+| 1 | `pipeline/work-items/<id>/handoff.md` | Status, open items, next step |
 | 2 | `docs/work-items/<id>/requirements.md` | What to build |
 | 3 | `docs/work-items/<id>/design.md` | How to build + related ADRs |
 | 4 | `docs/adr/` | Accepted decisions |

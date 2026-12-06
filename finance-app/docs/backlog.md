@@ -1,7 +1,7 @@
 # Backlog
 
 The only backlog. Every row traces to a goal milestone in [goals.md](goals.md), or is `process` (project and workflow upkeep).
-A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`). Stage-level status lives in that work item's `handoff.md`.
+A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`). Stage-level status lives in that work item's `pipeline/work-items/<id>/handoff.md`.
 
 - **Priority:** order of rows in the Open table, top first.
 - **Type:** `feature` · `tech-debt` · `process`

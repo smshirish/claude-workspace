@@ -1,6 +1,6 @@
 # Agentic Pipeline (Spec → Requirements review → Design → Design review → Test → Dev → Code review → E2E)
 
-> **Note:** Feature documentation now lives under `docs/work-items/<id>/` (see `docs/work-items.md`). Live documents are `requirements.md` and `design.md`. Status and open items are in `handoff.md`. This document still describes the automated pipeline mechanics; the document layout has moved.
+> **Note:** Feature documentation now lives under `docs/work-items/<id>/` (see `docs/work-items.md`). Live documents are `requirements.md` and `design.md`. Status and open items are in `pipeline/work-items/<id>/handoff.md`. This document still describes the automated pipeline mechanics; the document layout has moved.
 
 This document describes the **automated** multi-agent pipeline that implements a feature end-to-end with no human in the loop until the final merge decision. It complements [`ai-workflow.md`](./ai-workflow.md), which describes the manual/interactive style of working with Claude Code one class at a time. Use this doc when reviewing, debugging, or changing the automated setup itself.
 
@@ -20,7 +20,7 @@ Each pipeline role is instead a **fully separate `claude` CLI process**, launche
 
 | Role | Settings file | Rule file (prompt/contract) | Can write | Cannot write | Retry behavior |
 |---|---|---|---|---|---|
-| **Spec Agent** | `orchestration/settings/spec-agent.settings.json` | `rules/spec.md`, `rules/doc-review.md` | `docs/work-items/<id>/requirements.md`, `requirements-review.md`, `design.md`, `design-review.md`, `handoff.md`; `docs/adr/` | `src/**`, `e2e/**` | Runs four stages: spec (requirements), requirements_review, design, design_review. Each runs once; a review FAIL escalates to a human |
+| **Spec Agent** | `orchestration/settings/spec-agent.settings.json` | `rules/spec.md`, `rules/doc-review.md` | `docs/work-items/<id>/requirements.md`, `requirements-review.md`, `design.md`, `design-review.md`; `pipeline/work-items/<id>/handoff.md`, `result.json`; `docs/adr/` | `src/**`, `e2e/**` | Runs four stages: spec (requirements), requirements_review, design, design_review. Each runs once; a review FAIL escalates to a human |
 | **Unit Test Agent** | `orchestration/settings/unit-test-agent.settings.json` | `rules/testing.md` | `src/test/**` | `src/main/**`, `e2e/**` | Runs once; must produce *compiling but failing* tests |
 | **Dev Agent** | `orchestration/settings/dev-agent.settings.json` | `rules/dev.md` | `src/main/**` | `src/test/**`, `e2e/**` | Up to 3 attempts against failing tests, then 3 more rounds if the Reviewer requests changes |
 | **Reviewer Agent** | `orchestration/settings/reviewer-agent.settings.json` | `rules/reviewer.md` | `docs/work-items/<id>/code-review.md` only | `src/**`, `e2e/**` | Up to 3 approve/request-changes rounds |
@@ -54,7 +54,7 @@ Every `*.settings.json` follows the same shape:
 
 ## 3. Coordination contract (how stateless processes hand off work)
 
-Since each role is a fresh process with no memory of the others, everything they need to communicate is a file. Feature documents and state live in the work item folder `docs/work-items/<id>/` (layout: `docs/work-items.md`); `pipeline/` keeps only gitignored run debris. Neither is under `.claude/`, so headless agents can write there directly:
+Since each role is a fresh process with no memory of the others, everything they need to communicate is a file. Feature documents live in `docs/work-items/<id>/`; agent artifacts (handoff, cost, result, state) live in `pipeline/work-items/<id>/` (layout: `docs/work-items.md`). The rest of `pipeline/` keeps gitignored run debris and `REQUEST_<Feature>.md`. Neither is under `.claude/`, so headless agents can write there directly:
 
 | File | Written by | Read by | Committed to git? |
 |---|---|---|---|
@@ -62,11 +62,11 @@ Since each role is a fresh process with no memory of the others, everything they
 | `docs/work-items/<id>/requirements.md`, `design.md` | Spec Agent (updated by the review stages) | every downstream role (live documents) | Yes |
 | `docs/work-items/<id>/requirements-review.md`, `design-review.md` | Spec Agent in the review stages | humans | Yes — review records |
 | `docs/adr/NNNN-*.md` | Spec Agent in design_review | design and implementation roles | Yes |
-| `docs/work-items/<id>/handoff.md` | Spec Agent (status, open items); orchestrator appends to `## Pipeline log` | humans, agents | Yes |
+| `pipeline/work-items/<id>/handoff.md` | Spec Agent (status, open items); orchestrator appends to `## Pipeline log` | humans, agents | Yes |
 | `docs/work-items/<id>/code-review.md` | Reviewer Agent (one `## Round N` section per round) | orchestrator, Unit Test + Dev Agents on request-changes | Yes — review record |
-| `docs/work-items/<id>/cost.md` | orchestrator | humans, budget check | Yes |
-| `docs/work-items/<id>/result.json` | whichever role just ran | orchestrator only | No (gitignored, overwritten every stage) |
-| `docs/work-items/<id>/workflow-state.json` | orchestrator | orchestrator (crash/resume visibility) | No (gitignored) |
+| `pipeline/work-items/<id>/cost.md` | orchestrator | humans, budget check | Yes |
+| `pipeline/work-items/<id>/result.json` | whichever role just ran | orchestrator only | No (gitignored, overwritten every stage) |
+| `pipeline/work-items/<id>/workflow-state.json` | orchestrator | orchestrator (crash/resume visibility) | No (gitignored) |
 | `pipeline/.last_<role>.json` | `claude -p --output-format json` | orchestrator, for debugging a failed stage | No (gitignored) |
 
 **`result.json` is the hard contract every role prompt ends with**, e.g.:
@@ -124,7 +124,7 @@ cd finance-app
 - `--item <issue#>` is required. The request is read from `docs/work-items/<id>/request.md`, or copied there from `pipeline/REQUEST_<Feature>.md`.
 - If `docs/work-items/<id>/design.md` already exists, the Spec stage is skipped and the pipeline starts at Unit Test.
 - Prerequisites for the E2E stage are the same as manual E2E runs: nothing else needs to be running beforehand — the E2E Agent starts the backend itself (`mvn spring-boot:run`, per `rules/e2e.md`).
-- On any halt, `docs/work-items/<id>/workflow-state.json` still reflects the last attempted stage, and `pipeline/.last_<role>.json` holds that role's full transcript for debugging.
+- On any halt, `pipeline/work-items/<id>/workflow-state.json` still reflects the last attempted stage, and `pipeline/.last_<role>.json` holds that role's full transcript for debugging.
 
 **Flags** (see `archive/docs/REQUEST_WorkflowImprovements.md`):
 
@@ -135,11 +135,11 @@ cd finance-app
 | `orchestrate.sh F --item N --stage <stage>` | Run only `<stage>` (same prompt, model, settings, cost log, commit), then exit. |
 | `orchestrate.sh F --item N --stage reviewer --no-loop` | One review pass, no test/dev fix rounds. |
 | `--force` | Skip the prerequisite check (earlier stages completed) and archive an active foreign state file. |
-| `MAX_COST_USD=15 orchestrate.sh F --item N` | Per-feature budget (default 10), summed over `docs/work-items/N/cost.md`; checked before and after each agent call. |
+| `MAX_COST_USD=15 orchestrate.sh F --item N` | Per-feature budget (default 10), summed over `pipeline/work-items/N/cost.md`; checked before and after each agent call. |
 
 **Exit codes:** 0 pass · 1 stage failed · 2 escalated (retry cap or budget) · 3 checkpoint/state refused · 4 pre-flight failed · 64 usage.
 
-**Pre-flight** (before any token is spent): `claude`/`jq`/`mvn`/`git` on PATH, git identity set, working tree clean (except `pipeline/`, the cost log and `handoff.md`), request file present in `docs/work-items/<id>/` or `pipeline/` when starting at Spec. A finished foreign `workflow-state.json` is archived to `pipeline/archive/`.
+**Pre-flight** (before any token is spent): `claude`/`jq`/`mvn`/`git` on PATH, git identity set, working tree clean (except this item's `pipeline/work-items/<id>/` and top-level `pipeline/` debris; another item's `pipeline/work-items/` files count as dirty), request file present in `docs/work-items/<id>/` or `pipeline/` when starting at Spec. A finished foreign `workflow-state.json` is archived to `pipeline/archive/`.
 
 **Test defects:** Dev may answer `TEST_DEFECT` instead of working around a test that contradicts the plan; the orchestrator routes the report to the unit-test-agent, commits its fix, and re-runs Dev without consuming a Dev attempt (capped at `MAX_ATTEMPTS` defect rounds).
 
@@ -164,7 +164,7 @@ This section exists so future changes are made in the right file, not by re-deri
 jq empty finance-app/.claude/orchestration/settings/*.json   # settings JSON still valid
 bash -n finance-app/.claude/orchestration/orchestrate.sh     # script syntax still valid
 ```
-For behaviour changes, run the script in a throwaway git repo with fake `claude`/`mvn` executables on `PATH` (the fake `claude` writes `docs/work-items/<id>/result.json` and prints a usage JSON); this exercises resume, flags, budget and cost-log logic without spending tokens.
+For behaviour changes, run the script in a throwaway git repo with fake `claude`/`mvn` executables on `PATH` (the fake `claude` writes `pipeline/work-items/<id>/result.json` and prints a usage JSON); this exercises resume, flags, budget and cost-log logic without spending tokens.
 
 ---
 

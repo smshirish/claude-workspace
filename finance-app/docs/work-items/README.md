@@ -19,7 +19,7 @@ Documents are split into two categories. See `../work-items.md` for the full pro
 
 ## Agent artifacts
 
-Produced by agents to track progress, status, cost, and handoff.
+Produced by agents to track progress, status, cost, and handoff. They live in `pipeline/work-items/<id>/`, not in this folder.
 
 | File | Purpose |
 |------|---------|

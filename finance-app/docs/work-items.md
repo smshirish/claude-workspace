@@ -4,8 +4,10 @@ Each feature is tracked as a GitHub issue and documented under a dedicated folde
 
 Documents are split into two categories:
 
-1. **Design & implementation documents** — needed to define and build the feature.
-2. **Agent artifacts** — produced by agents to track progress, status, cost, and handoff.
+1. **Design & implementation documents** — needed to define and build the feature. Folder: `docs/work-items/<id>/`.
+2. **Agent artifacts** — produced by agents and the orchestrator to track progress, status, cost, and handoff. Folder: `pipeline/work-items/<id>/`.
+
+Both folders use the same `<id>` (the GitHub issue number). `docs/` holds documents only; status and run state live with the pipeline that produces them.
 
 Templates for all of these live in `finance-app/templates/`.
 
@@ -13,7 +15,7 @@ Templates for all of these live in `finance-app/templates/`.
 
 - **Live documents** (`requirements.md`, `design.md`) are the single source of truth. Agents read only these for what to build.
 - **Review records** (`requirements-review.md`, `design-review.md`) hold commentary and closed findings. They do **not** duplicate the live document.
-- **Status and open items** live only in `handoff.md`.
+- **Status and open items** live only in `pipeline/work-items/<id>/handoff.md`.
 - After a review is accepted, update the live document. Leave the review as a historical record.
 - No duplication between a live document and its review.
 
@@ -42,10 +44,13 @@ finance-app/docs/work-items/
     design.md                       # live
     design-review.md                # record
     code-review.md                  # record (pipeline reviewer rounds)
-    handoff.md                      # status + open items
-    cost.md
-    result.json
-    workflow-state.json
+
+finance-app/pipeline/work-items/
+  <issue-number>/
+    handoff.md                      # status + open items (committed)
+    cost.md                         # committed
+    result.json                     # gitignored
+    workflow-state.json             # gitignored
 
 finance-app/docs/adr/
   README.md
@@ -78,21 +83,23 @@ Only `design.md` is used for design. There is no `plan.md`.
 
 ## Agent artifacts
 
-| File | Purpose | Typical producer |
-|------|---------|------------------|
-| `handoff.md` | Status, open items, what's done / next | Orchestrator / agents |
-| `cost.md` | Token / cost notes | Cost-tracking step |
-| `result.json` | Stage pass/fail contract | Pipeline agents |
-| `workflow-state.json` | Orchestrator state | Orchestrator |
+All in `pipeline/work-items/<id>/`.
+
+| File | Purpose | Typical producer | Committed |
+|------|---------|------------------|-----------|
+| `handoff.md` | Status, open items, what's done / next | Orchestrator / agents / humans | Yes |
+| `cost.md` | Token / cost notes | Orchestrator | Yes |
+| `result.json` | Stage pass/fail contract | Pipeline agents | No (gitignored) |
+| `workflow-state.json` | Orchestrator state | Orchestrator | No (gitignored) |
 
 ## Process
 
 1. Create a GitHub issue for the feature.
-2. Create the folder `docs/work-items/<issue-number>/`.
+2. Create the folders `docs/work-items/<issue-number>/` (documents) and `pipeline/work-items/<issue-number>/` (handoff).
 3. Copy templates and fill them in order (request → requirements → requirements-review → design → design-review).
 4. After a review is accepted, update the live document. Leave the review as a record.
 5. During design review, extract significant decisions into `docs/adr/` and link them from `design.md`.
-6. Agents read only the live documents, linked ADRs, and `handoff.md` for status.
+6. Agents read only the live documents, linked ADRs, and `pipeline/work-items/<id>/handoff.md` for status.
 7. Later stages follow the same pattern.
 
 ## Naming

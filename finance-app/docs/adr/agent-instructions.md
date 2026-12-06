@@ -12,7 +12,7 @@ Copy these into the relevant agent prompt or settings file when agents are updat
 ## For implementation agents
 
 - Before implementing, read the “Related ADRs” section in `design.md` and the linked ADRs.
-- Do not re-decide or ignore an accepted ADR. If the decision no longer fits, stop and record the conflict in `handoff.md`.
+- Do not re-decide or ignore an accepted ADR. If the decision no longer fits, stop and record the conflict in `pipeline/work-items/<id>/handoff.md`.
 
 ## For closing / handoff
 

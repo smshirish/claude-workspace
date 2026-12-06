@@ -13,11 +13,12 @@ The automated pipeline is described in [agentic-workflow.md](agentic-workflow.md
 ## Feature delivery sequence
 
 Same stages as the pipeline: Spec → Requirements review → Design → Design review → Test → Dev → Code review → E2E.
-Update `docs/work-items/<id>/handoff.md` after every step.
+Update `pipeline/work-items/<id>/handoff.md` after every step.
 
 ```
 0. Start      Pick a row in docs/backlog.md → create the GitHub issue → set Issue and
-              status in-progress in the backlog → create docs/work-items/<id>/ and
+              status in-progress in the backlog → create docs/work-items/<id>/
+              (documents), pipeline/work-items/<id>/ (handoff) and
               branch feature/<id>-<short-name>
 
 1. Request    request.md — the original idea, in the user's words
