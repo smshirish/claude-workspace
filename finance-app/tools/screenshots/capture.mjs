@@ -226,6 +226,63 @@ async function captureFeatureE(page) {
   await importCsv(page, FIXTURE_CSV);   // leave fixture data in place
 }
 
+async function capturePortfolio(page) {
+  const dir = path.join(OUT_DIR, 'F_portfolio');
+  ensureDir(dir);
+  console.log('\n[F] Portfolio');
+
+  const dataDir = path.join(os.homedir(), '.finance-app', 'data');
+  const clearIbkr = () => fs.existsSync(dataDir) && fs.readdirSync(dataDir)
+    .filter(f => /^ibkr-(positions|trades)-.*\.csv$/.test(f)).forEach(f => fs.unlinkSync(path.join(dataDir, f)));
+
+  const VALID_IBKR_CSV = [
+    '"Open Positions","Header","Symbol","Description","Asset Class","Currency","Quantity","Cost Basis","Mark Price","Position Value","FIFO Unrealized P&L","Report Date"',
+    '"Open Positions","Data","AAPL","Apple Inc","STK","USD","10","1400.00","150.00","1500.00","100.00","2026-11-30"',
+    '"Trades","Header","Symbol","Date/Time","Quantity","T. Price","Proceeds","Comm/Fee","FIFO Realized P&L","Currency"',
+    '"Trades","Data","AAPL","2026-11-15 10:30:00","-5","155.00","775.00","-1.00","74.00","USD"',
+  ].join('\n');
+
+  // 1. Empty portfolio
+  clearIbkr();
+  await page.goto(`${BASE_URL}/portfolio`);
+  await shot(page, dir, '01_empty_portfolio.png');
+
+  // 2. Portfolio with accounts section populated (upload accounts fixture)
+  await importCsv(page, FIXTURE_CSV);
+  await page.goto(`${BASE_URL}/portfolio`);
+  await shot(page, dir, '02_accounts_only.png');
+
+  // 3. Full portfolio (accounts + IBKR upload)
+  const { file: ibkrFile, cleanup: ibkrCleanup } = writeTempCsv(VALID_IBKR_CSV);
+  const ibkrPath = ibkrFile.replace('accounts.csv', 'ibkr.csv');
+  fs.renameSync(ibkrFile, ibkrPath);
+  await page.goto(`${BASE_URL}/portfolio`);
+  await page.setInputFiles('[data-testid="portfolio-upload-input"]', ibkrPath);
+  await page.click('[data-testid="portfolio-upload-button"]');
+  await page.waitForLoadState('networkidle');
+  fs.unlinkSync(ibkrPath);
+  fs.rmdirSync(path.dirname(ibkrPath));
+  await shot(page, dir, '03_full_portfolio.png');
+
+  // 4. Upload error state (missing Open Positions section)
+  const badCsv = [
+    '"Trades","Header","Symbol","Date/Time","Quantity","T. Price","Proceeds","Comm/Fee","FIFO Realized P&L","Currency"',
+    '"Trades","Data","AAPL","2026-11-15 10:30:00","-5","155.00","775.00","-1.00","74.00","USD"',
+  ].join('\n');
+  const { file: badFile, cleanup: badCleanup } = writeTempCsv(badCsv);
+  const badPath = badFile.replace('accounts.csv', 'bad-ibkr.csv');
+  fs.renameSync(badFile, badPath);
+  await page.goto(`${BASE_URL}/portfolio`);
+  await page.setInputFiles('[data-testid="portfolio-upload-input"]', badPath);
+  await page.click('[data-testid="portfolio-upload-button"]');
+  await page.waitForLoadState('networkidle');
+  fs.unlinkSync(badPath);
+  fs.rmdirSync(path.dirname(badPath));
+  await shot(page, dir, '04_upload_error.png');
+
+  clearIbkr();
+}
+
 async function captureDashboard(page) {
   const dir = path.join(OUT_DIR, 'dashboard');
   ensureDir(dir);
@@ -248,6 +305,7 @@ console.log('Importing fixture data…');
 await importCsv(page, FIXTURE_CSV);
 
 await captureDashboard(page);
+await capturePortfolio(page);
 await captureColumnSorting(page);
 await captureFilterBar(page);
 await captureFilteredTotal(page);
