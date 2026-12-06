@@ -101,6 +101,63 @@ class OpenCsvIbkrFlexQueryParserTest {
                 .isInstanceOf(CsvRowValidationException.class);
     }
 
+    // T.PARSER7 — trade row with unparseable T. Price must throw CsvRowValidationException,
+    // not NumberFormatException (Requirement 13 error-collection contract)
+    @Test
+    void parse_tradeRowWithUnparseablePrice_throwsCsvRowValidationException() {
+        var csv = """
+                "Open Positions","Header","Symbol","Description","Asset Class","Currency","Quantity","Cost Basis","Mark Price","Position Value","FIFO Unrealized P&L","Report Date"
+                "Open Positions","Data","AAPL","Apple Inc","STK","USD","10","1500.00","170.00","1700.00","200.00","2024-12-01"
+                "Trades","Header","Symbol","Date/Time","Quantity","T. Price","Proceeds","Comm/Fee","FIFO Realized P&L","Currency"
+                "Trades","Data","MSFT","2024-11-15 10:30:00","5","1.5.0","2000.00","-5.00","150.00","USD"
+                """;
+
+        assertThatThrownBy(() -> sut.parse(toStream(csv), "test.csv"))
+                .isInstanceOf(CsvRowValidationException.class);
+    }
+
+    // T.PARSER8 — trade row with unparseable Proceeds must throw CsvRowValidationException
+    @Test
+    void parse_tradeRowWithUnparseableProceeds_throwsCsvRowValidationException() {
+        var csv = """
+                "Open Positions","Header","Symbol","Description","Asset Class","Currency","Quantity","Cost Basis","Mark Price","Position Value","FIFO Unrealized P&L","Report Date"
+                "Open Positions","Data","AAPL","Apple Inc","STK","USD","10","1500.00","170.00","1700.00","200.00","2024-12-01"
+                "Trades","Header","Symbol","Date/Time","Quantity","T. Price","Proceeds","Comm/Fee","FIFO Realized P&L","Currency"
+                "Trades","Data","MSFT","2024-11-15 10:30:00","5","400.00","N/A","-5.00","150.00","USD"
+                """;
+
+        assertThatThrownBy(() -> sut.parse(toStream(csv), "test.csv"))
+                .isInstanceOf(CsvRowValidationException.class);
+    }
+
+    // T.PARSER9 — trade row with unparseable Comm/Fee must throw CsvRowValidationException
+    @Test
+    void parse_tradeRowWithUnparseableCommFee_throwsCsvRowValidationException() {
+        var csv = """
+                "Open Positions","Header","Symbol","Description","Asset Class","Currency","Quantity","Cost Basis","Mark Price","Position Value","FIFO Unrealized P&L","Report Date"
+                "Open Positions","Data","AAPL","Apple Inc","STK","USD","10","1500.00","170.00","1700.00","200.00","2024-12-01"
+                "Trades","Header","Symbol","Date/Time","Quantity","T. Price","Proceeds","Comm/Fee","FIFO Realized P&L","Currency"
+                "Trades","Data","MSFT","2024-11-15 10:30:00","5","400.00","2000.00","--fee","150.00","USD"
+                """;
+
+        assertThatThrownBy(() -> sut.parse(toStream(csv), "test.csv"))
+                .isInstanceOf(CsvRowValidationException.class);
+    }
+
+    // T.PARSER10 — trade row with unparseable FIFO Realized P&L must throw CsvRowValidationException
+    @Test
+    void parse_tradeRowWithUnparseableFifoRealizedPnl_throwsCsvRowValidationException() {
+        var csv = """
+                "Open Positions","Header","Symbol","Description","Asset Class","Currency","Quantity","Cost Basis","Mark Price","Position Value","FIFO Unrealized P&L","Report Date"
+                "Open Positions","Data","AAPL","Apple Inc","STK","USD","10","1500.00","170.00","1700.00","200.00","2024-12-01"
+                "Trades","Header","Symbol","Date/Time","Quantity","T. Price","Proceeds","Comm/Fee","FIFO Realized P&L","Currency"
+                "Trades","Data","MSFT","2024-11-15 10:30:00","5","400.00","2000.00","-5.00","pnl_bad","USD"
+                """;
+
+        assertThatThrownBy(() -> sut.parse(toStream(csv), "test.csv"))
+                .isInstanceOf(CsvRowValidationException.class);
+    }
+
     private InputStream toStream(String csv) {
         return new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8));
     }
