@@ -17,6 +17,7 @@ States: `new` · `accepted → G-xn` · `unconfirmed` · `rejected (reason)`.
 | I-8 | 2026-08-30 | Develop on the go: instruct Claude Code from an Android phone; Azure checks out, builds and deploys the change for testing | I-1 | accepted → G-B3 |
 | I-9 | 2026-08-30 | Engineering approach: iterative small features starting with login; strong unit and E2E coverage; Java web app with Spring Boot and Thymeleaf | I-1 | accepted → Shared principles |
 | I-10 | 2026-08-30 | Phase 3 analytics: PnL over YTD/MTD/custom periods with FIFO cost basis; allocation by asset class, geography and sector vs. target with a concentration-risk flag; Total/Annualised Return, Volatility, Sharpe Ratio, Max Drawdown, benchmark comparison; charts (pie, bar, line, waterfall) | former `docs/projectplan.md` | unconfirmed — conflicts with the static-view emphasis of Goal A |
+| I-11 | 2026-12-06 | End-to-end import in the web GUI, for accounts and portfolio (or one generic import): today import is two steps — a manual offline clean/transform step (`tools/csv-converter`, `tools/pdf_to_excel.py`) and then the upload. Move cleaning, transformation (column mapping) and import into the app | user | accepted → G-A1, G-A2 (B-21) |
 
 Note on I-10: the unrealised and realised PnL delivered by the Portfolio MVP (#13) is not part of this unconfirmed idea.
 

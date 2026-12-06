@@ -27,6 +27,8 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-12 | Run the E2E suite against the Azure deployment | G-B2 | feature | open | |
 | B-13 | Mobile dev loop via Azure | G-B3 | process | open | |
 | B-14 | Operations runbook `docs/operations.md` | G-B4 | process | open | |
+| B-21 | End-to-end import in the web GUI for accounts and portfolio: clean, transform (column mapping) and import in the app, replacing the offline `tools/csv-converter` step (I-11) | G-A1, G-A2 | feature | in-progress | #20 |
+| B-22 | Work-item folders and branches named `<issue#>-<short-description>` (description at most 30 characters, kebab-case), e.g. `docs/work-items/20-gui-import/`; orchestrator and `bin/status.sh` updated to match | process | process | open | |
 
 ## Done / dropped
 
