@@ -15,8 +15,7 @@ public class PortfolioApplicationService implements GetPortfolioUseCase, ImportI
     public PortfolioApplicationService(
             SnapshotAwareAccountRepository accountRepository,
             IbkrSnapshotRepository ibkrSnapshotRepository,
-            FxRateConfigRepository fxRateConfigRepository,
-            IbkrFlexQueryParser ibkrFlexQueryParser) {
+            FxRateConfigRepository fxRateConfigRepository) {
     }
 
     @Override
