@@ -6,7 +6,7 @@ public class UnrecognisedFormatException extends RuntimeException {
     private final List<String> supportedFormats;
 
     public UnrecognisedFormatException(List<String> supportedFormats) {
-        super("not implemented");
+        super("Unrecognised file format. Supported formats: " + String.join(", ", supportedFormats) + ".");
         this.supportedFormats = supportedFormats;
     }
 

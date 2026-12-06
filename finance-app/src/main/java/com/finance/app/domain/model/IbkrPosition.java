@@ -14,4 +14,4 @@ public record IbkrPosition(
         BigDecimal positionValue,
         BigDecimal unrealisedPnl,
         LocalDate reportDate
-) {}
+) implements java.io.Serializable {}

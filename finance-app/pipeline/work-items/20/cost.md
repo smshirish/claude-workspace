@@ -10,5 +10,6 @@
 | unit-test-agent | 1 | claude-sonnet-5-5 | 171808 | 26 | 28783 | 623254 | 67851 | 0.6216114 |
 | unit-test-agent | 1 | claude-sonnet-5-5 | 109369 | 36 | 13471 | 865121 | 61510 | 0.46733410000000003 |
 | unit-test-agent | 1 | claude-sonnet-5-5 | 220715 | 54 | 14598 | 1528150 | 64338 | 0.556255 |
+| dev-agent | 1 | claude-sonnet-5-5 | 339088 | 66 | 30676 | 2468826 | 92590 | 0.9241345999999998 |
 
-**Total cost: $3.650419 USD**
+**Total cost: $4.574553 USD**

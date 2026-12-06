@@ -3,7 +3,7 @@ package com.finance.app.domain.model;
 import java.time.LocalDate;
 import java.util.List;
 
-public class IbkrSnapshot {
+public class IbkrSnapshot implements java.io.Serializable {
 
     private final LocalDate reportDate;
     private final List<IbkrPosition> positions;

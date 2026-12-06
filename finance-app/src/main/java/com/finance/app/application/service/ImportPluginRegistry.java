@@ -7,13 +7,19 @@ import java.util.List;
 import java.util.Optional;
 
 public class ImportPluginRegistry {
-    public ImportPluginRegistry(List<ImportFormatPlugin<?>> plugins) {}
+    private final List<ImportFormatPlugin<?>> plugins;
+
+    public ImportPluginRegistry(List<ImportFormatPlugin<?>> plugins) {
+        this.plugins = List.copyOf(plugins);
+    }
 
     public Optional<ImportFormatPlugin<?>> detect(ImportDataType type, String content) {
-        throw new UnsupportedOperationException("not implemented");
+        return plugins.stream()
+                .filter(p -> p.dataType() == type && p.detects(content))
+                .findFirst();
     }
 
     public List<String> formatNames(ImportDataType type) {
-        throw new UnsupportedOperationException("not implemented");
+        return plugins.stream().filter(p -> p.dataType() == type).map(ImportFormatPlugin::formatName).toList();
     }
 }

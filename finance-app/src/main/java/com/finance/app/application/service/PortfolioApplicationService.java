@@ -7,10 +7,7 @@ import com.finance.app.domain.model.IbkrSnapshot;
 import com.finance.app.domain.model.IbkrTrade;
 import com.finance.app.domain.model.PortfolioView;
 import com.finance.app.domain.port.in.GetPortfolioUseCase;
-import com.finance.app.domain.port.in.ImportIbkrSnapshotUseCase;
-import com.finance.app.domain.port.in.ImportResult;
 import com.finance.app.domain.port.out.FxRateConfigRepository;
-import com.finance.app.domain.port.out.IbkrFlexQueryParser;
 import com.finance.app.domain.port.out.IbkrSnapshotRepository;
 import com.finance.app.domain.port.out.SnapshotAwareAccountRepository;
 
@@ -20,22 +17,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-public class PortfolioApplicationService implements GetPortfolioUseCase, ImportIbkrSnapshotUseCase {
+public class PortfolioApplicationService implements GetPortfolioUseCase {
 
     private final SnapshotAwareAccountRepository accountRepository;
     private final IbkrSnapshotRepository ibkrSnapshotRepository;
     private final FxRateConfigRepository fxRateConfigRepository;
-    private final IbkrFlexQueryParser ibkrFlexQueryParser;
 
     public PortfolioApplicationService(
             SnapshotAwareAccountRepository accountRepository,
             IbkrSnapshotRepository ibkrSnapshotRepository,
-            FxRateConfigRepository fxRateConfigRepository,
-            IbkrFlexQueryParser ibkrFlexQueryParser) {
+            FxRateConfigRepository fxRateConfigRepository) {
         this.accountRepository = accountRepository;
         this.ibkrSnapshotRepository = ibkrSnapshotRepository;
         this.fxRateConfigRepository = fxRateConfigRepository;
-        this.ibkrFlexQueryParser = ibkrFlexQueryParser;
     }
 
     @Override
@@ -91,12 +85,5 @@ public class PortfolioApplicationService implements GetPortfolioUseCase, ImportI
         BigDecimal grandTotal = accountsSubtotal.add(ibkrHoldingsSubtotal).add(realisedPnlSubtotal);
         return new PortfolioView(accountRows, holdingRows, pnlRows,
                 accountsSubtotal, ibkrHoldingsSubtotal, realisedPnlSubtotal, grandTotal);
-    }
-
-    @Override
-    public ImportResult importSnapshot(ImportIbkrCommand command) {
-        IbkrSnapshot snapshot = ibkrFlexQueryParser.parse(command.inputStream(), command.filename());
-        ibkrSnapshotRepository.save(snapshot);
-        return new ImportResult(snapshot.positions().size(), snapshot.reportDate());
     }
 }
