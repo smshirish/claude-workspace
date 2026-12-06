@@ -105,3 +105,36 @@ How the secret is sourced:
 5. Unit and integration tests do not use the secrets file: `src/test/resources/application.properties` supplies a test-only `ADMIN_PASSWORD`.
 
 `finance-app/local/` is persistent and gitignored: it holds the secrets file, `anonym_to_real_id.json` and the csv-converter's default output (`account_conversion.bash` writes there unless given another output dir). `bin/env.sh` creates the directory if it is missing, but the secrets file must be created once. The original password (`admin123`) remains in git history.
+
+## Domain Model
+
+Classes in `domain/model/` (value objects such as `AccountId`, `UserId`, `Username`, `HashedPassword` omitted).
+
+### Entities
+
+| Entity | Key Fields |
+|---|---|
+| `User` | `userId`, `username`, `hashedPassword`, `role`, `createdAt` |
+| `BankAccount` | `accountId`, `bankName`, `accountNumber`, `accountType`, `balance` (BigDecimal), `currency`, `importedAt`, `asOfDate` (nullable; legacy rows read as null) |
+| `IbkrSnapshot` | `reportDate`, `positions` (`IbkrPosition`), `trades` (`IbkrTrade`) — one IBKR Flex Query upload |
+| `IbkrPosition` | `symbol`, `description`, `assetClass`, `currency`, `quantity`, `costBasis`, `markPrice`, `positionValue`, `unrealisedPnl`, `reportDate` |
+| `IbkrTrade` | `symbol`, `dateTime`, `quantity`, `tradePrice`, `proceeds`, `commission`, `realisedPnl`, `currency` |
+| `PortfolioView` | Account, IBKR holding and realised-PnL rows; subtotals and grand total in CHF |
+| `FxRates` | Currency → CHF rate map |
+
+### Enumerations
+
+- `AccountType`: `CHECKING`, `SAVINGS`, `CREDIT`, `INVESTMENT`, `OTHER`
+- `Role`: `OWNER`
+- `SortDirection`: `ASC`, `DESC`
+- `AccountSortField`: `BANK_NAME`, `ACCOUNT_TYPE`, `BALANCE`
+
+## CSV Import Format (Accounts)
+
+Expected header (exact names, exact order; extra trailing columns are tolerated):
+
+```
+bankName,accountNumber,accountType,balance,currency,asOfDate
+```
+
+Row validation rules: all columns mandatory and non-blank; `accountType` must match the enum; `balance` must be a parseable decimal; `asOfDate` is ISO `YYYY-MM-DD` and not in the future. All rows of one import must share one `asOfDate`; each import is stored as a snapshot for that date, and re-importing a date replaces it.

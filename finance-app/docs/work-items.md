@@ -31,6 +31,8 @@ Significant decisions that should outlive a single work item are extracted into 
 
 ## Folder layout
 
+Work items start from a row in `docs/backlog.md` (see `docs/ai-workflow.md`, step 0).
+
 ```
 finance-app/docs/work-items/
   <issue-number>/
@@ -51,8 +53,7 @@ finance-app/docs/adr/
   agent-instructions.md
   NNNN-title.md
 
-finance-app/archive/
-  .claude/context/                  # old structure preserved exactly
+finance-app/archive/.claude/context/   # old structure preserved exactly
     PLAN_*.md
     REQUEST_*.md
     REVIEW_*.md
@@ -102,7 +103,7 @@ Only `design.md` is used for design. There is no `plan.md`.
 
 ## Migration note
 
-Old files under `.claude/context/` (PLAN_*, REQUEST_*, REVIEW_*, COST_*, HANDOFF, etc.) should be moved **unchanged** into `archive/` so the original structure is preserved exactly.
+Old files from the former context folder (PLAN_*, REQUEST_*, REVIEW_*, COST_*, HANDOFF, etc.) were moved **unchanged** to `archive/.claude/context/`, so the original structure is preserved exactly.
 
 Example:
 ```
