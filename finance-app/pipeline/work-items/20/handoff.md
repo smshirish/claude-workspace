@@ -72,3 +72,4 @@ The existing per-page CSV upload on the Portfolio page must be located and remov
 - 2026-12-06 15:28 — reviewer ESCALATED: reviewer requested changes 3 times — escalating to human. See docs/work-items/20/code-review.md
 - 2026-12-06 15:49 — reviewer round 1: PASS — APPROVE — All design requirements met, all prior-round findings fixed.
 - 2026-12-06 15:51 — e2e PASS: 31/31 passed (8 import.spec, 23 portfolio.spec); capture.mjs captureFeatureH added, not executed
+- 2026-12-06 15:51 — pipeline done on feature/20-gui-import — ready for human merge
