@@ -37,3 +37,4 @@
 
 - 2026-12-06 20:37 — work item started on feature/22-account-import
 - 2026-12-06 20:39 — spec PASS: Requirements for 22-account-import written (22 reqs, acceptance criteria); handoff lists 4 open design items.
+- 2026-12-06 20:40 — requirements_review PASS: Requirements approved as-is; well-scoped, clear, and ready for design. No complexity creep identified.
