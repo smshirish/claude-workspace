@@ -32,6 +32,7 @@ Replace the `.accounts-table*` block (lines 247–303) with the rules below. Val
 - `.data-table tr.total-row td` has specificity (0,2,2).
 - It beats `.data-table td:first-child` at (0,2,1) and `.balance-cell` at (0,1,0), so the label and the balance take the total colour and weight.
 - `.balance-cell` keeps `font-family`, because the total rule does not set it.
+- `.data-table tbody tr:hover` and the zebra rules match `tbody` rows only, so they never override a `tfoot` total row. The Grand Total table has no `tbody` in the source, but browsers add one implicitly, so its row *is* in a `tbody`. The total rule is on `td`, while hover and zebra set the background on `tr`, so the `td` background still wins.
 
 **Why `background` goes on `td` and not `tr`.**
 - Zebra and hover apply to `tbody` rows only, so they never reach a `tfoot` total row.
@@ -57,12 +58,13 @@ Replace the `.accounts-table*` block (lines 247–303) with the rules below. Val
   - Each table gets `class="data-table"`. The `data-testid`s stay on the `<table>`, so the existing "table is not visible when empty" tests still hold, because the table is not rendered at all.
 - **Subtotal rows:** add `class="total-row"`. The label becomes `<span aria-hidden="true">Σ</span> Subtotal (CHF)`. The `<strong>` is removed, because `.total-row` provides the bold.
 - **Grand Total:**
-  - `<section>` → `<div class="table-card">` + `<table class="data-table">`;
+  - the `<section data-testid="portfolio-grand-total-section">` stays; inside it, `<table>` becomes `<div class="table-card"><table class="data-table">`;
   - the row gets `class="total-row"`;
   - the label becomes `<span aria-hidden="true">Σ</span> Grand Total (CHF)`, without `<strong>`.
 
   It has no header, so only the card and total styles show (requirement 16).
 - Existing `data-testid`s, `th:classappend` `fx-fallback`, and all values are unchanged (requirement 9).
+- The new card wrappers carry the `th:unless` but no `data-testid`. `thymeleaf-templates.md` asks for an id on the outermost conditional element, but Accounts already uses this pattern, and the tests target the tables. Adding wrapper ids is left to B-20.
 
 ### 4. E2E (requirements 10–12)
 
@@ -97,11 +99,13 @@ A small `cssOf(locator, prop)` helper (`locator.evaluate(el => getComputedStyle(
 
 - **Merge conflict with #13 (Portfolio MVP)** in `portfolio.html`. The changes are small and local, and whichever item merges second resolves it.
 - **The `.data-table td:first-child` bold applies to Portfolio's first column.** This is accepted as part of "same formatting as Accounts".
-- **Observation, outside scope:** `fx-fallback` rows have no CSS rule, so the "visually marked" test only checks the class. This belongs with B-20 (screen formatting rules).
+- **Observations, outside scope, for B-20 (screen formatting rules):**
+  - `fx-fallback` rows have no CSS rule, so the "visually marked" test only checks the class.
+  - The Accounts sort links in the header have no link colour rule, so they use the browser's default link colour on the blue header.
 
 ## Related ADRs
 
-- [ADR 0001 — Shared table and total-row style](../../adr/0001-shared-table-style.md), Proposed (to be extracted at design review).
+- [ADR 0001 — Shared table and total-row style](../../adr/0001-shared-table-style.md), Proposed.
 
 ## Commit plan
 

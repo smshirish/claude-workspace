@@ -10,7 +10,7 @@
 - [x] Requirements
 - [x] Requirements review
 - [x] Design
-- [ ] Design review
+- [x] Design review
 - [ ] Tests
 - [ ] Implementation
 - [ ] Code review
@@ -19,7 +19,7 @@
 
 ## Open items
 
-- None
+- ADR 0001 status Proposed → Accepted by the human at merge.
 
 ## What's done
 
@@ -28,6 +28,7 @@
 - Requirements review: approved with changes (CSS specificity, computed-style E2E checks, new capture function per `e2e.md`, `aria-hidden` Σ) — `requirements-review.md`.
 - Requirements 14–18 added by the human: global table style (Portfolio = Accounts look); ADR 0001 to be extracted at design review. Scope now exceeds B-3/B-4.
 - `design.md`: generic `.table-card` / `.data-table` / `.total-row` classes; CSS + 2 templates + E2E in existing specs + new capture function; no Java change.
+- Design review: approved with changes (Grand Total section keeps its testid); ADR 0001 extracted (Proposed) — `design-review.md`.
 
 ## What's failing / blocked
 
@@ -35,4 +36,4 @@
 
 ## Next
 
-- Design review (extract ADR 0001).
+- Implementation, commit 1: CSS + templates (interactive).
