@@ -145,10 +145,10 @@ public class OpenCsvIbkrFlexQueryParser implements IbkrFlexQueryParser {
                         col(row, idx, "Symbol"),
                         LocalDateTime.parse(col(row, idx, "Date/Time"), DATETIME_FMT),
                         decimalChecked(row, idx, "Quantity", dataRowNumber, errors),
-                        decimal(row, idx, "T. Price"),
-                        decimal(row, idx, "Proceeds"),
-                        decimal(row, idx, "Comm/Fee"),
-                        decimal(row, idx, "FIFO Realized P&L"),
+                        decimalChecked(row, idx, "T. Price", dataRowNumber, errors),
+                        decimalChecked(row, idx, "Proceeds", dataRowNumber, errors),
+                        decimalChecked(row, idx, "Comm/Fee", dataRowNumber, errors),
+                        decimalChecked(row, idx, "FIFO Realized P&L", dataRowNumber, errors),
                         col(row, idx, "Currency")
                 ));
             } catch (CsvRowValidationException e) {
