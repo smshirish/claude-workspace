@@ -18,7 +18,6 @@
 
 ## Open items
 
-- **Parked-requirement check (design step 6):** review B-18 with the human. Should `handoff.md` and the other agent artifacts move to `pipeline/<id>/`?
 - **B-15 (#8) status:** the default is `in-progress`. The human confirms or sets it to `done`.
 - **Backlog priority:** the order of the open rows is a proposal. The human reorders it.
 - **ADR candidates (design.md risk 5):** extract to `docs/adr/` or drop.
@@ -32,6 +31,8 @@
 - `project-initiation-goal.md` and `docs/projectplan.md` deleted.
 - Reference fixes in `docs/work-items.md`, `docs/agentic-workflow.md` and `CLAUDE.md`.
 - The domain model and CSV format were updated against the current source. The `projectplan.md` copy was stale: it lacked `asOfDate`, the IBKR/Portfolio classes and `Role`.
+
+- Parked requirement B-18 reviewed with the human (design step 6): it became work item #17.
 
 ## Accepted exceptions to the stale-reference grep
 
