@@ -126,7 +126,7 @@ cd finance-app
 - Prerequisites for the E2E stage are the same as manual E2E runs: nothing else needs to be running beforehand — the E2E Agent starts the backend itself (`mvn spring-boot:run`, per `rules/e2e.md`).
 - On any halt, `docs/work-items/<id>/workflow-state.json` still reflects the last attempted stage, and `pipeline/.last_<role>.json` holds that role's full transcript for debugging.
 
-**Flags** (see `docs/REQUEST_WorkflowImprovements.md`):
+**Flags** (see `archive/docs/REQUEST_WorkflowImprovements.md`):
 
 | Command | Effect |
 |---|---|
