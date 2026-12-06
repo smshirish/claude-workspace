@@ -6,3 +6,6 @@
 [orchestrator 19:49:20] committed: spec: requirements for 21-trade-import (#21)
 [orchestrator 19:49:20] ▶ START requirements_review — spec-agent (attempt 1, claude-haiku-4-5-20251001)
 [orchestrator 19:51:01] ■ END   requirements_review — spec-agent: PASS (1m40s, $0.11; total $0.31 / $10)
+[orchestrator 19:51:13] committed: review: requirements review for 21-trade-import (#21)
+[orchestrator 19:51:14] ▶ START design — spec-agent (attempt 1, claude-opus-5-5)
+[orchestrator 19:54:24] ■ END   design — spec-agent: PASS (3m9s, $0.95; total $1.26 / $10)
