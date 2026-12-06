@@ -32,3 +32,6 @@
 [orchestrator 20:24:06] ▶ START e2e — e2e-agent (attempt 1, claude-sonnet-5-5)
 [orchestrator 20:30:23] ■ END   e2e — e2e-agent: PASS (6m17s, $0.38; total $3.71 / $10)
 [orchestrator 20:30:37] committed: test(e2e): add e2e specs for 21-trade-import
+[orchestrator 20:30:50] committed: docs: pipeline complete for 21-trade-import (#21)
+[orchestrator 20:30:50] Feature 21-trade-import complete on branch feature/21-trade-import.
+[orchestrator 20:30:50] Orchestrator pushed the branch at start only and never merges — push, review and merge yourself.
