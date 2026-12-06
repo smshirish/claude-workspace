@@ -26,7 +26,9 @@ b() { jq -cn --arg c "$1" '{command:$c}'; }
 
 # --- per role: allowed + violating write, allowed + violating bash ----------------------
 expect allow spec-agent      Write "$(w docs/work-items/13/design.md)"               "write own design"
-expect allow spec-agent      Write "$(w docs/work-items/13/result.json)"             "write result"
+expect allow spec-agent      Write "$(w pipeline/work-items/13/result.json)"         "write result"
+expect allow spec-agent      Write "$(w pipeline/work-items/13/handoff.md)"          "write handoff"
+expect deny  spec-agent      Write "$(w .claude/orchestration/orchestrate.sh)"       "write orchestrator"
 expect allow spec-agent      Write "$(w docs/work-items/13/requirements-review.md)"  "write requirements review"
 expect allow spec-agent      Write "$(w docs/adr/0001-x.md)"                   "write ADR"
 expect deny  spec-agent      Write "$(w .claude/rules/spec.md)"                 "write own rules"

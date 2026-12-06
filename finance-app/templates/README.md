@@ -18,10 +18,10 @@ Only `design.md` is used for design. There is no `plan.md`.
 
 | Template | Use for |
 |----------|---------|
-| `handoff.md` | Status, open items, and handoff |
-| `cost.md` | Cost / token notes |
+| `handoff.md` | Status, open items, and handoff. Copy into `pipeline/work-items/<issue-number>/`. |
+| `cost.md` | Cost / token notes. Lives in `pipeline/work-items/<issue-number>/`. |
 | `review.md` | Generic review notes |
 
-Status and open items live only in `handoff.md`.
+Status and open items live only in `pipeline/work-items/<issue-number>/handoff.md`.
 
 See `../docs/work-items.md` for the full process.

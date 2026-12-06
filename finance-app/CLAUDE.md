@@ -35,7 +35,7 @@
 Feature work lives under `docs/work-items/<id>/`.
 
 - Live documents: `requirements.md`, `design.md`
-- Status and open items: `handoff.md` only
+- Status and open items: `pipeline/work-items/<id>/handoff.md` only
 - Document rules: `docs/work-items.md`
 - ADRs: `docs/adr/`
 - Short agent rules: section in `.claude/agents/project-guide.md`
@@ -48,5 +48,5 @@ Full workflow details (load only when needed):
 ## Agentic Pipeline (Spec -> Req review -> Design -> Design review -> Test -> Dev -> Code review -> E2E)
 - Driver: `.claude/orchestration/orchestrate.sh <FeatureName> --item <issue#>` — runs each stage as a separate headless `claude -p` process with its own `.claude/orchestration/settings/*.json` (write-scope enforced via `permissions.deny`, not prompt convention).
 - Roles: Spec Agent (`.claude/rules/spec.md`; also runs requirements review, design and design review per `.claude/rules/doc-review.md`) -> Unit Test Agent (`.claude/rules/testing.md`) -> Dev Agent (`.claude/rules/dev.md`, retries up to 3x against failing tests) -> Reviewer (`.claude/rules/reviewer.md`, read-only rubber duck, up to 3 request-changes rounds) -> E2E Agent (`.claude/rules/e2e.md`).
-- Documents and state: `docs/work-items/<issue#>/` (request, requirements, requirements-review, design, design-review, code-review, handoff, cost; `workflow-state.json` and `result.json` gitignored) — outside `.claude/`, which is a hardcoded-protected path headless agents can never write into. `pipeline/` holds only run debris and requirements-agent's `REQUEST_<Feature>.md`.
+- Documents: `docs/work-items/<issue#>/` (request, requirements, requirements-review, design, design-review, code-review). Agent artifacts: `pipeline/work-items/<issue#>/` (handoff, cost; `workflow-state.json` and `result.json` gitignored). Both are outside `.claude/`, which is a hardcoded-protected path headless agents can never write into. The rest of `pipeline/` holds run debris and requirements-agent's `REQUEST_<Feature>.md`.
 - Git: orchestrator commits per stage on `feature/<Feature>`. Agents may push so work is not lost. Agents must not merge.
