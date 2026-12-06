@@ -36,9 +36,12 @@ RESULT_FILE="$PI/result.json"
 **New:** ignore only this item's artifacts and the top-level run debris.
 
 ```bash
+PFX=$(git rev-parse --show-prefix)     # "finance-app/": porcelain paths are relative to the repo root
 dirty=$(git status --porcelain --untracked-files=all \
-  | grep -vE "(^| |/)($PI/|$PIPELINE/[^/]+\$|$PIPELINE/archive/)" || true)
+  | grep -vE "(^.. |-> )\"?$PFX($PI/|$PIPELINE/[^/]+\$|$PIPELINE/archive/)" || true)
 ```
+
+- The pattern is anchored at the path start (after the two status letters, or after `-> ` for a rename) and the repo prefix. Today's `(^| |/)$PIPELINE/` would also hide a file such as `src/main/java/x/pipeline/Foo.java`.
 
 - `$PI/`: this item's `handoff.md` and `cost.md` (the json files are gitignored anyway).
 - `$PIPELINE/[^/]+$`: `.last_*` and `REQUEST_<Feature>.md`, as today.
@@ -102,7 +105,9 @@ The obsolete `finance-app/pipeline/WORKFLOW_STATE.json`, `RESULT.json`, `PLAN_*.
 | `docs/work-items.md` | Two-folder layout with a short table: which file, which folder, committed or not, who writes it (req 14). |
 | `docs/work-items/README.md` | The "agent artifacts" table gets the new folder. |
 | `docs/agentic-workflow.md`, `docs/ai-workflow.md` | Path text, and step 0 of `ai-workflow.md`: also create `pipeline/work-items/<id>/`. Its line "Update `docs/work-items/<id>/handoff.md`" becomes `pipeline/work-items/<id>/handoff.md`. |
-| `.claude/rules/spec.md`, `dev.md`, `doc-review.md`, `.claude/agents/project-guide.md`, `docs/adr/agent-instructions.md` | Where they name `handoff.md`, give its folder. |
+| `.claude/rules/spec.md`, `dev.md`, `doc-review.md`, `docs/adr/agent-instructions.md` | Where they name `handoff.md`, give its folder. |
+| `.claude/agents/project-guide.md` | Lines 25 and 45 move to the new paths. The frontmatter description ("Reads HANDOFF.md, PLAN files, WORKFLOW_STATE.json") is stale and becomes `pipeline/work-items/<id>/handoff.md` and `workflow-state.json`. |
+| `docs/backlog.md` | Line 4 (see component 6). |
 | `templates/README.md`, `templates/design.md`, `templates/requirements.md` | The "Agentic instructions" document table notes that `handoff.md` and `cost.md` live in `pipeline/work-items/<id>/`. |
 
 ## Data flow / behaviour
@@ -121,13 +126,29 @@ No Java code changes, so there are no unit, MockMvc or E2E tests. Verification u
 
 1. **Layout:** `find docs/work-items -name handoff.md -o -name cost.md -o -name result.json -o -name workflow-state.json` prints nothing.
 2. **History:** `git log --follow --oneline pipeline/work-items/13/handoff.md` shows commits from before the move.
-3. **References:** the acceptance-criteria grep finds no hit under `docs/work-items/`.
+3. **References:** the acceptance-criteria grep, narrowed to the old location, finds nothing outside the accepted history:
+
+   ```bash
+   grep -rnE "docs/work-items/([^/ ]+|<[^>]+>)/(handoff|cost|result|workflow-state)" \
+     --exclude-dir={archive,ai,target,node_modules,.git,pipeline,16,17} .
+   ```
+
+   Accepted exceptions:
+   - The records of #16 and #17, which describe the move.
+   - Appended `## Pipeline log` lines inside moved handoffs, which are history and are not rewritten.
 4. **Ignore rules:** `git check-ignore -q pipeline/work-items/13/result.json` succeeds; `git check-ignore -q pipeline/work-items/13/handoff.md` fails.
 5. **Walls:** `.claude/orchestration/hooks/test-walls.sh` passes.
-6. **Pre-flight and guard, in a throwaway worktree** (`git worktree add <scratchpad>/wt HEAD`), so that `git add -A` cannot touch the real tree. A fake `claude` script first on `PATH` writes a PASS `result.json` to `$PI`, makes no other change, and exits. No paid agent runs.
-   - **a. Clean tree:** `orchestrate.sh Test17 --item 99 --stage spec` (with a stub `docs/work-items/99/request.md`) passes pre-flight and commits only `docs/work-items/99/` and `pipeline/work-items/99/` files.
+6. **Pre-flight and guard, in a throwaway worktree** (`git worktree add <scratchpad>/wt HEAD`), so that `git add -A` cannot touch the real tree. The worktree is on branch `feature/Test17`, which the branch guard requires.
+
+   A fake `claude` script, first on `PATH`, does the following and then exits:
+   - writes `docs/work-items/99/requirements.md`, because the spec stage checks that it exists;
+   - writes a PASS `result.json` to `$PI`;
+   - prints `{"total_cost_usd":0}` to stdout, for the cost log.
+
+   No paid agent runs.
+   - **a. Clean tree:** first commit a stub `docs/work-items/99/request.md` in the worktree, or pre-flight reports it as dirty. Then `orchestrate.sh Test17 --item 99 --stage spec` passes pre-flight and commits only `docs/work-items/99/` and `pipeline/work-items/99/` files.
    - **b. Dirty foreign artifact:** an uncommitted `pipeline/work-items/98/handoff.md` makes pre-flight fail and list that file.
-   - **c. Guard:** the fake `claude` also writes `pipeline/work-items/98/x.md`. `commit_stage` escalates "OUT OF SCOPE" and nothing is committed.
+   - **c. Guard:** for this run, the fake `claude` also writes `pipeline/work-items/98/x.md`. `commit_stage` escalates "OUT OF SCOPE" and nothing is committed.
    - The worktree and its branch are removed afterwards.
 
 ## Risks / open questions
