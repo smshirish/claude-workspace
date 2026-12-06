@@ -43,7 +43,8 @@
         <div th:if="${portfolioView.accountRows().isEmpty()}" data-testid="portfolio-accounts-empty">
             <p>No account snapshots available.</p>
         </div>
-        <table th:unless="${portfolioView.accountRows().isEmpty()}" data-testid="portfolio-accounts-table">
+        <div class="table-card" th:unless="${portfolioView.accountRows().isEmpty()}">
+        <table class="data-table" data-testid="portfolio-accounts-table">
             <thead>
                 <tr>
                     <th>Bank</th>
@@ -69,12 +70,13 @@
                 </tr>
             </tbody>
             <tfoot>
-                <tr data-testid="portfolio-accounts-subtotal">
-                    <td colspan="6"><strong>Subtotal (CHF)</strong></td>
+                <tr class="total-row" data-testid="portfolio-accounts-subtotal">
+                    <td colspan="6"><span aria-hidden="true">Σ</span> Subtotal (CHF)</td>
                     <td th:text="${portfolioView.accountsSubtotalChf()}"></td>
                 </tr>
             </tfoot>
         </table>
+        </div>
     </section>
 
     <!-- IBKR Holdings section -->
@@ -83,7 +85,8 @@
         <div th:if="${portfolioView.ibkrHoldingRows().isEmpty()}" data-testid="portfolio-holdings-empty">
             <p>No IBKR snapshot uploaded yet.</p>
         </div>
-        <table th:unless="${portfolioView.ibkrHoldingRows().isEmpty()}" data-testid="portfolio-holdings-table">
+        <div class="table-card" th:unless="${portfolioView.ibkrHoldingRows().isEmpty()}">
+        <table class="data-table" data-testid="portfolio-holdings-table">
             <thead>
                 <tr>
                     <th>Symbol</th>
@@ -117,12 +120,13 @@
                 </tr>
             </tbody>
             <tfoot>
-                <tr data-testid="portfolio-holdings-subtotal">
-                    <td colspan="10"><strong>Subtotal (CHF)</strong></td>
+                <tr class="total-row" data-testid="portfolio-holdings-subtotal">
+                    <td colspan="10"><span aria-hidden="true">Σ</span> Subtotal (CHF)</td>
                     <td th:text="${portfolioView.ibkrHoldingsSubtotalChf()}"></td>
                 </tr>
             </tfoot>
         </table>
+        </div>
     </section>
 
     <!-- Realised PnL section -->
@@ -131,7 +135,8 @@
         <div th:if="${portfolioView.realisedPnlRows().isEmpty()}" data-testid="portfolio-pnl-empty">
             <p>No IBKR snapshot uploaded yet.</p>
         </div>
-        <table th:unless="${portfolioView.realisedPnlRows().isEmpty()}" data-testid="portfolio-pnl-table">
+        <div class="table-card" th:unless="${portfolioView.realisedPnlRows().isEmpty()}">
+        <table class="data-table" data-testid="portfolio-pnl-table">
             <thead>
                 <tr>
                     <th>Symbol</th>
@@ -161,22 +166,25 @@
                 </tr>
             </tbody>
             <tfoot>
-                <tr data-testid="portfolio-pnl-subtotal">
-                    <td colspan="8"><strong>Subtotal (CHF)</strong></td>
+                <tr class="total-row" data-testid="portfolio-pnl-subtotal">
+                    <td colspan="8"><span aria-hidden="true">Σ</span> Subtotal (CHF)</td>
                     <td th:text="${portfolioView.realisedPnlSubtotalChf()}"></td>
                 </tr>
             </tfoot>
         </table>
+        </div>
     </section>
 
     <!-- Grand total -->
     <section data-testid="portfolio-grand-total-section">
-        <table>
-            <tr data-testid="portfolio-grand-total">
-                <td><strong>Grand Total (CHF)</strong></td>
+        <div class="table-card">
+        <table class="data-table">
+            <tr class="total-row" data-testid="portfolio-grand-total">
+                <td><span aria-hidden="true">Σ</span> Grand Total (CHF)</td>
                 <td th:text="${portfolioView.grandTotalChf()}"></td>
             </tr>
         </table>
+        </div>
     </section>
 
 </main>

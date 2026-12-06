@@ -29,6 +29,7 @@
 - Requirements 14–18 added by the human: global table style (Portfolio = Accounts look); ADR 0001 to be extracted at design review. Scope now exceeds B-3/B-4.
 - `design.md`: generic `.table-card` / `.data-table` / `.total-row` classes; CSS + 2 templates + E2E in existing specs + new capture function; no Java change.
 - Design review: approved with changes (Grand Total section keeps its testid); ADR 0001 extracted (Proposed) — `design-review.md`.
+- Implementation commit 1 (CSS + accounts.html + portfolio.html): `mvn test` green; existing E2E 92/92 pass; visual check of Accounts and Portfolio OK.
 
 ## What's failing / blocked
 
@@ -36,4 +37,4 @@
 
 ## Next
 
-- Implementation, commit 1: CSS + templates (interactive).
+- Implementation commit 2: E2E tests + capture function (components 4–5).
