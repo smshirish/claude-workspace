@@ -65,3 +65,4 @@ Original plan (superseded by the above):
 - 2026-12-06 07:50 — reviewer round 1: FAIL — REQUEST_CHANGES: Critical issue in trade row parsing—numeric fields T.Price, Proceeds, Comm/Fee, FIFO Realized P&L must use decimalChecked() to collect errors per Requirement 13 (position parsing fix applied; test coverage and CSV persistence improved)
 - 2026-12-06 08:03 — reviewer round 2: PASS — APPROVE — Round 1 and Round 2 REQUEST_CHANGES resolved; trade row parsing fixed to use decimalChecked() for all numeric fields per Requirement 13; all requirements met.
 - 2026-12-06 08:13 — e2e PASS: 24/24 passed
+- 2026-12-06 08:13 — pipeline done on feature/Portfolio — ready for human merge
