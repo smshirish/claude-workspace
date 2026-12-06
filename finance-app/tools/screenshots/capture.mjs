@@ -333,6 +333,40 @@ async function captureFeatureH(page) {
   await shot(page, dir, '08_nav_import_link.png');
 }
 
+async function captureFeatureI(page) {
+  const dir = path.join(OUT_DIR, 'I_trade_import');
+  ensureDir(dir);
+  console.log('\n[I] Trade import');
+  const root = path.join(fileURLToPath(import.meta.url), '..', '..', '..', 'e2e');
+  const sample = path.join(root, 'sample_data', 'sanitised_sample_TradesFlexMyFInAppv1.csv');
+  const multi = path.join(root, 'data', 'trades_flex_invalid_multiple.csv');
+  const headerOnly = path.join(root, 'data', 'trades_flex_header_only.csv');
+  const act = path.join(root, 'data', 'portfolio_ibkr_valid_2026-11-30.csv');
+  const up = async (f) => {
+    await page.goto(`${BASE_URL}/import`);
+    await page.selectOption('[data-testid="import-datatype-select"]', 'TRADES');
+    await page.setInputFiles('[data-testid="import-file-input"]', f);
+    await page.click('[data-testid="import-upload-button"]');
+    await page.waitForLoadState('networkidle');
+  };
+
+  await page.goto(`${BASE_URL}/import`);
+  await page.selectOption('[data-testid="import-datatype-select"]', 'TRADES');
+  await shot(page, dir, '01_import_trades_selected.png');
+  await up(sample);
+  await shot(page, dir, '02_preview_trades_valid.png');
+  await up(multi);
+  await shot(page, dir, '03_preview_trades_errors.png');
+  await up(headerOnly);
+  await shot(page, dir, '04_no_trades_found.png');
+  await up(act);
+  await shot(page, dir, '05_unrecognised_format.png');
+  await up(sample);
+  await page.click('[data-testid="import-confirm-button"]');
+  await page.waitForLoadState('networkidle');
+  await shot(page, dir, '06_portfolio_after_trades.png');
+}
+
 async function captureDashboard(page) {
   const dir = path.join(OUT_DIR, 'dashboard');
   ensureDir(dir);
@@ -365,6 +399,7 @@ await captureCsvValidation(page);
 await captureFeatureE(page);
 await captureTotalRowStyling(page);
 await captureFeatureH(page);
+await captureFeatureI(page);
 
 await browser.close();
 console.log(`\nDone. Screenshots saved to: ${OUT_DIR}`);

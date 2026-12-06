@@ -10,6 +10,7 @@ import com.finance.app.domain.port.in.GetPortfolioUseCase;
 import com.finance.app.domain.port.out.FxRateConfigRepository;
 import com.finance.app.domain.port.out.IbkrSnapshotRepository;
 import com.finance.app.domain.port.out.SnapshotAwareAccountRepository;
+import com.finance.app.domain.port.out.TradeRepository;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -22,11 +23,14 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
     private final SnapshotAwareAccountRepository accountRepository;
     private final IbkrSnapshotRepository ibkrSnapshotRepository;
     private final FxRateConfigRepository fxRateConfigRepository;
+    private final TradeRepository tradeRepository;
 
     public PortfolioApplicationService(
             SnapshotAwareAccountRepository accountRepository,
             IbkrSnapshotRepository ibkrSnapshotRepository,
-            FxRateConfigRepository fxRateConfigRepository) {
+            FxRateConfigRepository fxRateConfigRepository,
+            TradeRepository tradeRepository) {
+        this.tradeRepository = tradeRepository;
         this.accountRepository = accountRepository;
         this.ibkrSnapshotRepository = ibkrSnapshotRepository;
         this.fxRateConfigRepository = fxRateConfigRepository;
@@ -70,16 +74,17 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
                 ));
                 ibkrHoldingsSubtotal = ibkrHoldingsSubtotal.add(positionValueChf);
             }
-            for (IbkrTrade trade : snapshot.trades()) {
-                FxRates.RateResult rate = fxRates.rate(trade.currency());
-                BigDecimal realisedPnlChf = trade.realisedPnl().multiply(rate.value()).setScale(2, RoundingMode.HALF_UP);
-                pnlRows.add(new PortfolioView.RealisedPnlRow(
-                        trade.symbol(), trade.dateTime(), trade.quantity(), trade.tradePrice(),
-                        trade.proceeds(), trade.commission(), trade.realisedPnl(),
-                        realisedPnlChf, trade.currency(), rate.isFallback()
-                ));
-                realisedPnlSubtotal = realisedPnlSubtotal.add(realisedPnlChf);
-            }
+        }
+
+        for (IbkrTrade trade : tradeRepository.findAll()) {
+            FxRates.RateResult rate = fxRates.rate(trade.currency());
+            BigDecimal realisedPnlChf = trade.realisedPnl().multiply(rate.value()).setScale(2, RoundingMode.HALF_UP);
+            pnlRows.add(new PortfolioView.RealisedPnlRow(
+                    trade.symbol(), trade.dateTime(), trade.quantity(), trade.tradePrice(),
+                    trade.proceeds(), trade.commission(), trade.realisedPnl(),
+                    realisedPnlChf, trade.currency(), rate.isFallback()
+            ));
+            realisedPnlSubtotal = realisedPnlSubtotal.add(realisedPnlChf);
         }
 
         BigDecimal grandTotal = accountsSubtotal.add(ibkrHoldingsSubtotal).add(realisedPnlSubtotal);

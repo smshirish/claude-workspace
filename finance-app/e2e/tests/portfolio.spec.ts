@@ -27,7 +27,7 @@ function clearIbkrSnapshots(): void {
   const dataDir = path.join(os.homedir(), '.finance-app', 'data');
   if (!fs.existsSync(dataDir)) return;
   fs.readdirSync(dataDir)
-    .filter(f => /^ibkr-(positions|trades)-.*\.csv$/.test(f))
+    .filter(f => /^ibkr-(positions|trades)-.*\.csv$/.test(f) || f === 'trades.csv')
     .forEach(f => fs.unlinkSync(path.join(dataDir, f)));
 }
 

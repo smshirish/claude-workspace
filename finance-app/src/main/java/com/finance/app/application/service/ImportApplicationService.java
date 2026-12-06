@@ -27,7 +27,7 @@ public class ImportApplicationService implements PreviewImportUseCase, ConfirmIm
                 .orElseThrow(() -> new UnrecognisedFormatException(registry.formatNames(type)));
         ParseResult parsed = plugin.parse(content);
         var preview = new ImportPreview(type, plugin.formatName(), parsed.asOfDate(),
-                type.columns(), parsed.rows(), parsed.errors());
+                type.columns(), parsed.rows(), parsed.errors(), parsed.dateRange());
         Object payload = parsed.hasErrors() ? null : plugin.map(parsed);
         return new PendingImport(preview, payload);
     }

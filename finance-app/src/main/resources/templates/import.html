@@ -40,6 +40,9 @@
         <p>Format: <strong data-testid="import-format-name" th:text="${preview.formatName()}"></strong></p>
         <p>As-of date: <strong data-testid="import-asof-date"
                                th:text="${preview.asOfDate() != null ? preview.asOfDate() : '—'}"></strong></p>
+        <p th:if="${preview.dateRange() != null}">Date range:
+            <strong data-testid="import-date-range"
+                    th:text="|${preview.dateRange().from()} to ${preview.dateRange().to()}|"></strong></p>
         <p>Rows: <strong data-testid="import-row-count" th:text="${preview.rowCount()}"></strong></p>
 
         <div th:if="${preview.hasErrors()}" class="error-box">
