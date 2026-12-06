@@ -55,3 +55,7 @@ On the Import page the user picks the data type **Trades**, uploads a file, chec
 ## Dependencies
 - #20 GUI Import (Portfolio): Import page, plugin interface, registry, preview/confirm flow. Reuse it.
 - Existing `IbkrTrade` record and the Realised P&L section on the Portfolio page.
+
+## Update 2026-12-06 (user)
+- The trades file now has a `TradeID` column (last column, unique per trade). Header: `Symbol,DateTime,Quantity,TradePrice,Proceeds,IBCommission,FifoPnlRealized,CurrencyPrimary,TradeID`. Store it on each trade.
+- Activity Statement Portfolio imports also save their trades to the Trades dataset, unless they duplicate trades already stored. Activity Statement trades have no TradeID.
