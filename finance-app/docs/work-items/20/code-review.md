@@ -135,3 +135,53 @@ Design R16 specifies these classes must be deleted, but all three remain in `src
 **Result: REQUEST_CHANGES**
 
 One critical action required: Delete the three obsolete classes from `src/main/java/`. Once done, all design requirements are met.
+
+---
+
+## Round 3
+
+### Status of Round 2 findings
+
+#### ❌ FAIL: Delete three obsolete classes from src/main/java (STILL OUTSTANDING)
+
+The three classes marked for deletion in design R16 remain in the codebase:
+
+1. `src/main/java/com/finance/app/domain/port/in/ImportIbkrSnapshotUseCase.java`
+   - Interface defining an old use case: `ImportResult importSnapshot(ImportIbkrCommand command)`
+   - Replaced by: `PreviewImportUseCase` + `ConfirmImportUseCase`
+   - Verification: Not referenced anywhere in production code (searched `src/main/java`)
+
+2. `src/main/java/com/finance/app/domain/port/out/IbkrFlexQueryParser.java`
+   - Interface defining: `IbkrSnapshot parse(InputStream csv, String filename)`
+   - Replaced by: `ImportFormatPlugin` port with `parse(String content)` method
+   - Verification: Not referenced anywhere in production code
+
+3. `src/main/java/com/finance/app/infrastructure/adapter/out/persistence/OpenCsvIbkrFlexQueryParser.java`
+   - Implementation of old `IbkrFlexQueryParser` interface
+   - Replaced by: `IbkrActivityStatementPlugin` (which absorbed the Activity Statement parsing logic)
+   - Verification: Not referenced anywhere in production code
+
+**Design compliance:** R16 Removals explicitly lists these three classes for deletion. Their logic has been successfully absorbed into the new plugin architecture:
+- `OpenCsvIbkrFlexQueryParser`'s Activity Statement parsing logic is now in `IbkrActivityStatementPlugin`
+- The old Flex Query parser interface is gone; the new `IbkrFlexQueryPlugin` implements the new `ImportFormatPlugin` port
+- The old monolithic use case is split into two new ports with dedicated implementations
+
+**Action required:** Delete the three files from `src/main/java/`. Test doubles in `src/test/java/` may remain and are acceptable per design notes.
+
+---
+
+### Positive observations (new in Round 3)
+
+- **Bean injection is correct**: The single `ImportApplicationService` bean properly implements both `PreviewImportUseCase` and `ConfirmImportUseCase` interfaces; Spring correctly injects it into the controller (no need for separate bean definitions).
+- **Plugin architecture is complete**: Both `IbkrFlexQueryPlugin` and `IbkrActivityStatementPlugin` are properly registered in the registry and isolated from the workflow layer.
+- **Controller is robust**: `ImportController` correctly handles authentication, file encoding (BOM stripping), session management, and error cases.
+- **Template and styling**: `import.html` has correct testids, drag-and-drop support, error highlighting, and CSS styles per design; Portfolio page correctly removes the old upload widget.
+- **Test coverage**: `ImportControllerTest` with mocked use cases is in place; plugin tests are present.
+
+---
+
+## Summary
+
+**Result: REQUEST_CHANGES**
+
+One action remains: Delete the three obsolete classes listed above from `src/main/java/`. All other design requirements (R1–R18) and architecture are correctly implemented. No other issues identified.
