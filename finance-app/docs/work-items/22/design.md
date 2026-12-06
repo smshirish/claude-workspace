@@ -235,7 +235,7 @@ Fixture rule: unit tests build small CSV strings inline; the full sample `e2e/sa
 
 ## Related ADRs
 
-- None. Candidate for design review: "In-app anonymisation on confirm — mapping written before snapshot, with compensation; resolver reloads on change."
+- [ADR-0003](../../docs/adr/0003-anonymisation-on-confirm.md): In-app anonymisation on confirm — mapping written before snapshot, with compensation.
 
 ## Agentic instructions
 

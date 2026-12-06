@@ -41,3 +41,4 @@ Resolved in design (`docs/work-items/22/design.md`): Import page has no preselec
 - 2026-12-06 20:39 — spec PASS: Requirements for 22-account-import written (22 reqs, acceptance criteria); handoff lists 4 open design items.
 - 2026-12-06 20:40 — requirements_review PASS: Requirements approved as-is; well-scoped, clear, and ready for design. No complexity creep identified.
 - 2026-12-06 20:46 — design PASS: Design for 22-account-import: ACCOUNTS data type, 2 plugins + AccountsImportTarget (mapping-then-snapshot with compensation), reloading id resolver, Accounts upload removed; test approach incl. E2E migration and J_account_import screenshots.
+- 2026-12-06 20:48 — design_review PASS: Design approved as-is; ADR-0003 extracted for anonymisation approach. All requirements addressed, test approach comprehensive, significant decision on mapping/snapshot ordering documented.
