@@ -14,8 +14,8 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 |---|---|---|---|---|---|
 | B-1 | Portfolio MVP | G-A2 | feature | in-progress | #13 |
 | B-15 | Agentic redesign for documentation organization | process | process | in-progress | #8 |
-| B-3 | Total row visual styling on Accounts (bold, distinct colour, total icon) | G-A1 | feature | in-progress | #19 |
-| B-4 | `data-testid` on the Accounts total label cell | G-A1 | tech-debt | in-progress | #19 |
+| B-3 | Total row visual styling on Accounts (bold, distinct colour, total icon) | G-A1 | feature | done | #19 |
+| B-4 | `data-testid` on the Accounts total label cell | G-A1 | tech-debt | done | #19 |
 | B-20 | Screen formatting rules: page headers, tables, cell formatting by data type (amounts, currencies, percentages, dates), date format; recorded as a convention (ADR) and applied to existing pages | process | tech-debt | open | |
 | B-5 | `AuthenticationApplicationService`: wire into the Spring Security filter chain, or remove it (login is driven by `DaoAuthenticationProvider`) | process | tech-debt | open | |
 | B-6 | Automate Playwright/Chromium installation in the dev container (now comments in `devcontainer.json`) | process | tech-debt | open | |

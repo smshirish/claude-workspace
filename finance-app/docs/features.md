@@ -15,3 +15,4 @@ Goal milestones are defined in [goals.md](goals.md). Features before work items 
 | 2.5 | Filtered total | Balance sum in `<tfoot>`, reflects the active filter; row hidden with the table in the empty state | G-A1 | — |
 | 2.6 | As Of Date | Nullable `asOfDate` on `BankAccount`, imported from CSV (ISO `YYYY-MM-DD`, not in the future) and shown as a column; not sortable or filterable; legacy rows read as null | G-A1 | — |
 | 2.7 | As Of Date versioning | Each import is stored as a snapshot keyed by its `asOfDate` (all rows must share one date; re-importing a date replaces that snapshot); snapshot dropdown on Accounts, selected via `?asOfDate=`; confirmation "Imported N accounts for YYYY-MM-DD" | G-A1 | — |
+| 2.8 | Shared table style and total row | `.table-card` / `.data-table` / `.total-row` on Accounts and Portfolio (ADR 0001); Σ total label with light-blue background and border; `accounts-total-row` / `accounts-total-label` testids | G-A1 | #19 |
