@@ -7,10 +7,7 @@ import com.finance.app.domain.model.IbkrPosition;
 import com.finance.app.domain.model.IbkrSnapshot;
 import com.finance.app.domain.model.IbkrTrade;
 import com.finance.app.domain.model.PortfolioView;
-import com.finance.app.domain.port.in.ImportIbkrSnapshotUseCase;
-import com.finance.app.domain.port.in.ImportResult;
 import com.finance.app.domain.port.out.FxRateConfigRepository;
-import com.finance.app.domain.port.out.IbkrFlexQueryParser;
 import com.finance.app.domain.port.out.IbkrSnapshotRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,13 +32,12 @@ class PortfolioApplicationServiceTest {
     @Mock private PortfolioAccountRepository accountRepo;
     @Mock private IbkrSnapshotRepository ibkrRepo;
     @Mock private FxRateConfigRepository fxRepo;
-    @Mock private IbkrFlexQueryParser parser;
 
     private PortfolioApplicationService sut;
 
     @BeforeEach
     void setUp() {
-        sut = new PortfolioApplicationService(accountRepo, ibkrRepo, fxRepo, parser);
+        sut = new PortfolioApplicationService(accountRepo, ibkrRepo, fxRepo);
     }
 
     // T.SVC1
@@ -145,20 +141,4 @@ class PortfolioApplicationServiceTest {
         assertThat(view.realisedPnlSubtotalChf()).isEqualByComparingTo("270.00");
     }
 
-    // T.SVC6
-    @Test
-    void importSnapshot_validStream_returnsImportResultWithPositionCountAndReportDate() {
-        var date = LocalDate.of(2024, 12, 1);
-        var position = new IbkrPosition("AAPL", "Apple Inc", "STK", "USD",
-                BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ONE, date);
-        var snapshot = new IbkrSnapshot(date, List.of(position, position, position), List.of());
-        var stream = InputStream.nullInputStream();
-        given(parser.parse(stream, "test.csv")).willReturn(snapshot);
-
-        ImportResult result = sut.importSnapshot(
-                new ImportIbkrSnapshotUseCase.ImportIbkrCommand(stream, "test.csv"));
-
-        assertThat(result.accountCount()).isEqualTo(3);
-        assertThat(result.asOfDate()).isEqualTo(date);
-    }
 }
