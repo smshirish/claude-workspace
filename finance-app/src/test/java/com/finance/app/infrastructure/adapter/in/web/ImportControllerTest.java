@@ -151,4 +151,73 @@ class ImportControllerTest {
 
         verify(confirmUseCase, never()).confirm(any());
     }
+
+    // ---- #21 trades ----
+
+    private static PendingImport tradesPending() {
+        var rows = List.of(new ImportRow(2, new LinkedHashMap<>()), new ImportRow(3, new LinkedHashMap<>()));
+        var range = new DateRange(LocalDate.of(2026, 1, 5), DATE);
+        var preview = com.finance.app.testsupport.TradeTestSupport.preview(
+                com.finance.app.testsupport.TradeTestSupport.trades(), "IBKR Flex Query Trades",
+                DATE, rows, List.of(), range);
+        return new PendingImport(preview, List.of());
+    }
+
+    // T.IWEB9
+    @Test
+    @WithMockUser
+    void postPreview_tradesType_modelHasFormatRangeAndRowCount_andRendersDateRange() throws Exception {
+        var p = tradesPending();
+        given(previewUseCase.preview(eq(com.finance.app.testsupport.TradeTestSupport.trades()), any())).willReturn(p);
+
+        mockMvc.perform(multipart("/import/preview").file(file()).param("dataType", "TRADES").with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("import"))
+                .andExpect(model().attribute("preview", p.preview()))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("IBKR Flex Query Trades")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("data-testid=\"import-date-range\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("2026-01-05 to 2026-12-04")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(">2<")));
+    }
+
+    // T.IWEB10
+    @Test
+    @WithMockUser
+    void postPreview_tradesTypeUnrecognised_formatErrorMentionsTradesFormat() throws Exception {
+        given(previewUseCase.preview(eq(com.finance.app.testsupport.TradeTestSupport.trades()), any()))
+                .willThrow(new UnrecognisedFormatException(List.of("IBKR Flex Query Trades")));
+
+        mockMvc.perform(multipart("/import/preview").file(file()).param("dataType", "TRADES").with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("formatError",
+                        org.hamcrest.Matchers.containsString("IBKR Flex Query Trades")))
+                .andExpect(model().attributeDoesNotExist("preview"));
+    }
+
+    // T.IWEB11
+    @Test
+    @WithMockUser
+    void getImport_dataTypesIncludeTradesOption() throws Exception {
+        mockMvc.perform(get("/import"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("dataTypes",
+                        org.hamcrest.Matchers.hasItemInArray(
+                                org.hamcrest.Matchers.hasToString("TRADES"))))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("value=\"TRADES\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString(">Trades<")));
+    }
+
+    // T.IWEB12
+    @Test
+    @WithMockUser
+    void postConfirm_tradesPending_redirectsToPortfolioAndConfirms() throws Exception {
+        var p = tradesPending();
+
+        mockMvc.perform(post("/import/confirm").sessionAttr("pendingImport", p).with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/portfolio"))
+                .andExpect(request().sessionAttributeDoesNotExist("pendingImport"));
+
+        verify(confirmUseCase).confirm(p);
+    }
 }

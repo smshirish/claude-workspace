@@ -46,3 +46,4 @@
 - 2026-12-06 19:54 — design PASS: Design for 21-trade-import: TRADES data type, IbkrFlexTradesPlugin, TradesImportTarget, TradeRepository (trades.csv); Realised P&L reads Trades dataset; unit/MockMvc/E2E + screenshot plan
 - 2026-12-06 19:56 — design_review PASS: Design approved as-is. All requirements addressed, test approach comprehensive. ADR-0002 created for trades dataset independence decision.
 - 2026-12-06 20:02 — design_review PASS: Design approved. All 15 requirements addressed; test approach comprehensive; ADRs correctly extracted and linked.
+- 2026-12-06 20:10 — unit_test PASS: Wrote T.FTP1-17, T.TM1-7, T.PIT1-3, T.TIT1-2, T.CTR1-5, T.IMP6-9, T.SVC5-8 (T.SVC5 rewritten to read trades from TradeRepository), T.IWEB9-12; mvn test compiles, 46 new/changed tests fail at runtime (not implemented / missing TRADES, tradeId, ctor), 204 others pass.

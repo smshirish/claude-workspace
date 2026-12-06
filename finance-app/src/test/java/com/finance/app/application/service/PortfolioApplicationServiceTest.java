@@ -32,12 +32,13 @@ class PortfolioApplicationServiceTest {
     @Mock private PortfolioAccountRepository accountRepo;
     @Mock private IbkrSnapshotRepository ibkrRepo;
     @Mock private FxRateConfigRepository fxRepo;
+    @Mock private com.finance.app.domain.port.out.TradeRepository tradeRepo;
 
     private PortfolioApplicationService sut;
 
     @BeforeEach
     void setUp() {
-        sut = create(accountRepo, ibkrRepo, fxRepo);
+        sut = create(accountRepo, ibkrRepo, fxRepo, tradeRepo);
     }
 
     // Target ctor is (accounts, ibkr, fx). Until the legacy parser param is removed from main (#20),
@@ -142,9 +143,10 @@ class PortfolioApplicationServiceTest {
                 new BigDecimal("3"), new BigDecimal("400.00"), new BigDecimal("1200.00"),
                 new BigDecimal("-5.00"), new BigDecimal("200.00"), "USD"
         );
-        var snapshot = new IbkrSnapshot(LocalDate.of(2024, 12, 1), List.of(), List.of(trade1, trade2));
+        var snapshot = new IbkrSnapshot(LocalDate.of(2024, 12, 1), List.of(), List.of());
         given(accountRepo.findLatestPerAccount()).willReturn(List.of());
         given(ibkrRepo.findLatest()).willReturn(Optional.of(snapshot));
+        given(tradeRepo.findAll()).willReturn(List.of(trade1, trade2));
         given(fxRepo.load()).willReturn(FxRates.of(Map.of("USD", new BigDecimal("0.90"))));
 
         PortfolioView view = sut.getPortfolio();
@@ -152,6 +154,68 @@ class PortfolioApplicationServiceTest {
         assertThat(view.realisedPnlRows()).hasSize(2);
         // subtotal = (100.00 + 200.00) * 0.90 = 270.00
         assertThat(view.realisedPnlSubtotalChf()).isEqualByComparingTo("270.00");
+        assertThat(view.grandTotalChf()).isEqualByComparingTo("270.00");
+    }
+
+    // T.SVC6 (#21): P&L rows come from the trade repository; CHF conversion and fallback flag kept
+    @Test
+    void getPortfolio_tradesFromRepository_convertToChfAndFlagFallback() {
+        var usd = new IbkrTrade("AAPL", LocalDateTime.of(2024, 11, 10, 9, 30),
+                new BigDecimal("5"), new BigDecimal("150.00"), new BigDecimal("750.00"),
+                new BigDecimal("-3.00"), new BigDecimal("100.00"), "USD");
+        var jpy = new IbkrTrade("SONY", LocalDateTime.of(2024, 11, 11, 9, 30),
+                new BigDecimal("1"), new BigDecimal("10"), new BigDecimal("10"),
+                new BigDecimal("-1"), new BigDecimal("50.00"), "JPY");
+        given(accountRepo.findLatestPerAccount()).willReturn(List.of());
+        given(ibkrRepo.findLatest()).willReturn(Optional.empty());
+        given(tradeRepo.findAll()).willReturn(List.of(usd, jpy));
+        given(fxRepo.load()).willReturn(FxRates.of(Map.of("USD", new BigDecimal("0.90"))));
+
+        PortfolioView view = sut.getPortfolio();
+
+        assertThat(view.realisedPnlRows()).hasSize(2);
+        assertThat(view.realisedPnlRows().get(0).realisedPnlChf()).isEqualByComparingTo("90.00");
+        assertThat(view.realisedPnlRows().get(0).fxFallback()).isFalse();
+        assertThat(view.realisedPnlRows().get(1).fxFallback()).isTrue();
+    }
+
+    // T.SVC7 (#21): trades inside the latest snapshot are ignored
+    @Test
+    void getPortfolio_snapshotTradesIgnored() {
+        var snapTrade = new IbkrTrade("AAPL", LocalDateTime.of(2024, 11, 10, 9, 30),
+                new BigDecimal("5"), new BigDecimal("150.00"), new BigDecimal("750.00"),
+                new BigDecimal("-3.00"), new BigDecimal("100.00"), "USD");
+        var snapshot = new IbkrSnapshot(LocalDate.of(2024, 12, 1), List.of(), List.of(snapTrade));
+        given(accountRepo.findLatestPerAccount()).willReturn(List.of());
+        given(ibkrRepo.findLatest()).willReturn(Optional.of(snapshot));
+        given(tradeRepo.findAll()).willReturn(List.of());
+        given(fxRepo.load()).willReturn(FxRates.of(Map.of("USD", new BigDecimal("0.90"))));
+
+        PortfolioView view = sut.getPortfolio();
+
+        assertThat(view.realisedPnlRows()).isEmpty();
+        assertThat(view.realisedPnlSubtotalChf()).isEqualByComparingTo(BigDecimal.ZERO);
+    }
+
+    // T.SVC8 (#21): empty trade repository with a snapshot present leaves holdings unchanged
+    @Test
+    void getPortfolio_noTradesWithSnapshot_holdingsUnchanged() {
+        var position = new IbkrPosition(
+                "AAPL", "Apple Inc", "STK", "USD",
+                new BigDecimal("10"), new BigDecimal("1500.00"), new BigDecimal("100.00"),
+                new BigDecimal("1000.00"), new BigDecimal("100.00"), LocalDate.of(2024, 12, 1));
+        var snapshot = new IbkrSnapshot(LocalDate.of(2024, 12, 1), List.of(position), List.of());
+        given(accountRepo.findLatestPerAccount()).willReturn(List.of());
+        given(ibkrRepo.findLatest()).willReturn(Optional.of(snapshot));
+        given(tradeRepo.findAll()).willReturn(List.of());
+        given(fxRepo.load()).willReturn(FxRates.of(Map.of("USD", new BigDecimal("0.90"))));
+
+        PortfolioView view = sut.getPortfolio();
+
+        assertThat(view.ibkrHoldingRows()).hasSize(1);
+        assertThat(view.ibkrHoldingsSubtotalChf()).isEqualByComparingTo("900.00");
+        assertThat(view.realisedPnlRows()).isEmpty();
+        assertThat(view.realisedPnlSubtotalChf()).isEqualByComparingTo(BigDecimal.ZERO);
     }
 
 }

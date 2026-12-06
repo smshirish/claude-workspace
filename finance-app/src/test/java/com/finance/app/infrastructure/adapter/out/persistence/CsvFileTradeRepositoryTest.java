@@ -1,0 +1,88 @@
+package com.finance.app.infrastructure.adapter.out.persistence;
+
+import com.finance.app.domain.model.IbkrTrade;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Stream;
+
+import static com.finance.app.testsupport.TradeTestSupport.trade;
+import static com.finance.app.testsupport.TradeTestSupport.tradeId;
+import static org.assertj.core.api.Assertions.assertThat;
+
+class CsvFileTradeRepositoryTest {
+
+    @TempDir Path dir;
+
+    private static final LocalDateTime T = LocalDateTime.of(2026, 8, 9, 19, 59);
+
+    // T.CTR1
+    @Test
+    void findAll_missingFile_returnsEmptyList() {
+        assertThat(new CsvFileTradeRepository(dir.resolve("trades.csv")).findAll()).isEmpty();
+    }
+
+    // T.CTR2
+    @Test
+    void roundTrip_keepsPrecisionAndNullAndNonNullTradeId() {
+        var repo = new CsvFileTradeRepository(dir.resolve("nested/trades.csv"));
+        var a = trade("AAPL", T, "-10.50", "150.123456789", "-16.329664", "-1.2", "0.000001", "USD", "T1");
+        var b = trade("MSFT", T.plusDays(1), "5", "400", "2000", "-1", "25.5", "USD", null);
+
+        repo.replaceAll(List.of(a, b));
+        List<IbkrTrade> read = repo.findAll();
+
+        assertThat(read).hasSize(2);
+        assertThat(read.get(0).symbol()).isEqualTo("AAPL");
+        assertThat(read.get(0).dateTime()).isEqualTo(T);
+        assertThat(read.get(0).quantity().toPlainString()).isEqualTo("-10.50");
+        assertThat(read.get(0).tradePrice().toPlainString()).isEqualTo("150.123456789");
+        assertThat(read.get(0).proceeds().toPlainString()).isEqualTo("-16.329664");
+        assertThat(read.get(0).realisedPnl().toPlainString()).isEqualTo("0.000001");
+        assertThat(tradeId(read.get(0))).isEqualTo("T1");
+        assertThat(read.get(1).symbol()).isEqualTo("MSFT");
+        assertThat(tradeId(read.get(1))).isNull();
+    }
+
+    // T.CTR3
+    @Test
+    void findAll_oldEightColumnFile_readsWithNullTradeId() throws IOException {
+        Path f = dir.resolve("trades.csv");
+        Files.writeString(f, "symbol,dateTime,quantity,tradePrice,proceeds,commission,realisedPnl,currency\n"
+                + "AAPL,2026-08-09T19:59,5,150,750,-1,10,USD\n");
+
+        List<IbkrTrade> read = new CsvFileTradeRepository(f).findAll();
+
+        assertThat(read).hasSize(1);
+        assertThat(read.get(0).symbol()).isEqualTo("AAPL");
+        assertThat(tradeId(read.get(0))).isNull();
+    }
+
+    // T.CTR4
+    @Test
+    void replaceAll_secondCallReplacesAndDoesNotAppend() {
+        var repo = new CsvFileTradeRepository(dir.resolve("trades.csv"));
+        repo.replaceAll(List.of(trade("A", T, "1", "1", "T1"), trade("B", T, "1", "1", "T2"), trade("C", T, "1", "1", "T3")));
+
+        repo.replaceAll(List.of(trade("D", T, "1", "1", "T4")));
+
+        assertThat(repo.findAll()).extracting(IbkrTrade::symbol).containsExactly("D");
+    }
+
+    // T.CTR5
+    @Test
+    void replaceAll_leavesNoTmpFileBehind() throws IOException {
+        var repo = new CsvFileTradeRepository(dir.resolve("trades.csv"));
+
+        repo.replaceAll(List.of(trade("A", T, "1", "1", "T1")));
+
+        try (Stream<Path> s = Files.list(dir)) {
+            assertThat(s.map(p -> p.getFileName().toString())).containsExactly("trades.csv");
+        }
+    }
+}
