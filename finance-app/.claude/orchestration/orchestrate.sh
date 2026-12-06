@@ -6,7 +6,7 @@
 # not by prompt convention.
 #
 # Usage: orchestrate.sh <FeatureName> --item <issue#> [--from <stage> | --stage <stage> [--no-loop]] [--force|-f]
-#   --item <issue#>  work item folder: all documents and state live in docs/work-items/<issue#>/
+#   --item <issue#>  work item: documents in docs/work-items/<issue#>/, agent artifacts in pipeline/work-items/<issue#>/
 #   (no flag)        resume after the last completed stage (fresh run if none)
 #   --from <stage>   start at <stage>, then continue through the pipeline
 #   --stage <stage>  run only <stage>, then exit
@@ -17,11 +17,13 @@
 # Exit codes: 0 pass | 1 stage failed | 2 escalated to human (retries or budget
 # exhausted) | 3 checkpoint/state refused | 4 pre-flight failed | 64 usage error
 #
-# Work item layout (docs/work-items.md): request.md, requirements.md, design.md (live),
-# requirements-review.md, design-review.md, code-review.md (records), handoff.md (status), cost.md,
-# result.json + workflow-state.json (gitignored). ADRs extracted in design review go to docs/adr/.
+# Work item layout (docs/work-items.md):
+#   docs/work-items/<id>/      request.md, requirements.md, design.md (live),
+#                              requirements-review.md, design-review.md, code-review.md (records)
+#   pipeline/work-items/<id>/  handoff.md (status), cost.md, result.json + workflow-state.json (gitignored)
+# ADRs extracted in design review go to docs/adr/.
 #
-# Env: MAX_COST_USD (default 10) — per-feature spend cap, summed over docs/work-items/<id>/cost.md.
+# Env: MAX_COST_USD (default 10) — per-feature spend cap, summed over pipeline/work-items/<id>/cost.md.
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -92,14 +94,15 @@ while (( $# )); do
 done
 (( ${#ARGS[@]} == 1 )) || usage "exactly one <FeatureName> required"
 FEATURE="${ARGS[0]}"
-[[ "$ITEM" =~ ^[0-9]+$ ]] || usage "--item <issue#> required (numeric GitHub issue; folder docs/work-items/<issue#>/)"
+[[ "$ITEM" =~ ^[0-9]+$ ]] || usage "--item <issue#> required (numeric GitHub issue; folders docs/work-items/<issue#>/ and pipeline/work-items/<issue#>/)"
 [[ -n "$FROM" && -n "$ONLY" ]] && usage "--from and --stage are mutually exclusive"
 for s in "$FROM" "$ONLY"; do
   [[ -z "$s" || "$(stage_index "$s")" != "-1" ]] || usage "unknown stage '$s' (valid: ${STAGES[*]})"
 done
 (( NO_LOOP )) && [[ "$ONLY" != "reviewer" ]] && usage "--no-loop only applies to --stage reviewer"
 
-WI="docs/work-items/$ITEM"
+WI="docs/work-items/$ITEM"            # design documents and review records
+PI="$PIPELINE/work-items/$ITEM"       # agent artifacts
 TEMPLATES="templates"
 REQUEST_DOC="$WI/request.md"
 REQ_FILE="$WI/requirements.md"
@@ -107,10 +110,10 @@ DESIGN_FILE="$WI/design.md"
 REQ_REVIEW_FILE="$WI/requirements-review.md"
 DESIGN_REVIEW_FILE="$WI/design-review.md"
 REVIEW_FILE="$WI/code-review.md"   # code review rounds (reviewer stage)
-HANDOFF_FILE="$WI/handoff.md"
-COST_FILE="$WI/cost.md"
-STATE_FILE="$WI/workflow-state.json"
-RESULT_FILE="$WI/result.json"
+HANDOFF_FILE="$PI/handoff.md"
+COST_FILE="$PI/cost.md"
+STATE_FILE="$PI/workflow-state.json"
+RESULT_FILE="$PI/result.json"
 SPEC_DOCS="$REQ_FILE and $DESIGN_FILE (plus any ADRs linked from $DESIGN_FILE under docs/adr/)"
 BRANCH="feature/${FEATURE}"
 
@@ -175,9 +178,13 @@ preflight() {
   for t in claude jq mvn git; do command -v "$t" >/dev/null || errs+=("'$t' not on PATH"); done
   git config user.name  >/dev/null || errs+=("git user.name not set — run: git config user.name \"<name>\"")
   git config user.email >/dev/null || errs+=("git user.email not set — run: git config user.email \"<email>\"")
-  # pipeline/, the cost log and the handoff log are orchestrator-owned; anything else would be swept
-  # into stage commits. --untracked-files=all so a new docs/work-items/<id>/ folder is listed file by file.
-  local dirty; dirty=$(git status --porcelain --untracked-files=all | grep -vE "(^| |/)$PIPELINE/|$COST_FILE\$|$HANDOFF_FILE\$" || true)
+  # This item's artifacts ($PI/) and top-level pipeline/ debris are orchestrator-owned; anything else,
+  # including another item's pipeline/work-items/<id>/, would be swept into stage commits.
+  # --untracked-files=all so a new folder is listed file by file. Porcelain paths are relative to the
+  # repo root, so match from the path start (after "XY " or a rename's "-> ", optionally quoted).
+  local pfx; pfx=$(git rev-parse --show-prefix)
+  local dirty; dirty=$(git status --porcelain --untracked-files=all \
+    | grep -vE "(^.. |-> )\"?$pfx($PI/|$PIPELINE/[^/]+\$|$PIPELINE/archive/)" || true)
   if [[ -n "$dirty" ]]; then
     local hint="commit or stash"
     [[ "$STATUS" == escalated || "$STATUS" == failed ]] && \
@@ -208,7 +215,7 @@ commit_stage() {
   ensure_branch
   git add -A
   # Scope: a stage must not commit another work item's files.
-  local foreign; foreign=$(git diff --cached --name-only | grep -E '^finance-app/docs/work-items/[^/]+/' | grep -vF "finance-app/$WI/" || true)
+  local foreign; foreign=$(git diff --cached --name-only | grep -E '^finance-app/(docs|pipeline)/work-items/[^/]+/' | grep -vF -e "finance-app/$WI/" -e "finance-app/$PI/" || true)
   [[ -z "$foreign" ]] || { git reset -q; escalate "OUT OF SCOPE: staged files belong to another work item — nothing committed:
 $foreign"; }
   if ! git diff --cached --quiet; then
@@ -320,7 +327,7 @@ stage_spec() {
   [[ "$REQUEST_FILE" == "$REQUEST_DOC" ]] || { cp "$REQUEST_FILE" "$REQUEST_DOC"; REQUEST_FILE="$REQUEST_DOC"; }
   local spec_prompt
   spec_prompt=$(cat <<EOF
-Follow .claude/rules/spec.md and docs/work-items.md. Feature: $FEATURE. Work item: $WI (GitHub issue #$ITEM).
+Follow .claude/rules/spec.md and docs/work-items.md. Feature: $FEATURE. Work item: $WI, agent artifacts in $PI (GitHub issue #$ITEM).
 
 Request (from $REQUEST_FILE):
 $(cat "$REQUEST_FILE")
@@ -349,7 +356,7 @@ PASS = approved as-is or with changes you applied. FAIL only if a human must dec
 
 stage_requirements_review() {
   write_state "requirements_review"
-  run_agent "spec-agent" "Follow .claude/rules/doc-review.md and docs/work-items.md. Feature: $FEATURE. Work item: $WI (GitHub issue #$ITEM).
+  run_agent "spec-agent" "Follow .claude/rules/doc-review.md and docs/work-items.md. Feature: $FEATURE. Work item: $WI, agent artifacts in $PI (GitHub issue #$ITEM).
 Review $REQ_FILE against $REQUEST_DOC as a simplicity rebuttal: challenge anything not needed for the request.
 Write the review record to $REQ_REVIEW_FILE (from $TEMPLATES/requirements-review.md).
 Apply the accepted changes to $REQ_FILE (the live document) and list them under \"Accepted changes\" in the review. Do not copy requirement text into the review.
@@ -363,7 +370,7 @@ $(review_contract requirements_review)" 1 "${REVIEW_MODEL[requirements_review]}"
 
 stage_design() {
   write_state "design"
-  run_agent "spec-agent" "Follow .claude/rules/spec.md and docs/work-items.md. Feature: $FEATURE. Work item: $WI (GitHub issue #$ITEM).
+  run_agent "spec-agent" "Follow .claude/rules/spec.md and docs/work-items.md. Feature: $FEATURE. Work item: $WI, agent artifacts in $PI (GitHub issue #$ITEM).
 Read $REQ_FILE (reviewed; the live source of truth) and docs/adr/ for related decisions.
 Write $DESIGN_FILE (from $TEMPLATES/design.md): components, data flow, and a \"Test approach\" section listing
 the unit/MockMvc test scenarios and the E2E scenarios (including the UI states to screenshot). Link related ADRs under \"Related ADRs\".
@@ -378,7 +385,7 @@ When done, write $RESULT_FILE as {\"stage\":\"design\",\"result\":\"PASS\",\"sum
 
 stage_design_review() {
   write_state "design_review"
-  run_agent "spec-agent" "Follow .claude/rules/doc-review.md, docs/work-items.md and docs/adr/agent-instructions.md. Feature: $FEATURE. Work item: $WI (GitHub issue #$ITEM).
+  run_agent "spec-agent" "Follow .claude/rules/doc-review.md, docs/work-items.md and docs/adr/agent-instructions.md. Feature: $FEATURE. Work item: $WI, agent artifacts in $PI (GitHub issue #$ITEM).
 Review $DESIGN_FILE against $REQ_FILE: alignment, simplicity, correctness/completeness, and whether the \"Test approach\" covers every acceptance criterion.
 Write the review record to $DESIGN_REVIEW_FILE (from $TEMPLATES/design-review.md).
 Apply the accepted changes to $DESIGN_FILE and list them under \"Accepted changes\" in the review. Do not copy design text into the review.
@@ -488,7 +495,7 @@ Write $RESULT_FILE as {\"stage\":\"e2e\",\"result\":\"PASS|FAIL\",\"summary\":\"
 }
 
 # --- Main ---
-mkdir -p "$PIPELINE" "$WI"
+mkdir -p "$PIPELINE" "$WI" "$PI"
 load_state
 
 # Decide the first stage to run.
