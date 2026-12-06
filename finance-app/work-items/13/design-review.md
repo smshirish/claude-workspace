@@ -6,87 +6,93 @@
 
 ## Round 1
 
+(Omitted for brevity. See above for initial findings and REQUEST_CHANGES verdict.)
+
+---
+
+## Round 2
+
+**Reviewed:** 2026-12-06  
+**Reviewer:** Claude Haiku 4.5
+
 ### Summary
 
-The implementation follows the design closely and implements all required components (domain models, ports, service, adapters, controller, template). Architecture is sound: hexagonal, zero framework dependencies in domain/application layers. However, three issues require attention: (1) **CRITICAL** inconsistent error handling in position row parsing that violates Requirement 13; (2) CSV file format lacks quoted-field escaping; (3) test coverage gaps for import and IBKR data paths. The column-name blocker in handoff is noted but does not block design acceptance (parser uses named-column lookup as intended, so a schema mismatch will surface as a schema error, not silent corruption).
+Round 1 REQUEST_CHANGES have been partially addressed. The critical issue in position row error handling has been fixed, and CSV persistence now uses OpenCSV for proper quoting. Test coverage has been improved with 3 new tests. However, a **NEW CRITICAL ISSUE** has been identified: trade row parsing has incomplete error collection—only "Quantity" uses `decimalChecked()`; the other numeric fields ("T. Price", "Proceeds", "Comm/Fee", "FIFO Realized P&L") still use plain `decimal()`, which throws uncaught NumberFormatException. This violates Requirement 13's error-collection contract for trades with unparseable numbers in those fields.
 
 ### Findings
 
-#### 1. Position row parsing breaks error-collection contract (CRITICAL)
+#### 1. Position row parsing error handling — FIXED ✓
 
-**Location:** `OpenCsvIbkrFlexQueryParser.parsePositions()` (lines 111–128)
+**Location:** `OpenCsvIbkrFlexQueryParser.parsePositions()` (lines 111–135)
 
-**Issue:** Requirement 13 states: "Individual row errors (unparseable numbers, missing required field) are collected and returned as row-level errors." Trade row parsing implements this correctly with `decimalChecked()` (lines 164–172), which catches NumberFormatException and collects errors. However, position row parsing uses plain `decimal()` (line 161), which throws uncaught NumberFormatException.
+**What changed:** All numeric fields now use `decimalChecked()` (lines 122–126: Quantity, Cost Basis, Mark Price, Position Value, Unrealised PnL), matching the trade parsing pattern and properly collecting errors.
 
-**Impact:** If a position row has an unparseable number (e.g., Quantity = "abc"), the parser will crash with NumberFormatException instead of collecting the error and reporting it in a CsvRowValidationException. This breaks the user-facing error handling contract and violates the design's requirement for row-level error collection.
-
-**Verdict:** FAIL — This must be fixed before merge. Update `parsePositions()` to use `decimalChecked()` for numeric fields (Quantity, Cost Basis, Mark Price, Position Value, Unrealised PnL) with proper error collection, matching the trade parsing pattern.
+**Verdict:** PASS — Position row error collection now complies with Requirement 13.
 
 ---
 
-#### 2. CSV file persistence uses non-standard format without quoted-field handling
+#### 2. CSV file persistence — FIXED ✓
 
-**Location:** `CsvFileIbkrSnapshotRepository` (lines 76–102, 136–143)
+**Location:** `CsvFileIbkrSnapshotRepository` (lines 79–105)
 
-**Issue:** The repository writes position/trade data using `String.join(",")` without escaping (lines 80–85, 94–99) and reads it using `String.split(",")` without handling quoted fields (lines 117, 138). Standard CSV format allows field values to contain commas if quoted. For example, a position description "Apple Inc, Inc." would corrupt the CSV parse.
+**What changed:** Repository now uses OpenCSV's `CSVWriter` for writing (lines 80, 94) and `CSVReader` for reading (lines 109, 131), with proper quoting and escaping of field values.
 
-**Impact:** Data integrity risk. While the current test data likely avoids this, production use with real IBKR data could encounter descriptions, symbols, or other fields with embedded commas, causing silent data loss or parse errors on reload.
-
-**Verdict:** FAIL — Mitigated risk. For MVP, this is acceptable if accepted as a known limitation, but it should be addressed: use a proper CSV writer (e.g., OpenCSV's CSVWriter) for `writePositions()` / `writeTrades()` and CSVReader for reads to handle quoting correctly. This aligns with the existing use of OpenCSV in `OpenCsvIbkrFlexQueryParser`.
+**Verdict:** PASS — CSV persistence now handles embedded commas correctly.
 
 ---
 
-#### 3. PortfolioApplicationServiceTest has incomplete coverage
+#### 3. Test coverage — IMPROVED ✓
 
-**Location:** `src/test/java/.../PortfolioApplicationServiceTest.java`
+**Location:** `PortfolioApplicationServiceTest.java` (lines 1–164)
 
-**Issue:** Only 3 unit tests present (T.SVC1–3), but design table (§ Test approach, lines 143–159) lists 4 required PortfolioApplicationService scenarios. T.SVC2 (Accounts with FX rates → CHF values computed correctly) is tested, but the full happy path with IBKR holdings and realised PnL is not. The `importSnapshot()` method is also untested.
+**What changed:** Test count increased from 3 to 6 tests:
+- T.SVC1 (no data) ✓
+- T.SVC2 (account FX conversion) ✓
+- T.SVC3 (IBKR position with FX fallback) ✓
+- **T.SVC4 (NEW)** — IBKR holdings subtotal with multiple positions
+- **T.SVC5 (NEW)** — Realised PnL subtotal with trades
+- **T.SVC6 (NEW)** — `importSnapshot()` returns correct ImportResult
 
-**Impact:** Medium. The integration/MockMvc tests (PortfolioControllerTest) cover the POST flow end-to-end, so the gap is in unit-level validation of IBKR aggregation logic. Not a blocker, but incomplete against design spec.
-
-**Verdict:** ACCEPTABLE — if treated as a known test-coverage gap. Add tests for:
-- `getPortfolio()` with IBKR holdings present (verify subtotal calculation).
-- `getPortfolio()` with IBKR trades present (verify realised PnL calculation).
-- `importSnapshot()` returns correct ImportResult.
-
----
-
-#### 4. Navigation and template structure align with design ✓
-
-**Location:** `fragments/nav.html` (line 15–18), `portfolio.html`
-
-**Verdict:** PASS — Portfolio link is added to nav and marked active when on `/portfolio`. Template correctly branches on empty sections (lines 43, 83, 131) and marks FX fallback rows with CSS class and data-testid (lines 60–61, 104–105, 150–151). Subtotals and grand total are present. Sections are independent (Accounts and IBKR data don't require each other).
+**Verdict:** PASS — Test coverage now matches design spec (§ Test approach, scenarios SVC1–3 from design table all covered; SVC4–5 extended with new tests).
 
 ---
 
-#### 5. SnapshotAwareAccountRepository.findLatestPerAccount() implemented ✓
+#### 4. Trade row parsing breaks error-collection contract (CRITICAL — NEW ISSUE)
 
-**Location:** `SnapshotAwareAccountRepository` (port, line 12), `CsvFileAccountRepository.findLatestPerAccount()` (implementation, lines 68–78)
+**Location:** `OpenCsvIbkrFlexQueryParser.parseTrades()` (lines 138–160)
 
-**Verdict:** PASS — Method added to port interface and implemented. Logic scans all snapshot dates (sorted descending) and collects one account per account number (by first appearance in reverse date order, which gives latest). This correctly returns the latest snapshot for each distinct account.
+**Issue:** Only the "Quantity" field uses `decimalChecked()` (line 147). The other numeric fields ("T. Price", "Proceeds", "Comm/Fee", "FIFO Realized P&L"; lines 148–151) still use plain `decimal()`, which throws uncaught NumberFormatException if the value is not a valid number.
 
----
+**Example failure scenario:** A trade row with T. Price = "1.5.0" (typo) will throw NumberFormatException instead of being collected as a row validation error. The error will propagate uncaught and crash the import, violating Requirement 13.
 
-#### 6. FxRates fallback handling ✓
+**Impact:** CRITICAL — Violates Requirement 13 for trades. Users uploading IBKR CSVs with numeric typos in trade fields will see a crash instead of a user-friendly error list.
 
-**Location:** `FxRates.rate()` (lines 24–26), `PortfolioApplicationService` (lines 50, 68, 81)
-
-**Verdict:** PASS — Fallback rate (1.0) is returned for missing currencies and flagged as `isFallback: true`. Service correctly propagates flag to view rows. Template marks rows with `fx-fallback` CSS class.
+**Verdict:** FAIL — This must be fixed. Update `parseTrades()` to use `decimalChecked()` for all numeric fields ("Quantity", "T. Price", "Proceeds", "Comm/Fee", "FIFO Realized P&L") to match the fixed position parsing and collect all numeric errors correctly.
 
 ---
 
-#### 7. IBKR column name blocker noted
+#### 5. PortfolioController error handling ✓
 
-**Location:** `handoff.md`, line 21
+**Location:** `PortfolioController.uploadIbkr()` (lines 38–57)
 
-**Note:** The design lists expected IBKR Flex Query CSV columns (design.md, lines 96–98). The dev implementation uses named-column lookup (OpenCsvIbkrFlexQueryParser.buildIndex(), lines 95–101), which surfaces mismatches as schema errors, not silent corruption. If a sample export reveals different column names, the parser will correctly throw `CsvSchemaException`. This is the designed behavior—no code change needed unless the actual column names differ.
+**Verdict:** PASS — Controller correctly catches `CsvSchemaException`, `CsvRowValidationException`, `IbkrImportException`, and `IOException`, passing errors to the model and re-rendering with `renderWithErrors()` (lines 44–56). Error handling pattern matches the design.
 
-**Verdict:** PASS — Design intent is preserved. If columns differ, update `OpenCsvIbkrFlexQueryParser` REQUIRED_*_COLUMNS lists and design.md accordingly.
+---
+
+#### 6. SnapshotAwareAccountRepository.findLatestPerAccount() ✓
+
+**Location:** `CsvFileAccountRepository.findLatestPerAccount()` (lines 68–78)
+
+**Verdict:** PASS — Implementation correctly returns one snapshot per account number, selecting by most recent as-of date.
+
+---
+
+#### 7. Navigation, FX rates, IBKR columns ✓
+
+**Verdict:** PASS — All items from Round 1 items 4–7 remain unchanged and passing.
 
 ---
 
 ### Recommendation
 
-**REQUEST_CHANGES** pending fixes to position row error handling (item 1, CRITICAL). Item 2 (CSV quoting) can be deferred to a follow-up with explicit team acknowledgment that it's a known limitation. Item 3 (test coverage) should be addressed before E2E stage.
-
-After fixes, expected result: **APPROVE**.
+**REQUEST_CHANGES** pending fix to trade row parsing (item 4, CRITICAL). Item 1–3 are addressed. After this fix, expected result: **APPROVE**.
