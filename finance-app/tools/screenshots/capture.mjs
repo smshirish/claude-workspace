@@ -283,6 +283,19 @@ async function capturePortfolio(page) {
   clearIbkr();
 }
 
+async function captureTotalRowStyling(page) {
+  const dir = path.join(OUT_DIR, 'G_total_row_styling');
+  ensureDir(dir);
+  console.log('\n[G] Total row styling (ADR 0001)');
+
+  await importCsv(page, FIXTURE_CSV);   // accounts fixture; IBKR files were cleared by capturePortfolio
+  await page.goto(`${BASE_URL}/accounts`);
+  await shot(page, dir, '01_accounts_total_row.png');
+
+  await page.goto(`${BASE_URL}/portfolio`);
+  await shot(page, dir, '02_portfolio_tables.png');
+}
+
 async function captureDashboard(page) {
   const dir = path.join(OUT_DIR, 'dashboard');
   ensureDir(dir);
@@ -313,6 +326,7 @@ await captureAsOfDate(page);
 await captureCsvImport(page);
 await captureCsvValidation(page);
 await captureFeatureE(page);
+await captureTotalRowStyling(page);
 
 await browser.close();
 console.log(`\nDone. Screenshots saved to: ${OUT_DIR}`);

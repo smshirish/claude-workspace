@@ -244,25 +244,24 @@ body {
     border-radius: 8px;
 }
 
-.accounts-table-wrapper {
+/* Shared table style — ADR 0001: every data table uses .table-card + .data-table; totals use .total-row */
+.table-card {
     background: #ffffff;
     border-radius: 10px;
     box-shadow: 0 2px 8px rgba(0,0,0,0.07);
-    overflow: hidden;
+    overflow-x: auto;
+    margin-bottom: 1.5rem;
 }
 
-.accounts-table {
+.data-table {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.9rem;
 }
 
-.accounts-table thead {
+.data-table thead th {
     background: #2b6cb0;
     color: #ffffff;
-}
-
-.accounts-table thead th {
     padding: 12px 16px;
     text-align: left;
     font-weight: 600;
@@ -271,35 +270,43 @@ body {
     font-size: 0.78rem;
 }
 
-.accounts-table tbody tr {
+.data-table tbody tr {
     border-bottom: 1px solid #edf2f7;
     transition: background 0.1s;
 }
 
-.accounts-table tbody tr:last-child {
+.data-table tbody tr:last-child {
     border-bottom: none;
 }
 
-.accounts-table tbody tr:hover {
+.data-table tbody tr:hover {
     background: #ebf4ff;
 }
 
-.accounts-table tbody tr:nth-child(even) {
+.data-table tbody tr:nth-child(even) {
     background: #f7fafc;
 }
 
-.accounts-table tbody tr:nth-child(even):hover {
+.data-table tbody tr:nth-child(even):hover {
     background: #ebf4ff;
 }
 
-.accounts-table td {
+.data-table td {
     padding: 12px 16px;
     color: #4a5568;
 }
 
-.accounts-table td:first-child {
+.data-table td:first-child {
     font-weight: 600;
     color: #2d3748;
+}
+
+/* (0,2,2) beats .data-table td:first-child (0,2,1) and .balance-cell (0,1,0); background on td, not tr */
+.data-table tr.total-row td {
+    font-weight: 700;
+    background: #ebf4ff;
+    color: #2c5282;
+    border-top: 2px solid #2b6cb0;
 }
 
 .balance-cell {

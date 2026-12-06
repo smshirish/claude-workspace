@@ -19,6 +19,7 @@
 ## Open items
 
 - **[BLOCKER — IBKR CSV columns]** Exact Flex Query CSV column names and multi-section structure must be confirmed from a sample export before `OpenCsvIbkrFlexQueryParser` can be finalised. The design documents the expected format; the dev agent must verify against a real export and adjust the parser's column map accordingly. If the structure differs materially, update `design.md` and record an ADR.
+  - How to create the Flex Query and send a sanitised sample: `docs/work-items/13/ibkr-flex-query-guide.md` (added 2026-12-06 via #19 branch). The guide expects the real Flex CSV to differ (row-type/section-code columns, field-code headers).
 
 ## What's done
 

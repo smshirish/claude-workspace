@@ -67,8 +67,8 @@
     <p>No accounts imported yet. Upload a CSV file to get started.</p>
 </div>
 
-<div th:unless="${#lists.isEmpty(accounts)}" class="accounts-table-wrapper">
-<table class="accounts-table" data-testid="accounts-table">
+<div th:unless="${#lists.isEmpty(accounts)}" class="table-card">
+<table class="data-table" data-testid="accounts-table">
     <thead>
     <tr>
         <th><a data-testid="sort-bankName"
@@ -100,8 +100,8 @@
     </tr>
     </tbody>
     <tfoot>
-    <tr>
-        <td colspan="3">Total</td>
+    <tr class="total-row" data-testid="accounts-total-row">
+        <td colspan="3" data-testid="accounts-total-label"><span aria-hidden="true">Σ</span> Total</td>
         <td class="balance-cell" th:text="${totalBalance}" data-testid="accounts-total-balance"></td>
         <td></td>
         <td></td>
