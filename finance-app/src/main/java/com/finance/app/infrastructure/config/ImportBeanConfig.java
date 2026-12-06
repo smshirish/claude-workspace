@@ -2,8 +2,6 @@ package com.finance.app.infrastructure.config;
 
 import com.finance.app.application.service.ImportApplicationService;
 import com.finance.app.application.service.ImportPluginRegistry;
-import com.finance.app.domain.port.in.ConfirmImportUseCase;
-import com.finance.app.domain.port.in.PreviewImportUseCase;
 import com.finance.app.domain.port.out.IbkrSnapshotRepository;
 import com.finance.app.infrastructure.adapter.out.importing.IbkrActivityStatementPlugin;
 import com.finance.app.infrastructure.adapter.out.importing.IbkrFlexQueryPlugin;
@@ -27,17 +25,10 @@ public class ImportBeanConfig {
         return new PortfolioImportTarget(repository);
     }
 
-    // Each port is exposed as a method-reference bean so injection by type is unambiguous
-    // (the service itself implements both ports).
+    // One instance implements both PreviewImportUseCase and ConfirmImportUseCase.
     @Bean
-    public PreviewImportUseCase previewImportUseCase(ImportPluginRegistry registry,
-                                                     PortfolioImportTarget portfolioTarget) {
-        return new ImportApplicationService(registry, List.of(portfolioTarget))::preview;
-    }
-
-    @Bean
-    public ConfirmImportUseCase confirmImportUseCase(ImportPluginRegistry registry,
-                                                     PortfolioImportTarget portfolioTarget) {
-        return new ImportApplicationService(registry, List.of(portfolioTarget))::confirm;
+    public ImportApplicationService importApplicationService(ImportPluginRegistry registry,
+                                                             PortfolioImportTarget portfolioTarget) {
+        return new ImportApplicationService(registry, List.of(portfolioTarget));
     }
 }
