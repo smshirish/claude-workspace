@@ -44,8 +44,8 @@ Full workflow details (load only when needed):
 - Automated pipeline: `docs/agentic-workflow.md`
 - Interactive workflow: `docs/ai-workflow.md`
 
-## Agentic Pipeline (Spec -> Test -> Dev -> Review -> E2E)
+## Agentic Pipeline (Spec -> Req review -> Design -> Design review -> Test -> Dev -> Code review -> E2E)
 - Driver: `.claude/orchestration/orchestrate.sh <FeatureName> --item <issue#>` — runs each stage as a separate headless `claude -p` process with its own `.claude/orchestration/settings/*.json` (write-scope enforced via `permissions.deny`, not prompt convention).
-- Roles: Spec Agent (`.claude/rules/spec.md`) -> Unit Test Agent (`.claude/rules/testing.md`) -> Dev Agent (`.claude/rules/dev.md`, retries up to 3x against failing tests) -> Reviewer (`.claude/rules/reviewer.md`, read-only rubber duck, up to 3 request-changes rounds) -> E2E Agent (`.claude/rules/e2e.md`).
-- Documents and state: `work-items/<issue#>/` (request, requirements, design, design-review, handoff, cost; `workflow-state.json` and `result.json` gitignored) — outside `.claude/`, which is a hardcoded-protected path headless agents can never write into. `pipeline/` holds only run debris and requirements-agent's `REQUEST_<Feature>.md`.
+- Roles: Spec Agent (`.claude/rules/spec.md`; also runs requirements review, design and design review per `.claude/rules/doc-review.md`) -> Unit Test Agent (`.claude/rules/testing.md`) -> Dev Agent (`.claude/rules/dev.md`, retries up to 3x against failing tests) -> Reviewer (`.claude/rules/reviewer.md`, read-only rubber duck, up to 3 request-changes rounds) -> E2E Agent (`.claude/rules/e2e.md`).
+- Documents and state: `work-items/<issue#>/` (request, requirements, requirements-review, design, design-review, code-review, handoff, cost; `workflow-state.json` and `result.json` gitignored) — outside `.claude/`, which is a hardcoded-protected path headless agents can never write into. `pipeline/` holds only run debris and requirements-agent's `REQUEST_<Feature>.md`.
 - Git: orchestrator commits per stage on `feature/<Feature>`. Agents may push so work is not lost. Agents must not merge.

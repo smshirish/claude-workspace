@@ -11,9 +11,9 @@
 - [ ] Requirements review
 - [x] Design
 - [ ] Design review
-- [x] Implementation (review round 1 fix applied, not yet re-reviewed)
+- [x] Implementation (code review approved, round 2 — `code-review.md`)
 - [x] Tests (unit; all pass)
-- [ ] E2E
+- [x] E2E (24/24)
 - [ ] Done
 
 ## Open items
@@ -35,17 +35,10 @@
 
 ## Next
 
-**Paused 2026-12-05 22:09 UTC** — pipeline hit the per-feature budget ($10.39 > $10) after the round-1 dev fix. Resume at review round 2, with a higher cap (spend is summed over `cost.md`):
-
-    MAX_COST_USD=20 .claude/orchestration/orchestrate.sh Portfolio --item 13 --from reviewer
-
-Remaining: review (up to 3 rounds), then E2E.
-
-Original plan (superseded by the above):
-- Requirements review agent: review `requirements.md` against `request.md`.
-- Design review agent: review `design.md`; extract any load-bearing decisions to `docs/adr/` (especially the IBKR CSV parsing strategy and snapshot file-naming convention).
-- Unit Test agent: write stubs and tests per `design.md § Test approach`.
-- Dev agent: implement per `design.md`.
+Pipeline finished 2026-12-06 and merged into `claude-101` (`70db91e`). Remaining before closing #13:
+- Confirm IBKR CSV column names against a real Flex Query export (open item above).
+- Document that `~/.finance-app/data/fx-rates.json` must be created by the user.
+- Requirements and design reviews were never run (the pipeline had no such stages then). Decide whether to run them retroactively — they would also write the ADRs noted below.
 
 ## Notes
 

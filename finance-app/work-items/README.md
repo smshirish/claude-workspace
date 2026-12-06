@@ -15,6 +15,7 @@ Documents are split into two categories. See `../docs/work-items.md` for the ful
 | `requirements-review.md` | Rebuttal review focused on simplicity |
 | `design.md` | Plan / design document |
 | `design-review.md` | Review of the design |
+| `code-review.md` | Code review rounds (pipeline reviewer) |
 
 ## Agent artifacts
 

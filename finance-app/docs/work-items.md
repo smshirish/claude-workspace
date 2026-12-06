@@ -39,6 +39,7 @@ finance-app/work-items/
     requirements-review.md          # record
     design.md                       # live
     design-review.md                # record
+    code-review.md                  # record (pipeline reviewer rounds)
     handoff.md                      # status + open items
     cost.md
     result.json
@@ -71,6 +72,7 @@ Only `design.md` is used for design. There is no `plan.md`.
 | `requirements-review.md` | Record | Simplicity rebuttal. No duplicated content. |
 | `design.md` | Live | Design document. Single source of truth for how to build. |
 | `design-review.md` | Record | Design review. No duplicated content. |
+| `code-review.md` | Record | Code review rounds from the pipeline reviewer. |
 | `docs/adr/NNNN-*.md` | Record | Significant decisions that outlive the work item. |
 
 ## Agent artifacts

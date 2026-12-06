@@ -1,4 +1,4 @@
-# Agentic Pipeline (Spec → Test → Dev → Review → E2E)
+# Agentic Pipeline (Spec → Requirements review → Design → Design review → Test → Dev → Code review → E2E)
 
 > **Note:** Feature documentation now lives under `work-items/<id>/` (see `docs/work-items.md`). Live documents are `requirements.md` and `design.md`. Status and open items are in `handoff.md`. This document still describes the automated pipeline mechanics; the document layout has moved.
 
@@ -20,13 +20,15 @@ Each pipeline role is instead a **fully separate `claude` CLI process**, launche
 
 | Role | Settings file | Rule file (prompt/contract) | Can write | Cannot write | Retry behavior |
 |---|---|---|---|---|---|
-| **Spec Agent** | `orchestration/settings/spec-agent.settings.json` | `rules/spec.md` | `work-items/<id>/requirements.md`, `design.md`, `handoff.md` | `src/**`, `e2e/**` | Runs once; failure halts the pipeline |
+| **Spec Agent** | `orchestration/settings/spec-agent.settings.json` | `rules/spec.md`, `rules/doc-review.md` | `work-items/<id>/requirements.md`, `requirements-review.md`, `design.md`, `design-review.md`, `handoff.md`; `docs/adr/` | `src/**`, `e2e/**` | Runs four stages: spec (requirements), requirements_review, design, design_review. Each runs once; a review FAIL escalates to a human |
 | **Unit Test Agent** | `orchestration/settings/unit-test-agent.settings.json` | `rules/testing.md` | `src/test/**` | `src/main/**`, `e2e/**` | Runs once; must produce *compiling but failing* tests |
 | **Dev Agent** | `orchestration/settings/dev-agent.settings.json` | `rules/dev.md` | `src/main/**` | `src/test/**`, `e2e/**` | Up to 3 attempts against failing tests, then 3 more rounds if the Reviewer requests changes |
-| **Reviewer Agent** | `orchestration/settings/reviewer-agent.settings.json` | `rules/reviewer.md` | `work-items/<id>/design-review.md` only | `src/**`, `e2e/**` | Up to 3 approve/request-changes rounds |
+| **Reviewer Agent** | `orchestration/settings/reviewer-agent.settings.json` | `rules/reviewer.md` | `work-items/<id>/code-review.md` only | `src/**`, `e2e/**` | Up to 3 approve/request-changes rounds |
 | **E2E Agent** | `orchestration/settings/e2e-agent.settings.json` | `rules/e2e.md` | `e2e/**` | `src/main/**`, `src/test/**` | Runs once; failure halts the pipeline (routed back manually) |
 
 (All paths above are relative to `finance-app/`.)
+
+**Reviews use a different model than the producer.** `REVIEW_MODEL` in `orchestrate.sh` sets the model of each review stage (requirements_review, design_review, reviewer); pre-flight refuses to start if a review would run on the same model as the role that produced the artifact (`PRODUCER_MODEL`). Default: spec, dev on Sonnet; design on Opus (`DESIGN_MODEL`); all reviews on Haiku.
 
 ### What each settings file actually does
 
@@ -57,9 +59,11 @@ Since each role is a fresh process with no memory of the others, everything they
 | File | Written by | Read by | Committed to git? |
 |---|---|---|---|
 | `work-items/<id>/request.md` | orchestrator (copied from `pipeline/REQUEST_<Feature>.md`, written by requirements-agent) | Spec Agent | Yes |
-| `work-items/<id>/requirements.md`, `design.md` | Spec Agent | every downstream role (live documents) | Yes |
+| `work-items/<id>/requirements.md`, `design.md` | Spec Agent (updated by the review stages) | every downstream role (live documents) | Yes |
+| `work-items/<id>/requirements-review.md`, `design-review.md` | Spec Agent in the review stages | humans | Yes — review records |
+| `docs/adr/NNNN-*.md` | Spec Agent in design_review | design and implementation roles | Yes |
 | `work-items/<id>/handoff.md` | Spec Agent (status, open items); orchestrator appends to `## Pipeline log` | humans, agents | Yes |
-| `work-items/<id>/design-review.md` | Reviewer Agent (one `## Round N` section per round) | orchestrator, Unit Test + Dev Agents on request-changes | Yes — review record |
+| `work-items/<id>/code-review.md` | Reviewer Agent (one `## Round N` section per round) | orchestrator, Unit Test + Dev Agents on request-changes | Yes — review record |
 | `work-items/<id>/cost.md` | orchestrator | humans, budget check | Yes |
 | `work-items/<id>/result.json` | whichever role just ran | orchestrator only | No (gitignored, overwritten every stage) |
 | `work-items/<id>/workflow-state.json` | orchestrator | orchestrator (crash/resume visibility) | No (gitignored) |

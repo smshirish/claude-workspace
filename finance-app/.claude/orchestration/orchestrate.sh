@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Drives the Spec -> Unit Test -> Dev -> Reviewer -> E2E pipeline for one feature.
+# Drives the Spec -> Requirements review -> Design -> Design review -> Unit Test -> Dev -> Reviewer -> E2E
+# pipeline for one feature.
 # Each stage runs as a separate headless `claude -p` process with its own
 # settings.deny scope, so guardrails are enforced by the permission system,
 # not by prompt convention.
@@ -11,13 +12,14 @@
 #   --stage <stage>  run only <stage>, then exit
 #   --no-loop        with --stage reviewer: one review pass, no test/dev fix rounds
 #   --force, -f      skip prerequisite and foreign-state checks
-# Stages: spec unit_test dev reviewer e2e
+# Stages: spec requirements_review design design_review unit_test dev reviewer e2e
 #
 # Exit codes: 0 pass | 1 stage failed | 2 escalated to human (retries or budget
 # exhausted) | 3 checkpoint/state refused | 4 pre-flight failed | 64 usage error
 #
 # Work item layout (docs/work-items.md): request.md, requirements.md, design.md (live),
-# design-review.md (record), handoff.md (status), cost.md, result.json + workflow-state.json (gitignored).
+# requirements-review.md, design-review.md, code-review.md (records), handoff.md (status), cost.md,
+# result.json + workflow-state.json (gitignored). ADRs extracted in design review go to docs/adr/.
 #
 # Env: MAX_COST_USD (default 10) — per-feature spend cap, summed over work-items/<id>/cost.md.
 set -euo pipefail
@@ -36,6 +38,7 @@ MAX_COST_USD="${MAX_COST_USD:-10}"
 # Model assignment per pipeline role.
 # reviewer-agent uses Haiku (read-only diff scan — no code generation needed).
 # All other roles use Sonnet (code writing, test authoring, planning).
+# spec-agent also runs requirements_review, design and design_review (same walls: documents only).
 declare -A AGENT_MODEL=(
   [spec-agent]="claude-sonnet-4-6"
   [unit-test-agent]="claude-sonnet-4-6"
@@ -44,9 +47,25 @@ declare -A AGENT_MODEL=(
   [e2e-agent]="claude-sonnet-4-6"
 )
 
-STAGES=(spec unit_test dev reviewer e2e)
+# The design stage runs spec-agent on Opus (design quality matters most); spec stays on Sonnet.
+DESIGN_MODEL="claude-opus-5-5"
 
-log() { printf '[orchestrator] %s\n' "$*"; }
+# A review must run on a different model than the one that produced the artifact it reviews.
+# REVIEW_MODEL: model of each review stage's reviewing agent. PRODUCER_MODEL: model that produced the artifact.
+declare -A REVIEW_MODEL=(
+  [requirements_review]="claude-haiku-4-5-20251001"   # reviews spec-agent's requirements.md
+  [design_review]="claude-haiku-4-5-20251001"         # reviews spec-agent's design.md
+  [reviewer]="${AGENT_MODEL[reviewer-agent]}"         # reviews dev-agent's code
+)
+declare -A PRODUCER_MODEL=(
+  [requirements_review]="${AGENT_MODEL[spec-agent]}"   # spec stage
+  [design_review]="$DESIGN_MODEL"                      # design stage
+  [reviewer]="${AGENT_MODEL[dev-agent]}"               # dev stage
+)
+
+STAGES=(spec requirements_review design design_review unit_test dev reviewer e2e)
+
+log() { printf '[orchestrator %s] %s\n' "$(date '+%H:%M:%S')" "$*"; }
 usage() { log "Usage: orchestrate.sh <FeatureName> --item <issue#> [--from <stage> | --stage <stage> [--no-loop]] [--force]"; log "$*"; exit 64; }
 
 stage_index() {
@@ -85,7 +104,9 @@ TEMPLATES="templates"
 REQUEST_DOC="$WI/request.md"
 REQ_FILE="$WI/requirements.md"
 DESIGN_FILE="$WI/design.md"
-REVIEW_FILE="$WI/design-review.md"
+REQ_REVIEW_FILE="$WI/requirements-review.md"
+DESIGN_REVIEW_FILE="$WI/design-review.md"
+REVIEW_FILE="$WI/code-review.md"   # code review rounds (reviewer stage)
 HANDOFF_FILE="$WI/handoff.md"
 COST_FILE="$WI/cost.md"
 STATE_FILE="$WI/workflow-state.json"
@@ -163,6 +184,11 @@ preflight() {
       hint="left by the $STATUS '$(state_get stage)' stage? commit your fix (git add -A && git commit), or discard (git stash -u)"
     errs+=("working tree not clean (stage commits use 'git add -A') — $hint:"$'\n'"$dirty")
   fi
+  local r
+  for r in "${!REVIEW_MODEL[@]}"; do
+    [[ "${REVIEW_MODEL[$r]}" != "${PRODUCER_MODEL[$r]}" ]] || \
+      errs+=("$r would review on the model that produced the artifact (${REVIEW_MODEL[$r]}) — set a different REVIEW_MODEL[$r]")
+  done
   if [[ "$1" == "spec" ]] && ! resolve_request; then
     errs+=("no request file — write $REQUEST_DOC or $PIPELINE/REQUEST_${FEATURE}.md (e.g. via requirements-agent)")
   fi
@@ -172,8 +198,19 @@ preflight() {
 }
 
 # --- Git ---
+# Branch guard: another session may have switched branches mid-run; never run or commit elsewhere.
+ensure_branch() {
+  local cur; cur=$(git branch --show-current)
+  [[ "$cur" == "$BRANCH" ]] || escalate "BRANCH CHANGED: on '${cur:-detached HEAD}', expected '$BRANCH' — another session switched branches? Nothing committed; check out $BRANCH and re-run."
+}
+
 commit_stage() {
+  ensure_branch
   git add -A
+  # Scope: a stage must not commit another work item's files.
+  local foreign; foreign=$(git diff --cached --name-only | grep -E '^finance-app/work-items/[^/]+/' | grep -vF "finance-app/$WI/" || true)
+  [[ -z "$foreign" ]] || { git reset -q; escalate "OUT OF SCOPE: staged files belong to another work item — nothing committed:
+$foreign"; }
   if ! git diff --cached --quiet; then
     git commit -q -m "$1"
     log "committed: $1"
@@ -244,8 +281,11 @@ check_budget() {
 # role, prompt, attempt -> runs headless, requires the agent to write $RESULT_FILE
 run_agent() {
   local role="$1" prompt="$2" attempt="${3:-1}"
-  local model="${AGENT_MODEL[$role]:-claude-sonnet-4-6}"
+  local model="${4:-${AGENT_MODEL[$role]:-claude-sonnet-4-6}}"
+  ensure_branch
   check_budget
+  local t0=$SECONDS
+  log "▶ START $CUR_STAGE — $role (attempt $attempt, $model)"
   rm -f "$RESULT_FILE"
   local snap="$PIPELINE/.last_snapshot_${role}.txt"
   "$GUARD/stage-check.sh" snapshot "$snap"
@@ -261,6 +301,9 @@ run_agent() {
   local violations=""
   "$GUARD/stage-check.sh" check "$role" "$snap" >"$snap.violations" || violations=$(cat "$snap.violations")
   log_cost "$role" "$attempt" "$PIPELINE/.last_${role}.json"
+  local dt=$(( SECONDS - t0 )) run_cost
+  run_cost=$(jq -r '.total_cost_usd // 0' "$PIPELINE/.last_${role}.json" 2>/dev/null || echo "?")
+  log "■ END   $CUR_STAGE — $role: $(result_field result || true) ($((dt / 60))m$((dt % 60))s, \$$(printf '%.2f' "$run_cost" 2>/dev/null || echo "$run_cost"); total \$$(printf '%.2f' "$(cost_total)") / \$$MAX_COST_USD)"
   [[ -z "$violations" ]] || escalate "WALL VIOLATION by $role — nothing committed, working tree left for inspection:
 $violations"
   if [[ ! -f "$RESULT_FILE" ]]; then
@@ -284,19 +327,68 @@ $(cat "$REQUEST_FILE")
 
 Write, using the templates in $TEMPLATES/ as the structure:
 - $REQ_FILE (from $TEMPLATES/requirements.md): numbered requirements and testable acceptance criteria.
-- $DESIGN_FILE (from $TEMPLATES/design.md): components, data flow, and a "Test approach" section listing
-  the unit/MockMvc test scenarios and the E2E scenarios (including the UI states to screenshot).
 - $HANDOFF_FILE (from $TEMPLATES/handoff.md): status and open items. Keep any existing "## Pipeline log" section unchanged.
-Read docs/adr/ for related decisions and link them from $DESIGN_FILE.
+Do not write $DESIGN_FILE: design is a later stage, after the requirements review.
 When done, write $RESULT_FILE as {"stage":"spec","result":"PASS","summary":"<one line>"}.
 EOF
 )
   run_agent "spec-agent" "$spec_prompt"
   [[ "$(result_field result)" == "PASS" ]] || fail_stage "spec stage failed: $(result_field summary)"
-  [[ -f "$REQ_FILE" && -f "$DESIGN_FILE" ]] || fail_stage "spec stage reported PASS but $REQ_FILE or $DESIGN_FILE is missing"
+  [[ -f "$REQ_FILE" ]] || fail_stage "spec stage reported PASS but $REQ_FILE is missing"
   handoff_log "spec PASS: $(result_field summary)"
-  commit_stage "spec: requirements and design for $FEATURE (#$ITEM)"
+  commit_stage "spec: requirements for $FEATURE (#$ITEM)"
   mark_complete "spec"
+}
+
+# Review contract shared by requirements_review and design_review. FAIL = the live document cannot be
+# fixed by the reviewer alone (contradicts the request, needs a human decision) -> escalate.
+review_contract() { # $1 stage
+  echo "Write $RESULT_FILE as {\"stage\":\"$1\",\"result\":\"PASS|FAIL\",\"summary\":\"<one line: verdict and main changes>\"}.
+PASS = approved as-is or with changes you applied. FAIL only if a human must decide (list the questions in $HANDOFF_FILE under open items)."
+}
+
+stage_requirements_review() {
+  write_state "requirements_review"
+  run_agent "spec-agent" "Follow .claude/rules/doc-review.md and docs/work-items.md. Feature: $FEATURE. Work item: $WI (GitHub issue #$ITEM).
+Review $REQ_FILE against $REQUEST_DOC as a simplicity rebuttal: challenge anything not needed for the request.
+Write the review record to $REQ_REVIEW_FILE (from $TEMPLATES/requirements-review.md).
+Apply the accepted changes to $REQ_FILE (the live document) and list them under \"Accepted changes\" in the review. Do not copy requirement text into the review.
+$(review_contract requirements_review)" 1 "${REVIEW_MODEL[requirements_review]}"
+  [[ -f "$REQ_REVIEW_FILE" ]] || fail_stage "requirements review did not write $REQ_REVIEW_FILE"
+  handoff_log "requirements_review $(result_field result): $(result_field summary)"
+  commit_stage "review: requirements review for $FEATURE (#$ITEM)"
+  [[ "$(result_field result)" == "PASS" ]] || escalate "requirements review needs a human decision: $(result_field summary). See $REQ_REVIEW_FILE and $HANDOFF_FILE"
+  mark_complete "requirements_review"
+}
+
+stage_design() {
+  write_state "design"
+  run_agent "spec-agent" "Follow .claude/rules/spec.md and docs/work-items.md. Feature: $FEATURE. Work item: $WI (GitHub issue #$ITEM).
+Read $REQ_FILE (reviewed; the live source of truth) and docs/adr/ for related decisions.
+Write $DESIGN_FILE (from $TEMPLATES/design.md): components, data flow, and a \"Test approach\" section listing
+the unit/MockMvc test scenarios and the E2E scenarios (including the UI states to screenshot). Link related ADRs under \"Related ADRs\".
+Update open items in $HANDOFF_FILE if needed; keep its \"## Pipeline log\" section unchanged.
+When done, write $RESULT_FILE as {\"stage\":\"design\",\"result\":\"PASS\",\"summary\":\"<one line>\"}." 1 "$DESIGN_MODEL"
+  [[ "$(result_field result)" == "PASS" ]] || fail_stage "design stage failed: $(result_field summary)"
+  [[ -f "$DESIGN_FILE" ]] || fail_stage "design stage reported PASS but $DESIGN_FILE is missing"
+  handoff_log "design PASS: $(result_field summary)"
+  commit_stage "design: design for $FEATURE (#$ITEM)"
+  mark_complete "design"
+}
+
+stage_design_review() {
+  write_state "design_review"
+  run_agent "spec-agent" "Follow .claude/rules/doc-review.md, docs/work-items.md and docs/adr/agent-instructions.md. Feature: $FEATURE. Work item: $WI (GitHub issue #$ITEM).
+Review $DESIGN_FILE against $REQ_FILE: alignment, simplicity, correctness/completeness, and whether the \"Test approach\" covers every acceptance criterion.
+Write the review record to $DESIGN_REVIEW_FILE (from $TEMPLATES/design-review.md).
+Apply the accepted changes to $DESIGN_FILE and list them under \"Accepted changes\" in the review. Do not copy design text into the review.
+Extract each significant decision (hard to reverse, affects more than this feature, or would surprise a future agent) into docs/adr/NNNN-short-title.md (from docs/adr/template.md, next free number) and link it from $DESIGN_FILE under \"Related ADRs\". If none qualify, say so in the review.
+$(review_contract design_review)" 1 "${REVIEW_MODEL[design_review]}"
+  [[ -f "$DESIGN_REVIEW_FILE" ]] || fail_stage "design review did not write $DESIGN_REVIEW_FILE"
+  handoff_log "design_review $(result_field result): $(result_field summary)"
+  commit_stage "review: design review for $FEATURE (#$ITEM)"
+  [[ "$(result_field result)" == "PASS" ]] || escalate "design review needs a human decision: $(result_field summary). See $DESIGN_REVIEW_FILE and $HANDOFF_FILE"
+  mark_complete "design_review"
 }
 
 stage_unit_test() {
@@ -362,7 +454,7 @@ stage_reviewer() {
     write_state "reviewer" "$round"
     run_agent "reviewer-agent" "Follow .claude/rules/reviewer.md. Compare \`git diff main...$BRANCH\` against $SPEC_DOCS.
 Write your verdict to $REVIEW_FILE as a new \"## Round $round\" section (append; keep earlier rounds as the record).
-Write $RESULT_FILE as {\"stage\":\"reviewer\",\"result\":\"PASS|FAIL\",\"summary\":\"APPROVE or REQUEST_CHANGES, one line\"}." "$round"
+Write $RESULT_FILE as {\"stage\":\"reviewer\",\"result\":\"PASS|FAIL\",\"summary\":\"APPROVE or REQUEST_CHANGES, one line\"}." "$round" "${REVIEW_MODEL[reviewer]}"
     [[ -f "$REVIEW_FILE" ]] || fail_stage "reviewer did not write $REVIEW_FILE"
     handoff_log "reviewer round $round: $(result_field result) — $(result_field summary)"
     commit_stage "review: round $round verdict for $FEATURE ($(result_field summary))"
@@ -400,7 +492,11 @@ mkdir -p "$PIPELINE" "$WI"
 load_state
 
 # Decide the first stage to run.
-[[ -z "$COMPLETED" && -f "$DESIGN_FILE" ]] && COMPLETED="spec"   # design already committed
+# No state but documents already committed: resume after the last one written.
+if [[ -z "$COMPLETED" ]]; then
+  if   [[ -f "$DESIGN_FILE" ]]; then COMPLETED="design"
+  elif [[ -f "$REQ_FILE" ]];    then COMPLETED="spec"; fi
+fi
 if [[ -n "$ONLY" ]]; then START="$ONLY"
 elif [[ -n "$FROM" ]]; then START="$FROM"
 elif [[ "$STATUS" == "done" ]]; then log "Feature $FEATURE already complete. Use --from/--stage to re-run a stage."; exit 0
