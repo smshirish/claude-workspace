@@ -1,0 +1,7 @@
+"Open Positions","Header","Symbol","Description","Asset Class","Currency","Quantity","Cost Basis","Mark Price","Position Value","FIFO Unrealized P&L","Report Date"
+"Open Positions","Data","AAPL","Apple Inc","STK","USD","10","1400.00","160.00","1600.00","200.00","2026-12-05"
+"Open Positions","Data","MSFT","Microsoft Corp","STK","USD","20","7600.00","410.00","8200.00","600.00","2026-12-05"
+"Open Positions","Data","GOOGL","Alphabet Inc Class A","STK","USD","12","2040.00","175.00","2100.00","60.00","2026-12-05"
+"Trades","Header","Symbol","Date/Time","Quantity","T. Price","Proceeds","Comm/Fee","FIFO Realized P&L","Currency"
+"Trades","Data","VTI","2026-12-02 10:00:00","-50","245.00","12250.00","-1.00","1249.00","USD"
+"Trades","Data","GOOGL","2026-12-03 13:30:00","12","170.00","-2040.00","-1.00","0.00","USD"
