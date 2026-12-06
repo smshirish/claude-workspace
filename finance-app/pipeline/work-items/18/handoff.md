@@ -10,14 +10,14 @@
 - [x] Requirements
 - [ ] Requirements review
 - [x] Design
-- [ ] Design review
+- [x] Design review
 - [ ] Implementation
 - [ ] Verification
 - [ ] Done
 
 ## Open items
 
-- Human to review `docs/work-items/18/design.md`.
+- None
 
 ## What's done
 
@@ -35,4 +35,4 @@
 
 ## Next
 
-- Design review, then implementation.
+- Implementation (commit plan 1–3).

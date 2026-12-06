@@ -31,8 +31,9 @@ The repository prefix (`finance-app/`) comes from `git rev-parse --show-prefix` 
    ```
 3. **Branches** (req 3, 6).
    ```
-   git for-each-ref --format='%(refname:short)' 'refs/remotes/origin/feature/*'
+   git for-each-ref --format='%(refname:short)' refs/remotes/origin/feature/
    ```
+   A trailing-slash prefix, not a `*` glob, so nested names such as `feature/x/y` are listed too.
    For each ref:
    ```
    git ls-tree -r --name-only "$ref" -- "${PFX}pipeline/work-items/"
@@ -69,8 +70,9 @@ start_publish() {
     git diff --cached --quiet -- "$REQUEST_DOC" "$HANDOFF_FILE" \
       || { git commit -q -m "docs: start $FEATURE (#$ITEM)" -- "$REQUEST_DOC" "$HANDOFF_FILE"; log "committed start files"; }
   fi
-  GIT_TERMINAL_PROMPT=0 git push -q -u origin "$BRANCH" 2>/dev/null && log "pushed $BRANCH" \
-    || log "WARNING: push of $BRANCH failed — continuing; bin/status.sh will not show it"
+  local err
+  if err=$(GIT_TERMINAL_PROMPT=0 git push -q -u origin "$BRANCH" 2>&1); then log "pushed $BRANCH"
+  else log "WARNING: push of $BRANCH failed (${err%%$'\n'*}) — continuing; bin/status.sh will not show it"; fi
 }
 ```
 
@@ -130,7 +132,8 @@ Checks:
 
 8. Start at spec with an uncommitted `pipeline/REQUEST_Test18.md`:
    - the first new commit is `docs: start Test18 (#98)` and contains exactly `docs/work-items/98/request.md` and `pipeline/work-items/98/handoff.md`;
-   - the fake `claude` records `git ls-remote origin feature/Test18` when it is invoked, and the branch is already there.
+   - `pipeline/REQUEST_Test18.md` itself is not in that commit;
+  - the fake `claude` records `git ls-remote origin feature/Test18` when it is invoked, and the branch is already there.
 9. With `origin` unreachable, the warning is logged and the spec stage still runs and commits.
 10. `hooks/test-walls.sh` still passes 61 out of 61.
 11. `bash -n` passes on both scripts. `shellcheck` is run if it is installed.
