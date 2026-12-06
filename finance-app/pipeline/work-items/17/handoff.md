@@ -12,7 +12,7 @@
 - [x] Design
 - [x] Design review
 - [x] Implementation
-- [ ] Verification (design "Test approach" 1–6)
+- [x] Verification (design "Test approach" 1–6)
 - [ ] Done
 
 ## Open items
@@ -25,7 +25,15 @@
 
 - Orchestrator, wall tests, `.gitignore` (9f746f2).
 - `git mv` of #8, #13, #16 artifacts; #13 json files moved on disk (e1708f4).
-- Docs, rules, templates point to `pipeline/work-items/<id>/`.
+- Docs, rules, templates point to `pipeline/work-items/<id>/` (3d02798).
+- Verification 2026-12-06, all pass:
+  1. No artifacts left under `docs/work-items/`.
+  2. `git log --follow pipeline/work-items/13/handoff.md`: 12 commits, history kept.
+  3. Reference grep: 0 hits outside accepted exceptions.
+  4. `result.json` ignored, `handoff.md` tracked.
+  5. `test-walls.sh`: 61 passed, 0 failed.
+  6. Throwaway worktree, fake `claude`: (a) spec stage committed only `docs/` + `pipeline/work-items/99/` files;
+     (b) foreign `pipeline/work-items/98/handoff.md` → pre-flight exit 4; (c) foreign staged file → OUT OF SCOPE, exit 2, nothing committed.
 
 ## Accepted grep exceptions
 
