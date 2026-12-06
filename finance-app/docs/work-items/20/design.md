@@ -5,42 +5,55 @@
 
 ## Overview
 
-Import portfolio data from an IBKR Flex Query result by reusing the existing accounts import design for column mapping and anonymization.
+Import portfolio data from an IBKR Flex Query result by reusing the existing Accounts offline converter pattern (`mapping.json` + normalized CSV upload). No new in-app mapping UI.
 
 ## Flow
 
-1. User provides an IBKR Flex Query result file (same entry point style as accounts).
-2. System presents a column-mapping step identical in design to the accounts import.
-3. System applies anonymization using the same approach as accounts.
-4. Mapped and anonymized data is imported as portfolio data.
+1. User prepares an IBKR Flex Query result file.
+2. An offline converter (same pattern as Accounts) uses a `mapping.json` configuration to transform the Flex Query into a normalized CSV.
+3. The normalized CSV is uploaded through the app (same upload entry point style as Accounts).
+4. Anonymization is applied using the same stable-identifier approach as Accounts.
+5. The result is imported as a portfolio snapshot via the existing IBKR parser and snapshot repository.
 
 ## Design decisions
 
-### Column mapping
-- Reuse the accounts column-mapping UI and logic pattern.
-- Map Flex Query columns to the expected portfolio fields.
-- Same interaction model: user selects source column → target field.
-- No new mapping mechanism.
+### Column mapping — reuse offline converter pattern
+- Do **not** introduce an in-app column-mapping UI.
+- Reuse the Accounts approach: an offline converter driven by `mapping.json` produces a normalized CSV.
+- The mapping configuration defines how Flex Query columns map to the expected portfolio fields.
+- The user uploads the already-normalized CSV.
 
-### Anonymization
-- Reuse the accounts anonymization design.
-- Apply the same rules and treatment to sensitive fields in the portfolio data.
-- No new anonymization mechanism.
+### Anonymization — reuse Accounts pattern
+- Reuse the Accounts anonymizer.
+- Accounts replaces `accountNumber` with stable `ANON-*` identifiers and stores the reverse mapping.
+- For portfolio, apply the same stable-identifier treatment to the account identifier field(s) present in the Flex Query data.
+- Anonymization happens before persistence. The reverse mapping is stored the same way as Accounts so display can resolve identifiers when needed.
+- Sensitive field: the account identifier (consistent with Accounts). No additional sensitive fields are introduced unless they already exist in the Accounts pattern.
 
-### Consistency
-- The overall import experience (file input → map → anonymize → import) must match the accounts flow so users do not need to learn a second pattern.
+### Flex Query sections and parser
+- The existing IBKR parser consumes separate `Open Positions` and `Trades` sections with their expected headers and required columns.
+- The offline converter + `mapping.json` must produce output that satisfies those expected headers and required columns for each section.
+- Required vs optional fields, date handling, and validation follow the existing parser’s rules.
+- The mapped/normalized result is passed to the existing parser and snapshot repository. No new parser is introduced.
+
+### Failure behavior
+- Missing mappings, missing sections/columns, invalid rows, or anonymization-map errors must fail the import.
+- Invalid input must not partially replace a stored snapshot.
+- Observable failure (error message / no snapshot update) is required so the user can correct the source or mapping and retry.
 
 ## Data notes
 
-- Source is an IBKR Flex Query result.
-- Target is the existing portfolio data model.
-- Mapping and anonymization are display/transform steps only; no change to the accounts import itself.
+- Source: IBKR Flex Query result.
+- Intermediate: normalized CSV produced by the offline converter.
+- Target: existing portfolio snapshot model via the existing parser and repository.
+- No change to the Accounts import itself.
 
 ## Out of scope
 
-- Changes to the accounts import.
+- New in-app column-mapping UI.
+- Changes to the Accounts import.
 - Portfolio view / display work.
-- New mapping or anonymization systems.
+- New anonymization or parsing systems.
 
 ## Agentic instructions
 
@@ -48,11 +61,11 @@ Import portfolio data from an IBKR Flex Query result by reusing the existing acc
 - Read only the live documents (`requirements.md`, `design.md`) and any linked ADRs.
 - Status and open items go in `handoff.md` only.
 - Do not duplicate content from the review documents.
-- Implementation must stay minimal and reuse the accounts patterns exactly.
+- Implementation must stay minimal and reuse the Accounts offline converter + anonymization patterns exactly.
 
 ## Related ADRs
 
-- None (reuse of existing accounts design).
+- None (direct reuse of existing Accounts design).
 
 ## Open items
 
