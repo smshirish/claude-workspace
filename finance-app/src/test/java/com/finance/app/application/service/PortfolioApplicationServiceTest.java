@@ -37,7 +37,20 @@ class PortfolioApplicationServiceTest {
 
     @BeforeEach
     void setUp() {
-        sut = new PortfolioApplicationService(accountRepo, ibkrRepo, fxRepo);
+        sut = create(accountRepo, ibkrRepo, fxRepo);
+    }
+
+    // Target ctor is (accounts, ibkr, fx). Until the legacy parser param is removed from main (#20),
+    // pass null for any extra trailing params so this compiles before and after the dev stage.
+    private static PortfolioApplicationService create(Object... deps) {
+        try {
+            var ctor = PortfolioApplicationService.class.getConstructors()[0];
+            Object[] args = new Object[ctor.getParameterCount()];
+            System.arraycopy(deps, 0, args, 0, Math.min(deps.length, args.length));
+            return (PortfolioApplicationService) ctor.newInstance(args);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     // T.SVC1
