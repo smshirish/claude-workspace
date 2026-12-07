@@ -3,7 +3,6 @@ package com.finance.app.application.service;
 import com.finance.app.domain.model.AccountSortCriteria;
 import com.finance.app.domain.model.AccountType;
 import com.finance.app.domain.model.BankAccount;
-import com.finance.app.domain.port.out.AccountFileParser;
 import com.finance.app.domain.port.out.AccountRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,14 +19,13 @@ import static org.mockito.BDDMockito.*;
 @ExtendWith(MockitoExtension.class)
 class GetAllAccountsApplicationServiceTest {
 
-    @Mock private AccountFileParser parser;
     @Mock private AccountRepository repository;
 
     private AccountApplicationService sut;
 
     @BeforeEach
     void setUp() {
-        sut = new AccountApplicationService(parser, repository);
+        sut = new AccountApplicationService(repository);
     }
 
     // T3.1

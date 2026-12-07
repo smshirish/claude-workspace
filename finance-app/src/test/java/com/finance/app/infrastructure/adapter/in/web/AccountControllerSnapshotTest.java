@@ -6,8 +6,6 @@ import com.finance.app.domain.model.AccountSortCriteria;
 import com.finance.app.domain.model.AccountType;
 import com.finance.app.domain.model.BankAccount;
 import com.finance.app.domain.port.in.GetSnapshotDatesUseCase;
-import com.finance.app.domain.port.in.ImportAccountsUseCase;
-import com.finance.app.domain.port.in.ImportResult;
 import com.finance.app.domain.port.in.SnapshotAwareFilterAccountsUseCase;
 import com.finance.app.domain.port.in.SnapshotAwareGetAllAccountsUseCase;
 import org.junit.jupiter.api.Test;
@@ -64,7 +62,6 @@ class AccountControllerSnapshotTest {
 
     @Autowired MockMvc mockMvc;
 
-    @MockBean ImportAccountsUseCase importAccountsUseCase;
     @MockBean SnapshotAwareGetAllAccountsUseCase snapshotAwareGetAllAccountsUseCase;
     @MockBean SnapshotAwareFilterAccountsUseCase snapshotAwareFilterAccountsUseCase;
     @MockBean GetSnapshotDatesUseCase getSnapshotDatesUseCase;
