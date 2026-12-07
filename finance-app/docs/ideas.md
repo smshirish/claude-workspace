@@ -20,6 +20,7 @@ States: `new` · `accepted → G-xn` · `unconfirmed` · `rejected (reason)`.
 | I-11 | 2026-12-06 | End-to-end import in the web GUI, for accounts and portfolio (or one generic import): today import is two steps — a manual offline clean/transform step (`tools/csv-converter`, `tools/pdf_to_excel.py`) and then the upload. Move cleaning, transformation (column mapping) and import into the app | user | accepted → G-A1, G-A2 (B-21) |
 | I-12 | 2026-12-06 | Portfolio import: FX rates from the IBKR Flex Query Conversion Rates section, with `fx-rates.json` as fallback (design notes below) | work item 20, first attempt | accepted → G-A1 (B-26) |
 | I-13 | 2026-12-05 | Portfolio view: show the FX rate used in each row (positions and realised P&L) and add a Platform column as the last column of the positions table (details below) | work item 9 (never started) | accepted → G-A2 (B-27) |
+| I-14 | 2026-12-07 | Reduce context use from CLI command output: cap Bash output size and rewrite noisy commands with a hook (details below) | user | accepted → process (B-28) |
 
 Note on I-10: the unrealised and realised PnL delivered by the Portfolio MVP (#13) is not part of this unconfirmed idea.
 
@@ -74,3 +75,12 @@ From work item 9 requirements (branch `work-item-9-portfolio-view-update`, since
 - **FX rate per row:** show the FX rate used for conversion to CHF in each row of the positions table and of the Realised P&L table, in the same style in both.
 - **Platform column:** add a Platform column (e.g. IBKR) to the positions table, as its last column.
 - Acceptance: positions table has an FX rate column and a Platform column (last); Realised P&L has an FX rate column per row; positions table layout otherwise unchanged.
+
+## I-14 Reduce CLI output in context (2026-12-07)
+Command output (Maven/Gradle builds, test runs, git) fills the context; the token rules in `CLAUDE.md` depend on the model remembering them.
+
+- **Cap:** set `BASH_MAX_OUTPUT_LENGTH` (e.g. `8000`) in the `env` block of `.claude/settings.json`; longer output is cut from the middle.
+- **Rewrite hook:** a PreToolUse hook on Bash that makes noisy commands quiet, e.g. `-q` on `mvn`, `git log --oneline -20`, test runs piped through `grep`/`tail` for failures only.
+- **Option, not chosen:** third-party filter `rtk` (Rust Token Killer); review its repo before installing.
+- "Caveman mode" skills shorten Claude's replies, not command output, so they do not solve this.
+- Acceptance: the setting is in place; hook covers the noisiest finance-app commands; a successful `mvn test` adds only a few lines to context.
