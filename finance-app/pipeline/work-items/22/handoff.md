@@ -53,3 +53,4 @@ Resolved in design (`docs/work-items/22/design.md`): Import page has no preselec
 - 2026-12-06 21:25 — e2e ESCALATED: E2E failed: 0/14 verified: port 8080 held by a pre-existing backend using local/anonym_to_real_id.json, so MAPPING_FILE override could not apply; run aborted — inspect pipeline/.last_e2e-agent.json; route back to dev or unit-test manually
 - 2026-12-06 21:44 — e2e FAILED: ERROR: e2e-agent exited without writing pipeline/work-items/22/result.json — see pipeline/.last_e2e-agent.json
 - 2026-12-07 07:09 — e2e PASS: 125/125 passed (2 Portfolio/Trades option-list assertions updated for Accounts); J_account_import screenshot capture added but not run, see handoff
+- 2026-12-07 07:09 — pipeline done on feature/22-account-import — ready for human merge

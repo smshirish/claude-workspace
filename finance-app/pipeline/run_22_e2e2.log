@@ -2,3 +2,4 @@
 [orchestrator 06:51:27] starting at stage 'e2e'
 [orchestrator 06:51:27] ▶ START e2e — e2e-agent (attempt 1, claude-sonnet-5-5)
 [orchestrator 07:09:52] ■ END   e2e — e2e-agent: PASS (18m25s, $1.10; total $6.42 / $10)
+[orchestrator 07:09:56] committed: test(e2e): add e2e specs for 22-account-import
