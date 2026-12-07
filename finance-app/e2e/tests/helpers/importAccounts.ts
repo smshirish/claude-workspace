@@ -1,4 +1,7 @@
 import { expect, Page } from '@playwright/test';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 
 const q = (id: string) => '[data-testid="' + id + '"]';
 
@@ -34,4 +37,13 @@ export async function importAccounts(page: Page, filePath: string): Promise<void
   await expect(page.locator(q('import-confirm-button'))).toBeEnabled();
   await page.click(q('import-confirm-button'));
   await page.waitForURL(/\/accounts/);
+}
+
+/** Delete account snapshots (accounts_*.csv) so later specs (Portfolio, Import) start without them. */
+export function clearAccountSnapshots(): void {
+  const dir = path.join(os.homedir(), '.finance-app', 'data');
+  if (!fs.existsSync(dir)) return;
+  fs.readdirSync(dir)
+    .filter((f) => /^accounts_.*\.csv$/.test(f))
+    .forEach((f) => fs.unlinkSync(path.join(dir, f)));
 }

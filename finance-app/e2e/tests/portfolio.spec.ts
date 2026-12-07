@@ -4,6 +4,7 @@ import { submitAccountsFile } from './helpers/importAccounts';
 import * as path from 'path';
 import * as os from 'os';
 import * as fs from 'fs';
+import { ensureFxRates } from './helpers/fxRates';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -360,3 +361,5 @@ const HEADER_BG = 'rgb(43, 108, 176)';
 function cssOf(locator: Locator, prop: string): Promise<string> {
   return locator.evaluate((el, p) => getComputedStyle(el)[p as any], prop);
 }
+
+test.beforeAll(() => ensureFxRates());

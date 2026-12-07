@@ -3,7 +3,7 @@ import * as path from 'path';
 import * as os from 'os';
 import * as fs from 'fs';
 import { login } from './helpers/auth';
-import { submitAccountsFile } from './helpers/importAccounts';
+import { clearAccountSnapshots, submitAccountsFile } from './helpers/importAccounts';
 import {
   VALID_CSV,
   MISSING_COLUMN_CSV,
@@ -136,3 +136,5 @@ test.describe('F4 — CSV Row-Level Validation', () => {
     await expectNoImport(page, BAD_ACCOUNT_TYPE_ROW1_CSV);
   });
 });
+
+test.afterAll(() => clearAccountSnapshots());

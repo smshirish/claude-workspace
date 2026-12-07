@@ -1,6 +1,6 @@
 import { test, expect, Page, Locator } from '@playwright/test';
 import { login } from './helpers/auth';
-import { submitAccountsFile } from './helpers/importAccounts';
+import { clearAccountSnapshots, submitAccountsFile } from './helpers/importAccounts';
 import * as path from 'path';
 import * as os from 'os';
 import * as fs from 'fs';
@@ -102,3 +102,5 @@ test.describe('Filtered Total', () => {
 function cssOf(locator: Locator, prop: string): Promise<string> {
   return locator.evaluate((el, p) => getComputedStyle(el)[p as any], prop);
 }
+
+test.afterAll(() => clearAccountSnapshots());

@@ -3,6 +3,7 @@ import { login } from './helpers/auth';
 import * as path from 'path';
 import * as os from 'os';
 import * as fs from 'fs';
+import { ensureFxRates } from './helpers/fxRates';
 
 const ROOT = path.join(__dirname, '..');
 const FLEX = path.join(ROOT, 'sample_data', 'OpenPositionsFlexMyFInAppv1_sanitised.csv');
@@ -111,3 +112,5 @@ test.describe('Import page (#20)', () => {
     await expect(page.locator(q('portfolio-upload-section'))).toHaveCount(0);
   });
 });
+
+test.beforeAll(() => ensureFxRates());

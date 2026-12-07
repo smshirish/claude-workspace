@@ -1,6 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
 import { login } from './helpers/auth';
-import { submitAccountsFile } from './helpers/importAccounts';
+import { clearAccountSnapshots, submitAccountsFile } from './helpers/importAccounts';
 import * as path from 'path';
 import * as os from 'os';
 import * as fs from 'fs';
@@ -127,3 +127,5 @@ test.describe('As Of Date column', () => {
     await expect(tfootTds).toHaveCount(4);
   });
 });
+
+test.afterAll(() => clearAccountSnapshots());
