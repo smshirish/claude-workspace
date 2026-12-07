@@ -3,7 +3,6 @@ package com.finance.app.infrastructure.adapter.in.web;
 import com.finance.app.domain.model.AccountSortCriteria;
 import com.finance.app.domain.model.AccountType;
 import com.finance.app.domain.model.BankAccount;
-import com.finance.app.domain.port.in.ImportAccountsUseCase;
 import com.finance.app.domain.port.in.SnapshotAwareGetAllAccountsUseCase;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -51,8 +50,6 @@ class AccountControllerSortTest {
     @Autowired
     MockMvc mockMvc;
 
-    @MockBean
-    ImportAccountsUseCase importAccountsUseCase;
 
     @MockBean
     SnapshotAwareGetAllAccountsUseCase snapshotAwareGetAllAccountsUseCase;
