@@ -54,11 +54,15 @@ async function login(page) {
   await page.waitForLoadState('networkidle');
 }
 
+// Accounts are imported via the Import page (the Accounts-page upload form was removed in #22).
 async function importCsv(page, content) {
   const { file, cleanup } = writeTempCsv(content);
-  await page.goto(`${BASE_URL}/accounts`);
-  await page.setInputFiles('[data-testid="accounts-file-input"]', file);
-  await page.click('[data-testid="accounts-import-button"]');
+  await page.goto(`${BASE_URL}/import`);
+  await page.selectOption('[data-testid="import-datatype-select"]', 'ACCOUNTS');
+  await page.setInputFiles('[data-testid="import-file-input"]', file);
+  await page.click('[data-testid="import-upload-button"]');
+  await page.waitForLoadState('networkidle');
+  await page.click('[data-testid="import-confirm-button"]');
   await page.waitForLoadState('networkidle');
   cleanup();
 }
@@ -149,47 +153,6 @@ async function captureAsOfDate(page) {
 
   await page.goto(`${BASE_URL}/accounts`);
   await shot(page, dir, '01_as_of_date_column.png');
-}
-
-async function captureCsvImport(page) {
-  const dir = path.join(OUT_DIR, 'csv_import');
-  ensureDir(dir);
-  console.log('\n[CSV Import]');
-
-  await page.goto(`${BASE_URL}/accounts`);
-  await shot(page, dir, '01_import_form.png');
-
-  const { file, cleanup } = writeTempCsv(FIXTURE_CSV);
-  await page.setInputFiles('[data-testid="accounts-file-input"]', file);
-  await shot(page, dir, '02_file_selected.png');
-  await page.click('[data-testid="accounts-import-button"]');
-  await page.waitForLoadState('networkidle');
-  cleanup();
-  await shot(page, dir, '03_after_import.png');
-}
-
-async function captureCsvValidation(page) {
-  const dir = path.join(OUT_DIR, 'csv_validation');
-  ensureDir(dir);
-  console.log('\n[CSV Validation]');
-
-  // Schema error: missing asOfDate column
-  const schemaErrorCsv = [
-    'bankName,accountNumber,accountType,balance,currency',
-    'Chase,000111222,SAVINGS,100.00,USD',
-  ].join('\n');
-
-  await importCsv(page, schemaErrorCsv);
-  await shot(page, dir, '01_schema_error_missing_column.png');
-
-  // Row error: invalid balance
-  const rowErrorCsv = [
-    'bankName,accountNumber,accountType,balance,currency,asOfDate',
-    'Chase,000111222,SAVINGS,NOT_A_NUMBER,USD,2026-08-31',
-  ].join('\n');
-
-  await importCsv(page, rowErrorCsv);
-  await shot(page, dir, '02_row_error_invalid_balance.png');
 }
 
 async function captureFeatureE(page) {
@@ -448,8 +411,6 @@ await captureColumnSorting(page);
 await captureFilterBar(page);
 await captureFilteredTotal(page);
 await captureAsOfDate(page);
-await captureCsvImport(page);
-await captureCsvValidation(page);
 await captureFeatureE(page);
 await captureTotalRowStyling(page);
 await captureFeatureH(page);

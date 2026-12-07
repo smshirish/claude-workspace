@@ -18,12 +18,10 @@
 
 ## Open items
 
-- E2E/screenshots: existing `tools/screenshots/capture.mjs` functions `csv_import` and `csv_validation` drive the Accounts upload form removed by req 20. `.claude/rules/e2e.md` forbids editing existing capture functions — human to decide: allow the E2E agent to update/remove them, or accept they break.
 - E2E/screenshots: `captureAccountImport` (`J_account_import`) added but **not run** (e2e role cannot run `node`). The script cannot reach it until the item above is fixed: its shared `importCsv` helper also drives the removed form, starting with the first call in the main block.
 - E2E: `import.spec.ts` and `trade-import.spec.ts` option-list assertions now include `Accounts` (req 1). This deviates from "Portfolio and Trades import tests still pass unchanged" (req 21) — human to confirm.
 - E2E isolation: the design's `MAPPING_FILE=… bin/start.sh` override has no effect (`bin/env.sh` re-sources `app.env`); this run used `FINANCE_ANONYMISATION_MAPPINGFILE` and `FINANCE_STORAGE_*` pointing at `/tmp`, and set `HOME` and `MAPPING_FILE` after sourcing `env.sh` for the tests.
 - Data safety: specs and `capture.mjs` delete files under `$HOME/.finance-app/data`, so running them without isolation affects real data. `accounts_2026-10-10.csv` there may be a leftover from the aborted 2026-12-06 run (unverified) — check it.
-- Later cleanup (out of scope for #22): `ImportAccountsUseCase`, `ImportResult`, `AccountFileParser`, `OpenCsvAccountParser` and the `importAccountsUseCase` bean become unused once `POST /accounts/import` is removed.
 - Design review: candidate ADR "in-app anonymisation on confirm (mapping before snapshot, compensation; resolver reloads on change)".
 
 Resolved in design (`docs/work-items/22/design.md`): Import page has no preselect mechanism → not changed (req 20); mapping-then-snapshot with compensation (req 10); resolver reloads on `lastModified`/`size` change (req 12); `POST /accounts/import` has no other `src/main` caller → removed (req 20).
@@ -54,3 +52,4 @@ Resolved in design (`docs/work-items/22/design.md`): Import page has no preselec
 - 2026-12-06 21:44 — e2e FAILED: ERROR: e2e-agent exited without writing pipeline/work-items/22/result.json — see pipeline/.last_e2e-agent.json
 - 2026-12-07 07:09 — e2e PASS: 125/125 passed (2 Portfolio/Trades option-list assertions updated for Accounts); J_account_import screenshot capture added but not run, see handoff
 - 2026-12-07 07:09 — pipeline done on feature/22-account-import — ready for human merge
+- 2026-12-07 — manual cleanup: removed legacy account upload path (ImportAccountsUseCase, ImportResult, AccountFileParser, OpenCsvAccountParser, CsvRowValidationException + tests); removed capture.mjs csv_import/csv_validation; capture importCsv now uses the Import page.
