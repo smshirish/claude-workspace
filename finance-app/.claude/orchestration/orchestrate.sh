@@ -480,7 +480,7 @@ stage_reviewer() {
   while true; do
     round=$((round + 1))
     write_state "reviewer" "$round"
-    run_agent "reviewer-agent" "Follow .claude/rules/reviewer.md. Compare \`git diff main...$BRANCH\` against $SPEC_DOCS.
+    run_agent "reviewer-agent" "Follow .claude/rules/reviewer.md. Compare \`git diff claude-101...$BRANCH\` against $SPEC_DOCS.
 Write your verdict to $REVIEW_FILE as a new \"## Round $round\" section (append; keep earlier rounds as the record).
 Write $RESULT_FILE as {\"stage\":\"reviewer\",\"result\":\"PASS|FAIL\",\"summary\":\"APPROVE or REQUEST_CHANGES, one line\"}." "$round" "${REVIEW_MODEL[reviewer]}"
     [[ -f "$REVIEW_FILE" ]] || fail_stage "reviewer did not write $REVIEW_FILE"

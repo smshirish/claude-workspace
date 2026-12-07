@@ -14,6 +14,12 @@
 * **Strict Scope:** Never review or refactor code outside the immediate task.
 ---
 
+## Git Branches
+* **`main` is defunct.** Never commit, merge, push, rebase onto, or diff against `main`.
+* **`claude-101` is the integration branch.** Branch features from it, merge finished work into it, and compare diffs against it.
+
+---
+
 ## Response Style
 * **Concise Diffs:** Output only the specific lines/functions modified. Avoid rewriting unchanged blocks.
 * **No Fluff:** Omit pleasantries, intros, and conversational explanations. Rely on code and short inline comments.
