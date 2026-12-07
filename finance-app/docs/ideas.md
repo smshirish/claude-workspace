@@ -79,7 +79,7 @@ From work item 9 requirements (branch `work-item-9-portfolio-view-update`, since
 ## I-14 Reduce CLI output in context (2026-12-07)
 Command output (Maven/Gradle builds, test runs, git) fills the context; the token rules in `CLAUDE.md` depend on the model remembering them.
 
-- **Cap:** set `BASH_MAX_OUTPUT_LENGTH` (e.g. `8000`) in the `env` block of `.claude/settings.json`; longer output is cut from the middle.
+- **Cap:** set `BASH_MAX_OUTPUT_LENGTH` low (about `2000` characters, ~30 lines) in the `env` block of `.claude/settings.json`; longer output is cut from the middle. On an error that gets truncated, rerun the command filtered with `grep`.
 - **Rewrite hook:** a PreToolUse hook on Bash that makes noisy commands quiet, e.g. `-q` on `mvn`, `git log --oneline -20`, test runs piped through `grep`/`tail` for failures only.
 - **Option, not chosen:** third-party filter `rtk` (Rust Token Killer); review its repo before installing.
 - "Caveman mode" skills shorten Claude's replies, not command output, so they do not solve this.
