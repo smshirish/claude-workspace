@@ -1,0 +1,6 @@
+bank,main acc holder,acc_no,account_currency,amount_chf,as_of_date,
+BANK_A,H1,9001 1,CHF,1000,10-Oct-26,
+BANK_B,H1,9002 2,EUR,2000,10-Oct-26,
+BANK_C,H1,9003 3,USD,3000,10-Oct-26,
+BANK_D,H1,9004 4,CHF,4000,10-Oct-26,
+,,,,9999,,

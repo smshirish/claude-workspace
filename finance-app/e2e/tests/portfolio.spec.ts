@@ -1,8 +1,10 @@
 import { test, expect, Page, Locator } from '@playwright/test';
 import { login } from './helpers/auth';
+import { submitAccountsFile } from './helpers/importAccounts';
 import * as path from 'path';
 import * as os from 'os';
 import * as fs from 'fs';
+import { ensureFxRates } from './helpers/fxRates';
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -52,10 +54,7 @@ async function uploadIbkrCsv(page: Page, csvContent: string): Promise<void> {
 
 async function importAccountsCsv(page: Page, csvContent: string): Promise<void> {
   const filePath = writeTempFile(csvContent, 'accounts.csv');
-  await page.goto('/accounts');
-  await page.setInputFiles('[data-testid="accounts-file-input"]', filePath);
-  await page.click('[data-testid="accounts-import-button"]');
-  await page.waitForLoadState('networkidle');
+  await submitAccountsFile(page, filePath);
   cleanupTempFile(filePath);
 }
 
@@ -362,3 +361,5 @@ const HEADER_BG = 'rgb(43, 108, 176)';
 function cssOf(locator: Locator, prop: string): Promise<string> {
   return locator.evaluate((el, p) => getComputedStyle(el)[p as any], prop);
 }
+
+test.beforeAll(() => ensureFxRates());

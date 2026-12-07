@@ -3,6 +3,7 @@ import { login } from './helpers/auth';
 import * as path from 'path';
 import * as os from 'os';
 import * as fs from 'fs';
+import { ensureFxRates } from './helpers/fxRates';
 
 const ROOT = path.join(__dirname, '..');
 const FLEX = path.join(ROOT, 'sample_data', 'OpenPositionsFlexMyFInAppv1_sanitised.csv');
@@ -42,7 +43,7 @@ test.describe('Import page (#20)', () => {
     await page.goto('/dashboard');
     await page.click(q('nav-import-link'));
     await page.waitForURL(/\/import/);
-    await expect(page.locator(q('import-datatype-select') + ' option')).toHaveText(['Portfolio', 'Trades']); // Trades added by #21
+    await expect(page.locator(q('import-datatype-select') + ' option')).toHaveText(['Portfolio', 'Trades', 'Accounts']); // Trades added by #21, Accounts by #22
   });
 
   test('2 Flex happy path, then 3 re-import replaces', async ({ page }) => {
@@ -111,3 +112,5 @@ test.describe('Import page (#20)', () => {
     await expect(page.locator(q('portfolio-upload-section'))).toHaveCount(0);
   });
 });
+
+test.beforeAll(() => ensureFxRates());

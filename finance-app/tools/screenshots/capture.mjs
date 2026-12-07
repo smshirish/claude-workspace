@@ -54,11 +54,15 @@ async function login(page) {
   await page.waitForLoadState('networkidle');
 }
 
+// Accounts are imported via the Import page (the Accounts-page upload form was removed in #22).
 async function importCsv(page, content) {
   const { file, cleanup } = writeTempCsv(content);
-  await page.goto(`${BASE_URL}/accounts`);
-  await page.setInputFiles('[data-testid="accounts-file-input"]', file);
-  await page.click('[data-testid="accounts-import-button"]');
+  await page.goto(`${BASE_URL}/import`);
+  await page.selectOption('[data-testid="import-datatype-select"]', 'ACCOUNTS');
+  await page.setInputFiles('[data-testid="import-file-input"]', file);
+  await page.click('[data-testid="import-upload-button"]');
+  await page.waitForLoadState('networkidle');
+  await page.click('[data-testid="import-confirm-button"]');
   await page.waitForLoadState('networkidle');
   cleanup();
 }
@@ -149,47 +153,6 @@ async function captureAsOfDate(page) {
 
   await page.goto(`${BASE_URL}/accounts`);
   await shot(page, dir, '01_as_of_date_column.png');
-}
-
-async function captureCsvImport(page) {
-  const dir = path.join(OUT_DIR, 'csv_import');
-  ensureDir(dir);
-  console.log('\n[CSV Import]');
-
-  await page.goto(`${BASE_URL}/accounts`);
-  await shot(page, dir, '01_import_form.png');
-
-  const { file, cleanup } = writeTempCsv(FIXTURE_CSV);
-  await page.setInputFiles('[data-testid="accounts-file-input"]', file);
-  await shot(page, dir, '02_file_selected.png');
-  await page.click('[data-testid="accounts-import-button"]');
-  await page.waitForLoadState('networkidle');
-  cleanup();
-  await shot(page, dir, '03_after_import.png');
-}
-
-async function captureCsvValidation(page) {
-  const dir = path.join(OUT_DIR, 'csv_validation');
-  ensureDir(dir);
-  console.log('\n[CSV Validation]');
-
-  // Schema error: missing asOfDate column
-  const schemaErrorCsv = [
-    'bankName,accountNumber,accountType,balance,currency',
-    'Chase,000111222,SAVINGS,100.00,USD',
-  ].join('\n');
-
-  await importCsv(page, schemaErrorCsv);
-  await shot(page, dir, '01_schema_error_missing_column.png');
-
-  // Row error: invalid balance
-  const rowErrorCsv = [
-    'bankName,accountNumber,accountType,balance,currency,asOfDate',
-    'Chase,000111222,SAVINGS,NOT_A_NUMBER,USD,2026-08-31',
-  ].join('\n');
-
-  await importCsv(page, rowErrorCsv);
-  await shot(page, dir, '02_row_error_invalid_balance.png');
 }
 
 async function captureFeatureE(page) {
@@ -367,6 +330,60 @@ async function captureFeatureI(page) {
   await shot(page, dir, '06_portfolio_after_trades.png');
 }
 
+async function captureAccountImport(page) {
+  const dir = path.join(OUT_DIR, 'J_account_import');
+  ensureDir(dir);
+  console.log('\n[J] Account import');
+  const root = path.join(fileURLToPath(import.meta.url), '..', '..', '..');
+  const sample = path.join(root, 'e2e', 'sample_data', 'sanitised_sample_accounts_raw.csv');
+  const wrong = path.join(root, 'e2e', 'data', 'portfolio_ibkr_valid_2026-11-30.csv');
+  const mapping = path.resolve(root, process.env.MAPPING_FILE);
+  const up = async (f) => {
+    await page.goto(`${BASE_URL}/import`);
+    await page.selectOption('[data-testid="import-datatype-select"]', 'ACCOUNTS');
+    await page.setInputFiles('[data-testid="import-file-input"]', f);
+    await page.click('[data-testid="import-upload-button"]');
+    await page.waitForLoadState('networkidle');
+  };
+  const confirm = async () => {
+    await page.click('[data-testid="import-confirm-button"]');
+    await page.waitForLoadState('networkidle');
+  };
+
+  await up(sample);
+  await shot(page, dir, '01_preview_raw_sheet.png');
+
+  const { file: bad, cleanup } = writeTempCsv([
+    'bankName,accountNumber,accountType,balance,currency,asOfDate',
+    'Chase,000111222,SAVINGS,NOT_A_NUMBER,USD,2026-08-31',
+  ].join('\n'));
+  await up(bad);
+  cleanup();
+  await shot(page, dir, '02_preview_errors.png');
+
+  await up(wrong);
+  await shot(page, dir, '03_unrecognised_format.png');
+
+  await up(sample);
+  await confirm();
+  await shot(page, dir, '04_accounts_after_import.png');
+
+  await page.goto(`${BASE_URL}/accounts`);
+  await shot(page, dir, '05_accounts_import_link.png');
+
+  // Invalid mapping file makes confirm fail; the original is restored afterwards.
+  const original = fs.existsSync(mapping) ? fs.readFileSync(mapping) : null;
+  await up(sample);
+  try {
+    fs.writeFileSync(mapping, '{"BAD":"x"}');
+    await confirm();
+    await shot(page, dir, '06_confirm_error.png');
+  } finally {
+    if (original) fs.writeFileSync(mapping, original);
+    else fs.rmSync(mapping, { force: true });
+  }
+}
+
 async function captureDashboard(page) {
   const dir = path.join(OUT_DIR, 'dashboard');
   ensureDir(dir);
@@ -394,12 +411,11 @@ await captureColumnSorting(page);
 await captureFilterBar(page);
 await captureFilteredTotal(page);
 await captureAsOfDate(page);
-await captureCsvImport(page);
-await captureCsvValidation(page);
 await captureFeatureE(page);
 await captureTotalRowStyling(page);
 await captureFeatureH(page);
 await captureFeatureI(page);
+await captureAccountImport(page);
 
 await browser.close();
 console.log(`\nDone. Screenshots saved to: ${OUT_DIR}`);

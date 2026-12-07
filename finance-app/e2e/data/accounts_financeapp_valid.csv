@@ -1,0 +1,3 @@
+bankName,accountNumber,accountType,balance,currency,asOfDate
+Chase,000111222,CHECKING,1500.00,USD,2026-09-30
+Citi,666777888,SAVINGS,8200.50,USD,2026-09-30

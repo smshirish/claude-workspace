@@ -5,7 +5,6 @@ import com.finance.app.domain.model.AccountSortField;
 import com.finance.app.domain.model.AccountType;
 import com.finance.app.domain.model.BankAccount;
 import com.finance.app.domain.model.SortDirection;
-import com.finance.app.domain.port.out.AccountFileParser;
 import com.finance.app.domain.port.out.AccountRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,7 +32,6 @@ import static org.mockito.BDDMockito.*;
 @ExtendWith(MockitoExtension.class)
 class AccountApplicationServiceSortTest {
 
-    @Mock private AccountFileParser parser;
     @Mock private AccountRepository repository;
 
     private AccountApplicationService sut;
@@ -44,7 +42,7 @@ class AccountApplicationServiceSortTest {
 
     @BeforeEach
     void setUp() {
-        sut = new AccountApplicationService(parser, repository);
+        sut = new AccountApplicationService(repository);
         // Fixture: Chase/SAVINGS/500, Ally/CHECKING/100, BOFA/SAVINGS/300
         chase = BankAccount.create("Chase", "000111222", AccountType.SAVINGS,  new BigDecimal("500.00"), "USD");
         ally  = BankAccount.create("Ally",  "333444555", AccountType.CHECKING, new BigDecimal("100.00"), "USD");

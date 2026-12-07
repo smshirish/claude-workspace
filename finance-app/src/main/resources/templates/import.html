@@ -70,6 +70,10 @@
             </table>
         </div>
 
+        <div th:if="${confirmError}" class="error-box" data-testid="import-confirm-error">
+            <p th:text="${confirmError}"></p>
+        </div>
+
         <form method="post" th:action="@{/import/confirm}">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
             <button type="submit" data-testid="import-confirm-button"

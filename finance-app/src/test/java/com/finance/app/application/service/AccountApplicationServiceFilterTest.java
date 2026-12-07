@@ -4,7 +4,6 @@ import com.finance.app.domain.model.AccountFilterCriteria;
 import com.finance.app.domain.model.AccountType;
 import com.finance.app.domain.model.BankAccount;
 import com.finance.app.domain.port.in.FilterAccountsUseCase;
-import com.finance.app.domain.port.out.AccountFileParser;
 import com.finance.app.domain.port.out.AccountRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,7 +31,6 @@ import static org.mockito.BDDMockito.*;
 @ExtendWith(MockitoExtension.class)
 class AccountApplicationServiceFilterTest {
 
-    @Mock private AccountFileParser parser;
     @Mock private AccountRepository repository;
 
     private AccountApplicationService sut;
@@ -44,7 +42,7 @@ class AccountApplicationServiceFilterTest {
 
     @BeforeEach
     void setUp() {
-        sut = new AccountApplicationService(parser, repository);
+        sut = new AccountApplicationService(repository);
         chase        = BankAccount.create("Chase", "000111222", AccountType.SAVINGS,  new BigDecimal("500.00"), "USD");
         chaseChecking= BankAccount.create("Chase", "333444555", AccountType.CHECKING, new BigDecimal("200.00"), "USD");
         ally         = BankAccount.create("Ally",  "666777888", AccountType.SAVINGS,  new BigDecimal("800.00"), "USD");

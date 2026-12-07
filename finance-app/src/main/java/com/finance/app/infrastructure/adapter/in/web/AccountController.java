@@ -1,29 +1,20 @@
 package com.finance.app.infrastructure.adapter.in.web;
 
-import com.finance.app.domain.exception.AccountImportException;
-import com.finance.app.domain.exception.CsvRowValidationException;
-import com.finance.app.domain.exception.CsvSchemaException;
 import com.finance.app.domain.model.AccountFilterCriteria;
 import com.finance.app.domain.model.AccountSortCriteria;
 import com.finance.app.domain.model.AccountSortField;
 import com.finance.app.domain.model.BankAccount;
 import com.finance.app.domain.model.SortDirection;
 import com.finance.app.domain.port.in.GetSnapshotDatesUseCase;
-import com.finance.app.domain.port.in.ImportAccountsUseCase;
-import com.finance.app.domain.port.in.ImportAccountsUseCase.ImportAccountsCommand;
-import com.finance.app.domain.port.in.ImportResult;
 import com.finance.app.domain.port.in.SnapshotAwareFilterAccountsUseCase;
 import com.finance.app.domain.port.in.SnapshotAwareGetAllAccountsUseCase;
 import com.finance.app.domain.port.out.AccountIdResolver;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Collections;
@@ -41,18 +32,15 @@ public class AccountController {
             "accountType", AccountSortField.ACCOUNT_TYPE
     );
 
-    private final ImportAccountsUseCase importAccountsUseCase;
     private final SnapshotAwareGetAllAccountsUseCase getAllAccountsUseCase;
     private final SnapshotAwareFilterAccountsUseCase filterAccountsUseCase;
     private final GetSnapshotDatesUseCase getSnapshotDatesUseCase;
     private final AccountIdResolver accountIdResolver;
 
-    public AccountController(ImportAccountsUseCase importAccountsUseCase,
-                             SnapshotAwareGetAllAccountsUseCase getAllAccountsUseCase,
+    public AccountController(SnapshotAwareGetAllAccountsUseCase getAllAccountsUseCase,
                              SnapshotAwareFilterAccountsUseCase filterAccountsUseCase,
                              GetSnapshotDatesUseCase getSnapshotDatesUseCase,
                              AccountIdResolver accountIdResolver) {
-        this.importAccountsUseCase = importAccountsUseCase;
         this.getAllAccountsUseCase = getAllAccountsUseCase;
         this.filterAccountsUseCase = filterAccountsUseCase;
         this.getSnapshotDatesUseCase = getSnapshotDatesUseCase;
@@ -160,45 +148,4 @@ public class AccountController {
         return accounts.stream().sorted(comparator).toList();
     }
 
-    @PostMapping("/import")
-    public String importAccounts(@RequestParam("file") MultipartFile file, Model model) {
-        try {
-            Object result = importAccountsUseCase.importAccounts(
-                    new ImportAccountsCommand(file.getInputStream(), file.getOriginalFilename()));
-            if (result instanceof ImportResult ir) {
-                return "redirect:/accounts?asOfDate=" + ir.asOfDate()
-                        + "&importSuccess=true&importCount=" + ir.accountCount();
-            }
-            return "redirect:/accounts";
-        } catch (CsvSchemaException e) {
-            model.addAttribute("schemaError", e.getSchemaError());
-            populateErrorModel(model);
-            return "accounts";
-        } catch (CsvRowValidationException e) {
-            model.addAttribute("rowErrors", e.getRowErrors());
-            populateErrorModel(model);
-            return "accounts";
-        } catch (AccountImportException e) {
-            model.addAttribute("importError", e.getMessage());
-            populateErrorModel(model);
-            return "accounts";
-        } catch (IOException e) {
-            model.addAttribute("importError", "Could not read uploaded file.");
-            populateErrorModel(model);
-            return "accounts";
-        }
-    }
-
-    private void populateErrorModel(Model model) {
-        List<LocalDate> snapshotDates = getSnapshotDatesUseCase.getSnapshotDates();
-        model.addAttribute("snapshotDates", snapshotDates);
-        if (snapshotDates.isEmpty()) {
-            model.addAttribute("accounts", Collections.emptyList());
-        } else {
-            LocalDate latest = snapshotDates.get(0);
-            model.addAttribute("selectedAsOfDate", latest);
-            model.addAttribute("accounts",
-                    resolveIds(getAllAccountsUseCase.getAllAccounts(AccountSortCriteria.DEFAULT, latest)));
-        }
-    }
 }

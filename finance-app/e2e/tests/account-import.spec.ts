@@ -1,0 +1,154 @@
+import { test, expect } from '@playwright/test';
+import { login } from './helpers/auth';
+import { importAccounts, uploadAccounts } from './helpers/importAccounts';
+import * as path from 'path';
+import * as os from 'os';
+import * as fs from 'fs';
+
+const ROOT = path.join(__dirname, '..');
+const D = (f: string) => path.join(ROOT, 'data', f);
+const SAMPLE = path.join(ROOT, 'sample_data', 'sanitised_sample_accounts_raw.csv');
+const MAPPING = process.env.MAPPING_FILE || '/tmp/finance-e2e/anonym_to_real_id.json';
+const DATA_DIR = path.join(os.homedir(), '.finance-app', 'data');
+const q = (id: string) => '[data-testid="' + id + '"]';
+const TEST_DATES = ['2026-10-10', '2026-09-30'];
+
+const snapshotFile = (d: string) => path.join(DATA_DIR, 'accounts_' + d + '.csv');
+const readMapping = (): Record<string, string> => JSON.parse(fs.readFileSync(MAPPING, 'utf-8'));
+
+test.describe.configure({ mode: 'serial' });
+
+test.describe('Account import (#22)', () => {
+  test.beforeEach(async ({ page }) => {
+    fs.rmSync(MAPPING, { force: true });
+    TEST_DATES.forEach(d => fs.rmSync(snapshotFile(d), { force: true }));
+    await login(page);
+  });
+
+  // Later specs read the latest snapshot: do not leave newer-dated ones behind.
+  test.afterAll(() => TEST_DATES.forEach(d => fs.rmSync(snapshotFile(d), { force: true })));
+
+  test('1-2 raw sample preview then confirm anonymises', async ({ page }) => {
+    await uploadAccounts(page, SAMPLE);
+    await expect(page.locator(q('import-format-name'))).toContainText('Bank accounts sheet');
+    await expect(page.locator(q('import-asof-date'))).toContainText('2026-10-10');
+    await expect(page.locator(q('import-row-count'))).toContainText('19');
+    await expect(page.locator(q('import-error-list'))).toHaveCount(0);
+    await expect(page.locator(q('import-confirm-button'))).toBeEnabled();
+    await expect(page.locator(q('import-preview-table'))).toContainText('1037 201 1');
+    expect(fs.existsSync(MAPPING)).toBe(false);
+
+    await page.click(q('import-confirm-button'));
+    await page.waitForURL(/\/accounts/);
+    await expect(page.locator(q('import-success-banner'))).toBeVisible();
+    await expect(page.locator('[data-testid^="account-row-"]')).toHaveCount(19);
+    await expect(page.locator(q('accounts-table'))).toContainText('1037 201 1');
+
+    const map = readMapping();
+    const keys = Object.keys(map);
+    expect(keys).toHaveLength(19);
+    keys.forEach(k => expect(k).toMatch(/^ANON-\d{4}$/));
+    const snap = fs.readFileSync(snapshotFile('2026-10-10'), 'utf-8');
+    expect(snap).not.toContain('1037 201 1');
+    expect(snap).toMatch(/ANON-\d{4}/);
+  });
+
+  test('3 re-import keeps 19 rows and mapping unchanged', async ({ page }) => {
+    await importAccounts(page, SAMPLE);
+    const before = fs.readFileSync(MAPPING, 'utf-8');
+    await importAccounts(page, SAMPLE);
+    await expect(page.locator('[data-testid^="account-row-"]')).toHaveCount(19);
+    expect(fs.readFileSync(MAPPING, 'utf-8')).toBe(before);
+  });
+
+  test('4 existing ids kept, new number gets next id', async ({ page }) => {
+    await importAccounts(page, D('accounts_raw_small.csv'));
+    const first = readMapping();
+    expect(Object.keys(first).sort()).toEqual(['ANON-0001', 'ANON-0002', 'ANON-0003']);
+    await importAccounts(page, D('accounts_raw_small_plus_one.csv'));
+    const second = readMapping();
+    expect(Object.keys(second)).toContain('ANON-0004');
+    expect(Object.keys(second)).toHaveLength(4);
+    for (const k of Object.keys(first)) expect(second[k]).toBe(first[k]);
+  });
+
+  test('5 Finance App CSV stored as given, no mapping file', async ({ page }) => {
+    await uploadAccounts(page, D('accounts_financeapp_valid.csv'));
+    await expect(page.locator(q('import-format-name'))).toContainText('Finance App accounts CSV');
+    await expect(page.locator(q('import-asof-date'))).toContainText('2026-09-30');
+    await page.click(q('import-confirm-button'));
+    await page.waitForURL(/\/accounts/);
+    await expect(page.locator(q('accounts-table'))).toContainText('000111222');
+    expect(fs.existsSync(MAPPING)).toBe(false);
+  });
+
+  const invalid = [
+    'accounts_raw_invalid_bad_number.csv',
+    'accounts_raw_invalid_bad_date.csv',
+    'accounts_raw_invalid_two_dates.csv',
+    'accounts_raw_invalid_account_type.csv',
+    'accounts_raw_future_date.csv',
+  ];
+  for (const f of invalid) {
+    test('6 invalid fixture ' + f, async ({ page }) => {
+      await uploadAccounts(page, D(f));
+      await expect(page.locator(q('import-error-list'))).toBeVisible();
+      await expect(page.locator('[data-testid^="import-error-"]:not([data-testid="import-error-list"])').first()).toBeVisible();
+      await expect(page.locator('.import-row--error').first()).toBeVisible();
+      await expect(page.locator(q('import-confirm-button'))).toBeDisabled();
+    });
+  }
+
+  test('6 summary-only file reports no accounts', async ({ page }) => {
+    await uploadAccounts(page, D('accounts_raw_summary_only.csv'));
+    await expect(page.locator(q('import-error-list'))).toContainText('No accounts found');
+    await expect(page.locator(q('import-confirm-button'))).toBeDisabled();
+  });
+
+  test('7 account type defaults to SAVINGS', async ({ page }) => {
+    await uploadAccounts(page, D('accounts_raw_blank_type.csv'));
+    const table = page.locator(q('import-preview-table'));
+    await expect(table).toContainText('SAVINGS');
+    await expect(table).toContainText('CHECKING');
+    await uploadAccounts(page, SAMPLE);
+    await expect(page.locator(q('import-preview-table'))).toContainText('SAVINGS');
+  });
+
+  test('8 invalid mapping file blocks confirm, recovers when removed', async ({ page }) => {
+    await importAccounts(page, D('accounts_financeapp_valid.csv')); // creates 2026-09-30 snapshot
+    fs.mkdirSync(path.dirname(MAPPING), { recursive: true });
+    fs.writeFileSync(MAPPING, '{"BAD": "x"}');
+    await uploadAccounts(page, SAMPLE);
+    await page.click(q('import-confirm-button'));
+    await expect(page.locator(q('import-confirm-error'))).toBeVisible();
+    expect(fs.existsSync(snapshotFile('2026-10-10'))).toBe(false);
+    expect(fs.readFileSync(MAPPING, 'utf-8')).toBe('{"BAD": "x"}');
+
+    fs.rmSync(MAPPING);
+    await page.click(q('import-confirm-button'));
+    await page.waitForURL(/\/accounts/);
+    expect(fs.existsSync(MAPPING)).toBe(true);
+  });
+
+  test('9 other formats rejected as Accounts', async ({ page }) => {
+    for (const f of ['portfolio_ibkr_valid_2026-11-30.csv', 'trades_flex_valid_small.csv']) {
+      await uploadAccounts(page, D(f));
+      const err = page.locator(q('import-format-error'));
+      await expect(err).toContainText('Bank accounts sheet');
+      await expect(err).toContainText('Finance App accounts CSV');
+    }
+  });
+
+  test('10 accounts page has import link, no upload form', async ({ page }) => {
+    await importAccounts(page, D('accounts_raw_small.csv'));
+    await expect(page.locator(q('accounts-import-form'))).toHaveCount(0);
+    await expect(page.locator(q('sort-bankName'))).toBeVisible();
+    await expect(page.locator(q('accounts-total-balance'))).toBeVisible();
+    await page.fill(q('filter-bankName-input'), 'BANK_A');
+    await page.click(q('filter-submit-button'));
+    await expect(page.locator('[data-testid^="account-row-"]')).toHaveCount(1);
+    await expect(page.locator(q('snapshot-date-select'))).toBeVisible();
+    await page.click(q('accounts-import-link'));
+    await page.waitForURL(/\/import/);
+  });
+});

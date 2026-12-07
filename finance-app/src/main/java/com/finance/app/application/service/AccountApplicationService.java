@@ -1,6 +1,5 @@
 package com.finance.app.application.service;
 
-import com.finance.app.domain.exception.AccountImportException;
 import com.finance.app.domain.model.AccountFilterCriteria;
 import com.finance.app.domain.model.AccountSortCriteria;
 import com.finance.app.domain.model.BankAccount;
@@ -8,11 +7,8 @@ import com.finance.app.domain.model.SortDirection;
 import com.finance.app.domain.port.in.FilterAccountsUseCase;
 import com.finance.app.domain.port.in.GetAllAccountsUseCase;
 import com.finance.app.domain.port.in.GetSnapshotDatesUseCase;
-import com.finance.app.domain.port.in.ImportAccountsUseCase;
-import com.finance.app.domain.port.in.ImportResult;
 import com.finance.app.domain.port.in.SnapshotAwareFilterAccountsUseCase;
 import com.finance.app.domain.port.in.SnapshotAwareGetAllAccountsUseCase;
-import com.finance.app.domain.port.out.AccountFileParser;
 import com.finance.app.domain.port.out.AccountRepository;
 import com.finance.app.domain.port.out.SnapshotAwareAccountRepository;
 
@@ -22,37 +18,16 @@ import java.util.List;
 import java.util.Objects;
 
 public class AccountApplicationService
-        implements ImportAccountsUseCase, GetAllAccountsUseCase, FilterAccountsUseCase,
+        implements GetAllAccountsUseCase, FilterAccountsUseCase,
                    SnapshotAwareGetAllAccountsUseCase, SnapshotAwareFilterAccountsUseCase,
                    GetSnapshotDatesUseCase {
 
-    private final AccountFileParser parser;
     private final AccountRepository repository;
 
-    public AccountApplicationService(AccountFileParser parser, AccountRepository repository) {
-        this.parser = Objects.requireNonNull(parser);
+    public AccountApplicationService(AccountRepository repository) {
         this.repository = Objects.requireNonNull(repository);
     }
 
-    @Override
-    public Object importAccounts(ImportAccountsCommand command) {
-        var accounts = parser.parse(command.fileContent(), command.fileName());
-        if (accounts.isEmpty()) {
-            throw new AccountImportException("No accounts found in file: " + command.fileName());
-        }
-        if (repository instanceof SnapshotAwareAccountRepository snapshotRepo) {
-            LocalDate asOfDate = accounts.get(0).asOfDate();
-            boolean mixed = accounts.stream().anyMatch(a -> !Objects.equals(a.asOfDate(), asOfDate));
-            if (asOfDate == null || mixed) {
-                throw new AccountImportException("All rows must share the same asOfDate");
-            }
-            snapshotRepo.saveSnapshot(accounts, asOfDate);
-            return new ImportResult(accounts.size(), asOfDate);
-        }
-        repository.deleteAll();
-        repository.saveAll(accounts);
-        return accounts;
-    }
 
     @Override
     public List<BankAccount> getAllAccounts(AccountSortCriteria criteria) {
