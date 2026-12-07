@@ -18,6 +18,7 @@ States: `new` · `accepted → G-xn` · `unconfirmed` · `rejected (reason)`.
 | I-9 | 2026-08-30 | Engineering approach: iterative small features starting with login; strong unit and E2E coverage; Java web app with Spring Boot and Thymeleaf | I-1 | accepted → Shared principles |
 | I-10 | 2026-08-30 | Phase 3 analytics: PnL over YTD/MTD/custom periods with FIFO cost basis; allocation by asset class, geography and sector vs. target with a concentration-risk flag; Total/Annualised Return, Volatility, Sharpe Ratio, Max Drawdown, benchmark comparison; charts (pie, bar, line, waterfall) | former `docs/projectplan.md` | unconfirmed — conflicts with the static-view emphasis of Goal A |
 | I-11 | 2026-12-06 | End-to-end import in the web GUI, for accounts and portfolio (or one generic import): today import is two steps — a manual offline clean/transform step (`tools/csv-converter`, `tools/pdf_to_excel.py`) and then the upload. Move cleaning, transformation (column mapping) and import into the app | user | accepted → G-A1, G-A2 (B-21) |
+| I-12 | 2026-12-06 | Portfolio import: FX rates from the IBKR Flex Query Conversion Rates section, with `fx-rates.json` as fallback (design notes below) | work item 20, first attempt | accepted → G-A1 (B-26) |
 
 Note on I-10: the unrealised and realised PnL delivered by the Portfolio MVP (#13) is not part of this unconfirmed idea.
 
@@ -51,3 +52,16 @@ Note on I-10: the unrealised and realised PnL delivered by the Portfolio MVP (#1
 >
 > Development setup future:
 > Development on the go using android phone (claude on android for instructing claude code),use Azure for checkout and deployment of The changed code for testing
+
+## I-12 FX rates from IBKR Conversion Rates (2026-12-06)
+
+From the first #20 attempt (offline converter design, branch `work-item-20-portfolio-import`, since deleted). Class names match the code of that time; check them against the current Import page before use.
+
+- **Source:** Flex Query option *Include currency rates = Yes* adds a Conversion Rates section. Expected Flex fields (to confirm from the sanitised sample): `ReportDate`, `FromCurrency`, `ToCurrency`, `Rate`.
+- **Conversion:** the section-aware converter maps it to a third optional section, `"Conversion Rates","Header"/"Data"`, with columns `Report Date`, `From Currency`, `To Currency`, `Rate`.
+- **Parser:** `OpenCsvIbkrFlexQueryParser` reads the section if present. It keeps only rows with `To Currency` = `CHF` and, per `From Currency`, the row with the latest `Report Date` (≤ the positions Report Date). Missing section → empty map, no error. Present but missing columns, unparseable rate, or rate ≤ 0 → `CsvSchemaException` / row error, import rejected.
+- **Model:** `IbkrSnapshot` gains `Map<String, BigDecimal> fxRates` (currency → CHF rate). Not anonymized (not sensitive).
+- **Persistence:** `CsvFileIbkrSnapshotRepository` writes `~/.finance-app/data/ibkr-fx-YYYY-MM-DD.csv` (`currency,rate`) alongside the positions/trades files, in the same all-or-nothing write. A missing fx file for an older snapshot loads as an empty map.
+- **Resolution:** `PortfolioApplicationService` builds `FxRates` by overlaying the latest snapshot's IBKR rates on `fx-rates.json` (IBKR wins per currency). `FxRates.rate()` is unchanged, so the fallback-to-1 marking still applies to currencies in neither source. The merged rates apply to every row, Accounts included.
+- **Why IBKR wins:** rates are as of the report date and match IBKR's own CHF valuation; `fx-rates.json` is hand-maintained and can go stale.
+
