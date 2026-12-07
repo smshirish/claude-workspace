@@ -1,5 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
 import { login } from './helpers/auth';
+import { submitAccountsFile } from './helpers/importAccounts';
 import * as path from 'path';
 import * as os from 'os';
 import * as fs from 'fs';
@@ -35,17 +36,10 @@ const BAD_ACCOUNT_TYPE_CSV = [
   'Chase,000111222,MORTGAGE,1500.00,USD,2026-08-31',
 ].join('\n');
 
-/**
- * Imports a CSV by uploading the file through the accounts page form.
- * Returns after the page settles (either redirect back to /accounts or error shown).
- */
+/** Imports a CSV through the Import page (confirms only when the preview is valid). */
 async function importCsv(page: Page, csvContent: string): Promise<void> {
   const filePath = writeTempCsv(csvContent);
-  await page.goto('/accounts');
-  await page.setInputFiles('[data-testid="accounts-file-input"]', filePath);
-  await page.click('[data-testid="accounts-import-button"]');
-  // Wait for either a redirect to /accounts (success) or the error div to appear
-  await page.waitForLoadState('networkidle');
+  await submitAccountsFile(page, filePath);
   fs.unlinkSync(filePath);
   fs.rmdirSync(path.dirname(filePath));
 }
@@ -57,25 +51,6 @@ async function importCsv(page: Page, csvContent: string): Promise<void> {
 test.describe('F1 — Import Accounts', () => {
   test.beforeEach(async ({ page }) => {
     await login(page);
-  });
-
-  // AC1.1 + AC1.2: POST /accounts/import accepts multipart CSV with correct columns
-  test('AC1.1 + AC1.2: POST /accounts/import accepts a valid multipart CSV', async ({ page }) => {
-    const filePath = writeTempCsv(VALID_CSV);
-    await page.goto('/accounts');
-    await page.setInputFiles('[data-testid="accounts-file-input"]', filePath);
-
-    const [response] = await Promise.all([
-      page.waitForResponse((r) => r.url().includes('/accounts/import') && r.status() >= 200),
-      page.click('[data-testid="accounts-import-button"]'),
-    ]);
-
-    // Should end up on /accounts (after redirect)
-    await page.waitForURL(/\/accounts(\?.*)?$/);
-    expect(page.url()).toContain('/accounts');
-
-    fs.unlinkSync(filePath);
-    fs.rmdirSync(path.dirname(filePath));
   });
 
   // AC1.3: Each valid row appears in the accounts list after import
@@ -120,25 +95,21 @@ test.describe('F1 — Import Accounts', () => {
   test('AC1.5: Empty CSV (header only) shows importError', async ({ page }) => {
     await importCsv(page, HEADER_ONLY_CSV);
 
-    // After empty-CSV upload, the page re-renders with an error (stays on /accounts or redirects back with error)
-    const errorDiv = page.locator('[data-testid="accounts-import-error"]');
-    await expect(errorDiv).toBeVisible({ timeout: 8_000 });
+    await expect(page.locator('[data-testid="import-error-1-File"]')).toContainText('No accounts found');
+    await expect(page.locator('[data-testid="import-confirm-button"]')).toBeDisabled();
   });
 
   // AC1.6: CSV with unrecognised accountType shows row-level validation error
-  test('AC1.6: CSV with unrecognised accountType shows row-errors-banner', async ({ page }) => {
+  test('AC1.6: CSV with unrecognised accountType shows a row error', async ({ page }) => {
     await importCsv(page, BAD_ACCOUNT_TYPE_CSV);
 
-    const errorDiv = page.locator('[data-testid="row-errors-banner"]');
-    await expect(errorDiv).toBeVisible({ timeout: 8_000 });
+    await expect(page.locator('[data-testid="import-error-2-Account Type"]')).toBeVisible();
   });
 
   // AC1.7: On success, user is redirected to /accounts
   test('AC1.7: Successful import redirects to /accounts', async ({ page }) => {
     const filePath = writeTempCsv(VALID_CSV);
-    await page.goto('/accounts');
-    await page.setInputFiles('[data-testid="accounts-file-input"]', filePath);
-    await page.click('[data-testid="accounts-import-button"]');
+    await submitAccountsFile(page, filePath);
 
     await page.waitForURL(/\/accounts(\?.*)?$/);
     expect(new URL(page.url()).pathname).toBe('/accounts');
@@ -162,8 +133,8 @@ test.describe('F2 — View All Accounts', () => {
     const response = await page.goto('/accounts');
     expect(response?.status()).toBe(200);
 
-    // The import form is always present on the page
-    await expect(page.locator('[data-testid="accounts-import-form"]')).toBeVisible();
+    // The Import link replaces the former upload form
+    await expect(page.locator('[data-testid="accounts-import-link"]')).toBeVisible();
   });
 
   // AC2.2: Accounts table shows correct columns (Bank Name, Account Number, Account Type, Balance, Currency)

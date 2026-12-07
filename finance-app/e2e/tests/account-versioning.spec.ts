@@ -1,5 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
 import { login } from './helpers/auth';
+import { submitAccountsFile } from './helpers/importAccounts';
 import * as path from 'path';
 import * as os from 'os';
 import * as fs from 'fs';
@@ -23,10 +24,7 @@ function writeTempCsv(content: string): string {
 
 async function importCsv(page: Page, csvContent: string): Promise<void> {
   const filePath = writeTempCsv(csvContent);
-  await page.goto('/accounts');
-  await page.setInputFiles('[data-testid="accounts-file-input"]', filePath);
-  await page.click('[data-testid="accounts-import-button"]');
-  await page.waitForLoadState('networkidle');
+  await submitAccountsFile(page, filePath);
   fs.rmSync(path.dirname(filePath), { recursive: true });
 }
 
@@ -100,7 +98,9 @@ test.describe('Snapshot import', () => {
 
   test('E2E-4: Mixed asOfDates are rejected and no snapshot is written', async ({ page }) => {
     await importCsv(page, MIXED_DATE_CSV);
-    await expect(page.locator('[data-testid="accounts-import-error"]')).toBeVisible();
+    await expect(page.locator('[data-testid="import-error-3-As Of Date"]')).toBeVisible();
+    await expect(page.locator('[data-testid="import-confirm-button"]')).toBeDisabled();
+    await page.goto('/accounts');
     await expect(select(page)).toHaveCount(0);
   });
 });

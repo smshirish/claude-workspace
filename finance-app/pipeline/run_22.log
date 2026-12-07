@@ -31,3 +31,5 @@
 [orchestrator 21:22:07] reviewer approved
 [orchestrator 21:22:08] ▶ START e2e — e2e-agent (attempt 1, claude-sonnet-5-5)
 [orchestrator 21:25:23] ■ END   e2e — e2e-agent: FAIL (3m15s, $0.58; total $4.94 / $10)
+[orchestrator 21:25:41] committed: test(e2e): add e2e specs for 22-account-import
+[orchestrator 21:25:41] E2E failed: 0/14 verified: port 8080 held by a pre-existing backend using local/anonym_to_real_id.json, so MAPPING_FILE override could not apply; run aborted — inspect pipeline/.last_e2e-agent.json; route back to dev or unit-test manually

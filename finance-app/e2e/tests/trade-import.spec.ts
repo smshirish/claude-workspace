@@ -46,7 +46,7 @@ test.describe('Trade import (#21)', () => {
 
   test('0 Trades option is offered', async ({ page }) => {
     await page.goto('/import');
-    await expect(page.locator(q('import-datatype-select') + ' option')).toHaveText(['Portfolio', 'Trades']);
+    await expect(page.locator(q('import-datatype-select') + ' option')).toHaveText(['Portfolio', 'Trades', 'Accounts']); // Accounts added by #22
   });
 
   test('1-3 sample preview, confirm, re-import replaces', async ({ page }) => {

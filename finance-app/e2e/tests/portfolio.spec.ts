@@ -1,5 +1,6 @@
 import { test, expect, Page, Locator } from '@playwright/test';
 import { login } from './helpers/auth';
+import { submitAccountsFile } from './helpers/importAccounts';
 import * as path from 'path';
 import * as os from 'os';
 import * as fs from 'fs';
@@ -52,10 +53,7 @@ async function uploadIbkrCsv(page: Page, csvContent: string): Promise<void> {
 
 async function importAccountsCsv(page: Page, csvContent: string): Promise<void> {
   const filePath = writeTempFile(csvContent, 'accounts.csv');
-  await page.goto('/accounts');
-  await page.setInputFiles('[data-testid="accounts-file-input"]', filePath);
-  await page.click('[data-testid="accounts-import-button"]');
-  await page.waitForLoadState('networkidle');
+  await submitAccountsFile(page, filePath);
   cleanupTempFile(filePath);
 }
 

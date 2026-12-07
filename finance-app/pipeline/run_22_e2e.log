@@ -1,0 +1,5 @@
+[orchestrator 21:31:40] pushed feature/22-account-import
+[orchestrator 21:31:40] starting at stage 'e2e'
+[orchestrator 21:31:40] ▶ START e2e — e2e-agent (attempt 1, claude-sonnet-5-5)
+[orchestrator 21:44:51] ■ END   e2e — e2e-agent:  (13m11s, $0.38; total $5.32 / $10)
+[orchestrator 21:44:51] ERROR: e2e-agent exited without writing pipeline/work-items/22/result.json — see pipeline/.last_e2e-agent.json

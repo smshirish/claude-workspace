@@ -1,5 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
 import { login } from './helpers/auth';
+import { submitAccountsFile } from './helpers/importAccounts';
 import * as path from 'path';
 import * as os from 'os';
 import * as fs from 'fs';
@@ -17,10 +18,7 @@ function writeTempCsv(content: string): string {
 
 async function importCsv(page: Page, csvContent: string): Promise<void> {
   const filePath = writeTempCsv(csvContent);
-  await page.goto('/accounts');
-  await page.setInputFiles('[data-testid="accounts-file-input"]', filePath);
-  await page.click('[data-testid="accounts-import-button"]');
-  await page.waitForLoadState('networkidle');
+  await submitAccountsFile(page, filePath);
   fs.unlinkSync(filePath);
   fs.rmdirSync(path.dirname(filePath));
 }
@@ -82,8 +80,8 @@ test.describe('As Of Date column', () => {
     await expect(asOfDateCell).toHaveText('2026-08-31');
   });
 
-  // E2E-2: Missing asOfDate column → schema-error-banner; no row-errors-banner; no new rows imported
-  test('E2E-2: Missing asOfDate column triggers schema-error-banner and no row-errors-banner', async ({ page }) => {
+  // E2E-2: Missing asOfDate column → unrecognised format; no new rows imported
+  test('E2E-2: Missing asOfDate column is an unrecognised format', async ({ page }) => {
     // Establish a known baseline: exactly 1 account
     await importCsv(page, [
       'bankName,accountNumber,accountType,balance,currency,asOfDate',
@@ -94,42 +92,27 @@ test.describe('As Of Date column', () => {
 
     await importCsv(page, MISSING_ASOFDATE_COLUMN_CSV);
 
-    await expect(page.locator('[data-testid="schema-error-banner"]')).toBeVisible({ timeout: 8_000 });
-    await expect(page.locator('[data-testid="row-errors-banner"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="import-format-error"]')).toBeVisible();
+    await expect(page.locator('[data-testid="import-error-list"]')).toHaveCount(0);
+    await page.goto('/accounts?asOfDate=2026-08-31');
     // Table still shows the pre-import rows — schema error does not wipe existing accounts
     const postCount = await page.locator('[data-testid="accounts-table"] tbody tr').count();
     expect(postCount).toBe(preCount);
   });
 
-  // E2E-3: Blank asOfDate on row 1 → row-errors-banner; row-error-1 mentions asOfDate
-  test('E2E-3: Blank asOfDate triggers row-errors-banner with asOfDate in row-error-1', async ({ page }) => {
-    await importCsv(page, BLANK_ASOFDATE_ROW1_CSV);
+  // E2E-3..5: bad asOfDate on file line 2 → error on that line, column As Of Date
+  for (const [name, csv] of [
+    ['E2E-3: Blank', BLANK_ASOFDATE_ROW1_CSV],
+    ['E2E-4: Non-ISO', INVALID_DATE_FORMAT_ROW1_CSV],
+    ['E2E-5: Future', FUTURE_DATE_ROW1_CSV],
+  ]) {
+    test(name + ' asOfDate shows an As Of Date error', async ({ page }) => {
+      await importCsv(page, csv);
 
-    await expect(page.locator('[data-testid="row-errors-banner"]')).toBeVisible({ timeout: 8_000 });
-    const rowError1 = page.locator('[data-testid="row-error-1"]');
-    await expect(rowError1).toBeVisible();
-    await expect(rowError1).toContainText('asOfDate');
-  });
-
-  // E2E-4: Non-ISO date on row 1 → row-errors-banner; row-error-1 mentions asOfDate
-  test('E2E-4: Non-ISO asOfDate triggers row-errors-banner with asOfDate in row-error-1', async ({ page }) => {
-    await importCsv(page, INVALID_DATE_FORMAT_ROW1_CSV);
-
-    await expect(page.locator('[data-testid="row-errors-banner"]')).toBeVisible({ timeout: 8_000 });
-    const rowError1 = page.locator('[data-testid="row-error-1"]');
-    await expect(rowError1).toBeVisible();
-    await expect(rowError1).toContainText('asOfDate');
-  });
-
-  // E2E-5: Future date on row 1 → row-errors-banner; row-error-1 mentions asOfDate
-  test('E2E-5: Future asOfDate triggers row-errors-banner with asOfDate in row-error-1', async ({ page }) => {
-    await importCsv(page, FUTURE_DATE_ROW1_CSV);
-
-    await expect(page.locator('[data-testid="row-errors-banner"]')).toBeVisible({ timeout: 8_000 });
-    const rowError1 = page.locator('[data-testid="row-error-1"]');
-    await expect(rowError1).toBeVisible();
-    await expect(rowError1).toContainText('asOfDate');
-  });
+      await expect(page.locator('[data-testid="import-error-2-As Of Date"]')).toBeVisible();
+      await expect(page.locator('[data-testid="import-confirm-button"]')).toBeDisabled();
+    });
+  }
 
   // E2E-6: After valid import, tfoot total is correct and footer row has 4 physical <td>s
   test('E2E-6: Total balance shows correct sum and tfoot has correct cell count', async ({ page }) => {

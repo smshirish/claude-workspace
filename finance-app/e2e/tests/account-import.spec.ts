@@ -25,6 +25,9 @@ test.describe('Account import (#22)', () => {
     await login(page);
   });
 
+  // Later specs read the latest snapshot: do not leave newer-dated ones behind.
+  test.afterAll(() => TEST_DATES.forEach(d => fs.rmSync(snapshotFile(d), { force: true })));
+
   test('1-2 raw sample preview then confirm anonymises', async ({ page }) => {
     await uploadAccounts(page, SAMPLE);
     await expect(page.locator(q('import-format-name'))).toContainText('Bank accounts sheet');
