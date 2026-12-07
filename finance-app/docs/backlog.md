@@ -33,6 +33,7 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-24 | Let dev-agent delete obsolete files in `src/main` (e.g. allow `git rm src/main/...` in `BASH_ALLOW`, keep `rm -rf` hard-denied; add `test-walls.sh` cases). Also forbid test-side stubs that shadow `src/main/java` classes (stale ones in `src/test/java` broke `mvn test` in #20). Found in #20: reviewer escalated after 3 rounds because dev could not delete 3 classes | process | process | done | B-24: dev-agent `git rm src/main/...`; shadow wall; removed 16 stale shadows |
 | B-25 | Dev container: `postStartCommand` in `.devcontainer/devcontainer.json` installs only `glab`; check whether `gh` (GitHub CLI) is installed at startup and add it to the same check (`command -v gh || apt-get install -y gh`) if missing. Was on deleted local branch `feature/14-devpod-git-clis` (#14) | process | tech-debt | open | |
 | B-26 | Portfolio import: take FX rates from the IBKR Flex Query "Conversion Rates" section, falling back to `fx-rates.json` when a currency is missing (today only the manual `fx-rates.json` is used). Design notes: [I-12](ideas.md#i-12-fx-rates-from-ibkr-conversion-rates-2026-12-06) | G-A1 | feature | open | |
+| B-27 | Portfolio view: FX rate column per row (positions and realised P&L) and Platform column last in positions table. Details: [I-13](ideas.md#i-13-portfolio-view-per-row-fx-rate-and-platform-column-2026-12-05) | G-A2 | feature | open | |
 
 ## Done / dropped
 

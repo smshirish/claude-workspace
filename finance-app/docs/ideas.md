@@ -19,6 +19,7 @@ States: `new` · `accepted → G-xn` · `unconfirmed` · `rejected (reason)`.
 | I-10 | 2026-08-30 | Phase 3 analytics: PnL over YTD/MTD/custom periods with FIFO cost basis; allocation by asset class, geography and sector vs. target with a concentration-risk flag; Total/Annualised Return, Volatility, Sharpe Ratio, Max Drawdown, benchmark comparison; charts (pie, bar, line, waterfall) | former `docs/projectplan.md` | unconfirmed — conflicts with the static-view emphasis of Goal A |
 | I-11 | 2026-12-06 | End-to-end import in the web GUI, for accounts and portfolio (or one generic import): today import is two steps — a manual offline clean/transform step (`tools/csv-converter`, `tools/pdf_to_excel.py`) and then the upload. Move cleaning, transformation (column mapping) and import into the app | user | accepted → G-A1, G-A2 (B-21) |
 | I-12 | 2026-12-06 | Portfolio import: FX rates from the IBKR Flex Query Conversion Rates section, with `fx-rates.json` as fallback (design notes below) | work item 20, first attempt | accepted → G-A1 (B-26) |
+| I-13 | 2026-12-05 | Portfolio view: show the FX rate used in each row (positions and realised P&L) and add a Platform column as the last column of the positions table (details below) | work item 9 (never started) | accepted → G-A2 (B-27) |
 
 Note on I-10: the unrealised and realised PnL delivered by the Portfolio MVP (#13) is not part of this unconfirmed idea.
 
@@ -65,3 +66,11 @@ From the first #20 attempt (offline converter design, branch `work-item-20-portf
 - **Resolution:** `PortfolioApplicationService` builds `FxRates` by overlaying the latest snapshot's IBKR rates on `fx-rates.json` (IBKR wins per currency). `FxRates.rate()` is unchanged, so the fallback-to-1 marking still applies to currencies in neither source. The merged rates apply to every row, Accounts included.
 - **Why IBKR wins:** rates are as of the report date and match IBKR's own CHF valuation; `fx-rates.json` is hand-maintained and can go stale.
 
+
+## I-13 Portfolio view: per-row FX rate and Platform column (2026-12-05)
+
+From work item 9 requirements (branch `work-item-9-portfolio-view-update`, since deleted). The other #9 requirements (CHF columns, total and subtotal rows, summed P&L, Accounts table spacing) were delivered by #13 and #19.
+
+- **FX rate per row:** show the FX rate used for conversion to CHF in each row of the positions table and of the Realised P&L table, in the same style in both.
+- **Platform column:** add a Platform column (e.g. IBKR) to the positions table, as its last column.
+- Acceptance: positions table has an FX rate column and a Platform column (last); Realised P&L has an FX rate column per row; positions table layout otherwise unchanged.
