@@ -4,7 +4,7 @@ The only backlog. Every row traces to a goal milestone in [goals.md](goals.md), 
 A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`). Stage-level status lives in that work item's `pipeline/work-items/<id>/handoff.md`.
 
 - **Priority:** order of rows in the Open table, top first.
-- **Type:** `feature` · `tech-debt` · `process`
+- **Type:** `feature` · `bug` · `tech-debt` · `process`
 - **Status:** `open` · `in-progress` · `done` · `dropped`
 - New ideas go to [ideas.md](ideas.md) first, not here.
 
@@ -36,6 +36,7 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-26 | Portfolio import: take FX rates from the IBKR Flex Query "Conversion Rates" section, falling back to `fx-rates.json` when a currency is missing (today only the manual `fx-rates.json` is used). Design notes: [I-12](ideas.md#i-12-fx-rates-from-ibkr-conversion-rates-2026-12-06) | G-A1 | feature | open | |
 | B-27 | Portfolio view: FX rate column per row (positions and realised P&L) and Platform column last in positions table. Details: [I-13](ideas.md#i-13-portfolio-view-per-row-fx-rate-and-platform-column-2026-12-05) | G-A2 | feature | open | |
 | B-29 | Accounts screen still has its own import function; remove it, since the Import menu now handles account import (#22) | G-A1 | tech-debt | open | |
+| B-30 | Very small bug fix: remove the "Welcome <username>" text from the top menu bar; show the username after the app name in the top-left corner instead, e.g. `Finance (<username>)` | G-A1 | bug | open | |
 
 ## Done / dropped
 
