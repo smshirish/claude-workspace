@@ -3,7 +3,7 @@
 The only backlog. Every row traces to a goal milestone in [goals.md](goals.md), or is `process` (project and workflow upkeep).
 A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`). Stage-level status lives in that work item's `pipeline/work-items/<id>/handoff.md`.
 
-- **Priority:** order of rows in the Open table, top first.
+- **Priority:** Open table is grouped by type (feature, bug, tech-debt, process); within a type, top row first.
 - **Type:** `feature` · `bug` · `tech-debt` · `process`
 - **Status:** `open` · `in-progress` · `done` · `dropped`
 - New ideas go to [ideas.md](ideas.md) first, not here.
@@ -13,30 +13,30 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | ID | Item | Goal | Type | Status | Issue |
 |---|---|---|---|---|---|
 | B-1 | Portfolio MVP | G-A2 | feature | in-progress | #13 |
-| B-15 | Agentic redesign for documentation organization | process | process | in-progress | #8 |
 | B-3 | Total row visual styling on Accounts (bold, distinct colour, total icon) | G-A1 | feature | done | #19 |
-| B-4 | `data-testid` on the Accounts total label cell | G-A1 | tech-debt | done | #19 |
-| B-20 | Screen formatting rules: page headers, tables, cell formatting by data type (amounts, currencies, percentages, dates), date format; recorded as a convention (ADR) and applied to existing pages | process | tech-debt | open | |
-| B-5 | `AuthenticationApplicationService`: wire into the Spring Security filter chain, or remove it (login is driven by `DaoAuthenticationProvider`) | process | tech-debt | open | |
-| B-6 | Automate Playwright/Chromium installation in the dev container (now comments in `devcontainer.json`) | process | tech-debt | open | |
-| B-7 | Extract ADRs from archived work items under `archive/` (agents ignore the archive by default) | process | process | open | |
 | B-8 | Pension fund and pillar 3a holdings | G-A3 | feature | open | |
 | B-9 | Allocation views | G-A4 | feature | open | |
 | B-10 | Custom labels | G-A5 | feature | open | |
 | B-11 | First Azure deployment, documented in `docs/deployment.md` | G-B1 | feature | open | |
 | B-12 | Run the E2E suite against the Azure deployment | G-B2 | feature | open | |
+| B-21 | End-to-end import in the web GUI for accounts and portfolio: clean, transform (column mapping) and import in the app, replacing the offline `tools/csv-converter` step (I-11) | G-A1, G-A2 | feature | in-progress | #20 |
+| B-26 | Portfolio import: take FX rates from the IBKR Flex Query "Conversion Rates" section, falling back to `fx-rates.json` when a currency is missing (today only the manual `fx-rates.json` is used). Design notes: [I-12](ideas.md#i-12-fx-rates-from-ibkr-conversion-rates-2026-12-06) | G-A1 | feature | open | |
+| B-27 | Portfolio view: FX rate column per row (positions and realised P&L) and Platform column last in positions table. Details: [I-13](ideas.md#i-13-portfolio-view-per-row-fx-rate-and-platform-column-2026-12-05) | G-A2 | feature | open | |
+| B-30 | Very small bug fix: remove the "Welcome <username>" text from the top menu bar; show the username after the app name in the top-left corner instead, e.g. `Finance (<username>)` | G-A1 | bug | open | |
+| B-4 | `data-testid` on the Accounts total label cell | G-A1 | tech-debt | done | #19 |
+| B-20 | Screen formatting rules: page headers, tables, cell formatting by data type (amounts, currencies, percentages, dates), date format; recorded as a convention (ADR) and applied to existing pages | process | tech-debt | open | |
+| B-5 | `AuthenticationApplicationService`: wire into the Spring Security filter chain, or remove it (login is driven by `DaoAuthenticationProvider`) | process | tech-debt | open | |
+| B-6 | Automate Playwright/Chromium installation in the dev container (now comments in `devcontainer.json`) | process | tech-debt | open | |
+| B-25 | Dev container: `postStartCommand` in `.devcontainer/devcontainer.json` installs only `glab`; check whether `gh` (GitHub CLI) is installed at startup and add it to the same check (`command -v gh || apt-get install -y gh`) if missing. Was on deleted local branch `feature/14-devpod-git-clis` (#14) | process | tech-debt | open | |
+| B-29 | Accounts screen still has its own import function; remove it, since the Import menu now handles account import (#22) | G-A1 | tech-debt | open | |
+| B-15 | Agentic redesign for documentation organization | process | process | in-progress | #8 |
+| B-7 | Extract ADRs from archived work items under `archive/` (agents ignore the archive by default) | process | process | open | |
 | B-13 | Mobile dev loop via Azure | G-B3 | process | open | |
 | B-14 | Operations runbook `docs/operations.md` | G-B4 | process | open | |
-| B-21 | End-to-end import in the web GUI for accounts and portfolio: clean, transform (column mapping) and import in the app, replacing the offline `tools/csv-converter` step (I-11) | G-A1, G-A2 | feature | in-progress | #20 |
 | B-22 | Work-item folders and branches named `<issue#>-<short-description>` (description at most 30 characters, kebab-case), e.g. `docs/work-items/20-gui-import/`; orchestrator and `bin/status.sh` updated to match | G-C2 | process | open | |
 | B-23 | Pipeline `skeleton` stage between unit_test and dev: unit-test-agent writes tests only and lists missing types/signatures in `pipeline/work-items/<id>/missing-types.md` (compile error = expected red); dev-agent creates only those skeletons (bodies throw `UnsupportedOperationException`); orchestrator runs `mvn test` and requires compile OK + new tests failing. Revert the create-only `src/main/java` exception for unit-test-agent (`policy.sh`, `role-guard.sh`, `stage-check.sh`, `test-walls.sh`, `testing.md`, settings) | G-C1 | process | open | |
 | B-24 | Let dev-agent delete obsolete files in `src/main` (e.g. allow `git rm src/main/...` in `BASH_ALLOW`, keep `rm -rf` hard-denied; add `test-walls.sh` cases). Also forbid test-side stubs that shadow `src/main/java` classes (stale ones in `src/test/java` broke `mvn test` in #20). Found in #20: reviewer escalated after 3 rounds because dev could not delete 3 classes | process | process | done | B-24: dev-agent `git rm src/main/...`; shadow wall; removed 16 stale shadows |
-| B-25 | Dev container: `postStartCommand` in `.devcontainer/devcontainer.json` installs only `glab`; check whether `gh` (GitHub CLI) is installed at startup and add it to the same check (`command -v gh || apt-get install -y gh`) if missing. Was on deleted local branch `feature/14-devpod-git-clis` (#14) | process | tech-debt | open | |
 | B-28 | Reduce CLI output in context: `BASH_MAX_OUTPUT_LENGTH` in `.claude/settings.json` plus a PreToolUse hook that quiets noisy commands (mvn, git log, tests). Details: [I-14](ideas.md#i-14-reduce-cli-output-in-context-2026-12-07) | process | process | open | |
-| B-26 | Portfolio import: take FX rates from the IBKR Flex Query "Conversion Rates" section, falling back to `fx-rates.json` when a currency is missing (today only the manual `fx-rates.json` is used). Design notes: [I-12](ideas.md#i-12-fx-rates-from-ibkr-conversion-rates-2026-12-06) | G-A1 | feature | open | |
-| B-27 | Portfolio view: FX rate column per row (positions and realised P&L) and Platform column last in positions table. Details: [I-13](ideas.md#i-13-portfolio-view-per-row-fx-rate-and-platform-column-2026-12-05) | G-A2 | feature | open | |
-| B-29 | Accounts screen still has its own import function; remove it, since the Import menu now handles account import (#22) | G-A1 | tech-debt | open | |
-| B-30 | Very small bug fix: remove the "Welcome <username>" text from the top menu bar; show the username after the app name in the top-left corner instead, e.g. `Finance (<username>)` | G-A1 | bug | open | |
 | B-31 | Minimal pipeline workflows in `orchestrate.sh` for small changes, skipping stages that are not needed. Examples: UI bug fix = unit test + UI fix + E2E; small backend bug fix = unit test + code fix + E2E (no requirements, design or review stages) | G-C3 | process | open | |
 | B-32 | Pipeline keeps [features.md](features.md) up to date: add a Status column to the features table; a script (Python or bash), called by `orchestrate.sh`, looks up the feature row by work-item ID and sets Status to `work started` when implementation starts and `done` when the feature completes (adding the row if missing). Intro text of features.md changes from shipped-only to tracking in-progress and done features. Also: work-item subfolders (`docs/work-items/`, `pipeline/work-items/`) are named `<work-item#>-<short-description>` so each is recognisable from the directory listing (same naming as B-22) | G-C2 | process | open | |
 
