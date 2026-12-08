@@ -3,6 +3,8 @@ package com.finance.app.application.service;
 import com.finance.app.domain.model.AccountType;
 import com.finance.app.domain.model.BankAccount;
 import com.finance.app.domain.model.FxRates;
+import com.finance.app.domain.model.IbkrFxRate;
+import com.finance.app.domain.port.out.IbkrFxRateRepository;
 import com.finance.app.domain.model.IbkrPosition;
 import com.finance.app.domain.model.IbkrSnapshot;
 import com.finance.app.domain.model.IbkrTrade;
@@ -34,24 +36,96 @@ class PortfolioApplicationServiceTest {
     @Mock private FxRateConfigRepository fxRepo;
     @Mock private com.finance.app.domain.port.out.TradeRepository tradeRepo;
 
+    @Mock private IbkrFxRateRepository ibkrFxRateRepo;
+
     private PortfolioApplicationService sut;
 
     @BeforeEach
     void setUp() {
-        sut = create(accountRepo, ibkrRepo, fxRepo, tradeRepo);
+        sut = new PortfolioApplicationService(accountRepo, ibkrRepo, fxRepo, tradeRepo, ibkrFxRateRepo);
     }
 
-    // Target ctor is (accounts, ibkr, fx). Until the legacy parser param is removed from main (#20),
-    // pass null for any extra trailing params so this compiles before and after the dev stage.
-    private static PortfolioApplicationService create(Object... deps) {
-        try {
-            var ctor = PortfolioApplicationService.class.getConstructors()[0];
-            Object[] args = new Object[ctor.getParameterCount()];
-            System.arraycopy(deps, 0, args, 0, Math.min(deps.length, args.length));
-            return (PortfolioApplicationService) ctor.newInstance(args);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
+    private static final LocalDate RATE_DATE = LocalDate.of(2026, 12, 3);
+
+    private void givenOneRowPerTable(String currency) {
+        LocalDate date = LocalDate.of(2026, 12, 4);
+        var account = BankAccount.create("Bank", "1", AccountType.SAVINGS,
+                new BigDecimal("100"), currency, date);
+        var position = new IbkrPosition("AAPL", "Apple", "STK", currency, BigDecimal.ONE, BigDecimal.ONE,
+                BigDecimal.ONE, new BigDecimal("200"), new BigDecimal("20"), date);
+        var trade = new IbkrTrade("MSFT", LocalDateTime.of(2026, 12, 4, 10, 0), BigDecimal.ONE,
+                BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ZERO, new BigDecimal("10"), currency);
+        given(accountRepo.findLatestPerAccount()).willReturn(List.of(account));
+        given(ibkrRepo.findLatest())
+                .willReturn(Optional.of(new IbkrSnapshot(date, List.of(position), List.of())));
+        given(tradeRepo.findAll()).willReturn(List.of(trade));
+        given(fxRepo.load()).willReturn(FxRates.of(Map.of("USD", new BigDecimal("0.90"))));
+    }
+
+    // T.SVCFX1
+    @Test
+    void getPortfolio_ibkrRate_usedForAllTablesAndTotalsWithDate() {
+        givenOneRowPerTable("USD");
+        given(ibkrFxRateRepo.findAll())
+                .willReturn(List.of(new IbkrFxRate("USD", "CHF", RATE_DATE, new BigDecimal("0.80"))));
+
+        PortfolioView view = sut.getPortfolio();
+
+        var holding = view.ibkrHoldingRows().get(0);
+        var pnl = view.realisedPnlRows().get(0);
+        assertThat(view.accountRows().get(0).balanceChf()).isEqualByComparingTo("80.00");
+        assertThat(holding.unrealisedPnlChf()).isEqualByComparingTo("16.00");
+        assertThat(holding.fxRate()).isEqualByComparingTo("0.80");
+        assertThat(holding.fxRateDate()).isEqualTo(RATE_DATE);
+        assertThat(pnl.realisedPnlChf()).isEqualByComparingTo("8.00");
+        assertThat(pnl.fxRate()).isEqualByComparingTo("0.80");
+        assertThat(pnl.fxRateDate()).isEqualTo(RATE_DATE);
+        assertThat(view.accountsSubtotalChf()).isEqualByComparingTo("80.00");
+        assertThat(view.ibkrHoldingsSubtotalChf()).isEqualByComparingTo("160.00");
+        assertThat(view.realisedPnlSubtotalChf()).isEqualByComparingTo("8.00");
+        assertThat(view.grandTotalChf()).isEqualByComparingTo("248.00");
+    }
+
+    // T.SVCFX2
+    @Test
+    void getPortfolio_onlyJsonRate_noDateNoFallback() {
+        givenOneRowPerTable("USD");
+
+        PortfolioView view = sut.getPortfolio();
+
+        var holding = view.ibkrHoldingRows().get(0);
+        var pnl = view.realisedPnlRows().get(0);
+        assertThat(view.accountRows().get(0).fxFallback()).isFalse();
+        assertThat(holding.fxRate()).isEqualByComparingTo("0.90");
+        assertThat(holding.fxRateDate()).isNull();
+        assertThat(holding.fxFallback()).isFalse();
+        assertThat(pnl.fxRate()).isEqualByComparingTo("0.90");
+        assertThat(pnl.fxRateDate()).isNull();
+        assertThat(pnl.fxFallback()).isFalse();
+    }
+
+    // T.SVCFX3
+    @Test
+    void getPortfolio_noRate_fallbackOneWithoutDate() {
+        givenOneRowPerTable("JPY");
+
+        PortfolioView view = sut.getPortfolio();
+
+        var holding = view.ibkrHoldingRows().get(0);
+        var pnl = view.realisedPnlRows().get(0);
+        assertThat(view.accountRows().get(0).fxFallback()).isTrue();
+        assertThat(holding.fxRate()).isEqualByComparingTo("1");
+        assertThat(holding.fxRateDate()).isNull();
+        assertThat(holding.fxFallback()).isTrue();
+        assertThat(pnl.fxRate()).isEqualByComparingTo("1");
+        assertThat(pnl.fxRateDate()).isNull();
+        assertThat(pnl.fxFallback()).isTrue();
+    }
+
+    // T.SVCFX4
+    @Test
+    void constructor_acceptsIbkrRateRepository() {
+        assertThat(new PortfolioApplicationService(null, null, null, null, null)).isNotNull();
     }
 
     // T.SVC1

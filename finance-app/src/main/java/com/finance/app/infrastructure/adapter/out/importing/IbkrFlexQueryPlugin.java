@@ -1,10 +1,14 @@
 package com.finance.app.infrastructure.adapter.out.importing;
 
+import com.finance.app.domain.exception.InvalidFxPairConfigException;
+import com.finance.app.domain.model.CurrencyPair;
+import com.finance.app.domain.model.IbkrFxRate;
 import com.finance.app.domain.model.IbkrPosition;
 import com.finance.app.domain.model.IbkrSnapshot;
 import com.finance.app.domain.model.importing.ImportDataType;
 import com.finance.app.domain.model.importing.ImportError;
 import com.finance.app.domain.model.importing.ParseResult;
+import com.finance.app.domain.port.out.FxPairConfigRepository;
 import com.finance.app.domain.port.out.ImportFormatPlugin;
 import com.finance.app.infrastructure.adapter.out.importing.CsvImportSupport.Line;
 
@@ -32,6 +36,16 @@ public class IbkrFlexQueryPlugin implements ImportFormatPlugin<IbkrSnapshot> {
         COLUMNS.put("Report Date", "ReportDate");
     }
 
+    private final FxPairConfigRepository fxPairConfigRepository;
+
+    public IbkrFlexQueryPlugin() {
+        this.fxPairConfigRepository = null;
+    }
+
+    public IbkrFlexQueryPlugin(FxPairConfigRepository fxPairConfigRepository) {
+        this.fxPairConfigRepository = fxPairConfigRepository;
+    }
+
     @Override public ImportDataType dataType() { return ImportDataType.PORTFOLIO; }
 
     @Override public String formatName() { return "IBKR Flex Query"; }
@@ -45,20 +59,39 @@ public class IbkrFlexQueryPlugin implements ImportFormatPlugin<IbkrSnapshot> {
     @Override
     public ParseResult parse(String content) {
         Line header = null;
+        Line rateHeader = null;
         List<Line> data = new ArrayList<>();
+        List<Line> rateData = new ArrayList<>();
         for (Line line : CsvImportSupport.readLines(content)) {
             if (line.is("HEADER", "POST")) {
                 if (header == null) header = line;
             } else if (line.is("DATA", "POST")) {
                 data.add(line);
+            } else if (line.is("HEADER", "RATE")) {
+                if (rateHeader == null) rateHeader = line;
+            } else if (line.is("DATA", "RATE")) {
+                rateData.add(line);
             }
         }
-        return CsvImportSupport.positions(header, data, COLUMNS, DATE_FMT, "DD/MM/YYYY", new ArrayList<ImportError>(), null);
+        List<ImportError> errors = new ArrayList<>();
+        List<IbkrFxRate> rates = IbkrRateSection.parse(rateHeader, rateData, configuredPairs(errors), errors);
+        return CsvImportSupport.positions(header, data, COLUMNS, DATE_FMT, "DD/MM/YYYY", errors, rates);
+    }
+
+    private List<CurrencyPair> configuredPairs(List<ImportError> errors) {
+        if (fxPairConfigRepository == null) return List.of();
+        try {
+            return fxPairConfigRepository.load();
+        } catch (InvalidFxPairConfigException e) {
+            errors.add(new ImportError(0, "FxRates.yaml", e.getMessage()));
+            return List.of();
+        }
     }
 
     @Override
+    @SuppressWarnings("unchecked")
     public IbkrSnapshot map(ParseResult parsed) {
         List<IbkrPosition> positions = parsed.rows().stream().map(CsvImportSupport::toPosition).toList();
-        return new IbkrSnapshot(parsed.asOfDate(), positions, List.of());
+        return new IbkrSnapshot(parsed.asOfDate(), positions, List.of(), (List<IbkrFxRate>) parsed.extra());
     }
 }

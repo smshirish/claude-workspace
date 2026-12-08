@@ -315,6 +315,12 @@ body {
     text-align: right;
 }
 
+.fx-rate-date {
+    display: block;
+    font-size: 0.8em;
+    color: #718096;
+}
+
 .balance-cell {
     font-family: 'Courier New', monospace;
     font-weight: 600;

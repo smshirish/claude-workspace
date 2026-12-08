@@ -11,6 +11,8 @@ import com.finance.app.infrastructure.adapter.out.persistence.JsonFileAnonymisat
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Lazy;
 import java.time.Clock;
+import com.finance.app.domain.port.out.FxPairConfigRepository;
+import com.finance.app.domain.port.out.IbkrFxRateRepository;
 import com.finance.app.domain.port.out.IbkrSnapshotRepository;
 import com.finance.app.domain.port.out.TradeRepository;
 import com.finance.app.infrastructure.adapter.out.importing.IbkrActivityStatementPlugin;
@@ -28,8 +30,9 @@ public class ImportBeanConfig {
 
     /** Single registration point for import format plugins. */
     @Bean
-    public ImportPluginRegistry importPluginRegistry(Clock clock) {
-        return new ImportPluginRegistry(List.of(new IbkrFlexQueryPlugin(), new IbkrActivityStatementPlugin(),
+    public ImportPluginRegistry importPluginRegistry(Clock clock, FxPairConfigRepository fxPairConfigRepository) {
+        return new ImportPluginRegistry(List.of(new IbkrFlexQueryPlugin(fxPairConfigRepository),
+                new IbkrActivityStatementPlugin(),
                 new IbkrFlexTradesPlugin(), new BankAccountsSheetPlugin(clock),
                 new FinanceAppAccountsCsvPlugin(clock)));
     }
@@ -48,8 +51,9 @@ public class ImportBeanConfig {
 
     @Bean
     public PortfolioImportTarget portfolioImportTarget(IbkrSnapshotRepository repository,
-                                                       TradeRepository tradeRepository) {
-        return new PortfolioImportTarget(repository, tradeRepository);
+                                                       TradeRepository tradeRepository,
+                                                       IbkrFxRateRepository fxRateRepository) {
+        return new PortfolioImportTarget(repository, tradeRepository, fxRateRepository);
     }
 
     @Bean

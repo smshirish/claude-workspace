@@ -1,0 +1,2 @@
+HEADER,POST,Symbol,Description,AssetClass,CurrencyPrimary,Quantity,CostBasisMoney,MarkPrice,PositionValue,FifoPnlUnrealized,ReportDate
+DATA,POST,FXUSD,Usd Stock,STK,USD,1,90,100,100,10,04/12/2026

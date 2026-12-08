@@ -503,6 +503,43 @@ async function captureFeatureO(page) {
   }
 }
 
+async function captureFeatureP(page) {
+  const dir = path.join(OUT_DIR, 'P_ibkr_fx_rates');
+  ensureDir(dir);
+  console.log('\n[P] IBKR FX rates');
+  const samples = path.join(fileURLToPath(import.meta.url), '..', '..', '..', 'e2e', 'sample_data');
+  const dataDir = path.join(os.homedir(), '.finance-app', 'data');
+  const saved = ['FxRates.yaml', 'ibkr-fx-rates.csv'].map(f => {
+    const file = path.join(dataDir, f);
+    return [file, fs.existsSync(file) ? fs.readFileSync(file) : null];
+  });
+  const up = async (f) => {
+    await page.goto(`${BASE_URL}/import`);
+    await page.setInputFiles('[data-testid="import-file-input"]', path.join(samples, f));
+    await page.click('[data-testid="import-upload-button"]');
+    await page.waitForLoadState('networkidle');
+  };
+
+  try {
+    fs.writeFileSync(path.join(dataDir, 'FxRates.yaml'), 'pairs:\n  - USD/CHF\n  - EUR/CHF\n');
+    // A later snapshot from an earlier capture would hide the sample's positions.
+    fs.readdirSync(dataDir).filter(f => /^ibkr-(positions|trades)-.*\.csv$/.test(f))
+      .forEach(f => fs.unlinkSync(path.join(dataDir, f)));
+    await up('OpenPositionsFlexMyFInAppv1_sanitised.csv');
+    await page.click('[data-testid="import-confirm-button"]');
+    await page.waitForURL(/\/portfolio/);
+    await shot(page, dir, '01_portfolio_ibkr_rate_dates.png');
+
+    await up('ibkr_fx_zero_rate.csv');
+    await shot(page, dir, '02_import_rate_error.png');
+  } finally {
+    for (const [file, content] of saved) {
+      if (content) fs.writeFileSync(file, content);
+      else fs.rmSync(file, { force: true });
+    }
+  }
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 const browser = await chromium.launch({ headless: true });
@@ -531,6 +568,7 @@ await captureFeatureL(page);
 await captureFeatureM(page);
 await captureFeatureN(page);
 await captureFeatureO(page);
+await captureFeatureP(page);
 
 await browser.close();
 console.log(`\nDone. Screenshots saved to: ${OUT_DIR}`);
