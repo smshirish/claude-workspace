@@ -60,3 +60,4 @@ Items 1, 2, 4 and 7 are decided in `design.md` (as suggested; confirm in design 
 - 2026-12-08 19:59 — unit_test PASS: Failing tests written (compile errors only for symbols in missing-types.md): T.RATE1-14, T.FXM1-4, T.FXI1-4, T.YAML1-5, T.FXCSV1-3, T.PIT4-6, T.SVCFX1-4, T.FXWEB1, T.FXIMP1-4
 - 2026-12-08 20:02 — skeleton FAILED: skeleton changed more than additions under src/main/java:
 - 2026-12-08 20:08 — dev PASS (attempt 1): IbkrFxRates implemented (RATE parsing, FxRates.yaml, rate store, CHF conversion, rate date in Portfolio); mvn test: 361 tests, 0 failures
+- 2026-12-08 20:10 — reviewer round 1: FAIL — REQUEST_CHANGES: Array index bug in CsvFileIbkrFxRateRepository.findAll() filter condition
