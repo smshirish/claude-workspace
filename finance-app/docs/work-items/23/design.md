@@ -14,7 +14,10 @@ A new script, `tools/ai/features_status.py`, keeps `docs/features.md` in step wi
 | `tools/ai/features_status.py` | **new** | FR-2 |
 | `tools/ai/backlog.py` | `status`: keep row position when it stays in the same table; new `show --issue N` | FR-3, FR-6 |
 | `.claude/orchestration/orchestrate.sh` | `set_item_status` helper; pre-flight check; calls in `start_publish` and before the final commit | FR-4–FR-7 |
-| `tools/ai/test-status-wiring.sh` | **new**, scratch-clone test | AC 2–7 |
+| `tools/ai/merge_branch.sh` | **new** | FR-8 |
+| `.claude/orchestration/orchestrate.sh` | new final stage `merge` | FR-9 |
+| `tools/ai/test-status-wiring.sh` | **new**, scratch-clone test | AC 2–10 |
+| `CLAUDE.md`, `docs/agentic-workflow.md` | say the orchestrator merges into `claude-101` after E2E | FR-9 |
 
 ### features.md (FR-1)
 
@@ -69,13 +72,53 @@ set_item_status() {
   - Set `CUR_STAGE=spec`, then call `set_item_status in-progress` before `handoff_log "work item started…"`.
   - `git add` and `git commit --` both take `"${STATUS_FILES[@]}"` as well as request and handoff. The push follows as now.
   - `fail_stage` there exits before any commit, so nothing is partly committed.
-- **Done (FR-5):** after the stage loop and before `write_state "done"`:
-  - Set `CUR_STAGE=e2e` and call `set_item_status done`.
-  - The existing `commit_stage "docs: pipeline complete…"` (`git add -A`) picks up backlog, features and handoff.
-  - If this fails, `fail_stage` marks e2e failed and the message gives the two manual commands (`python3 tools/ai/backlog.py status --issue <n> done`, `python3 tools/ai/features_status.py done <n>`) plus `git commit`. Re-running `--from e2e` would repeat a paid E2E run, so the message does not suggest it.
-- `--stage <s>` (ONLY) exits inside the loop and never reaches the done path, as today. Only a run that reaches the end sets `done`.
+- **Done (FR-5):** in the `merge` stage (below), first step: `set_item_status done`. The `commit_stage "docs: pipeline complete…"` (`git add -A`) picks up backlog, features and handoff. If the status scripts fail, `fail_stage` marks `merge` failed; re-running resumes at `merge`, which is free (no agent), so no manual commands are needed.
+- `--stage <s>` (ONLY) for any stage but `merge` exits inside the loop and never reaches the done path, as today.
 - A re-run at `--from spec` calls `in-progress` again, which is idempotent: no diff.
 - The scope check in `commit_stage` only looks at `work-items/` paths, so the two docs files pass.
+
+### merge_branch.sh (FR-8)
+
+```
+tools/ai/merge_branch.sh <branch> <issue#>
+```
+
+Bash, since it is only git calls. Target is `claude-101` (constant). `GIT_TERMINAL_PROMPT=0`, so a push never waits for credentials.
+
+1. `<branch>` must exist locally. If it is the current branch, tracked files must be clean (uncommitted work would not be merged).
+2. `git push -q -u origin <branch>`.
+3. If `origin` has `claude-101`: `git fetch -q origin claude-101:claude-101`. Git updates the local ref only by fast-forward, so a diverged local `claude-101` fails here with nothing changed. Local `claude-101` must exist afterwards.
+4. If `git merge-base --is-ancestor <branch> claude-101`: already merged, skip to 6 (FR-8 idempotency; also the resume path after a failed push in 6).
+5. Merge in a temporary worktree: `git worktree add` of `claude-101` in `mktemp -d`, then `git -C $wt merge --no-ff -m "Merge <branch> (#<n>) into claude-101" <branch>`. On conflict: list the conflicted files, `merge --abort`, exit 1. A `trap` on EXIT removes the worktree on every path.
+   - Why a worktree: checking out `claude-101` in the caller's tree would swap files under the running `orchestrate.sh` (which itself may differ between the branches), touch untracked pipeline debris, and leave the caller on the wrong branch on failure.
+6. `git push -q origin claude-101`. If it fails the merge commit stays local; a re-run skips step 5 and pushes.
+7. Print `merged <branch> into claude-101 (<sha>)`, or `already merged …`.
+
+Exit 1 with `merge_branch: <cause>` on stderr for any failure. Pushing `claude-101` also pushes any local `claude-101` commits not yet on origin; that is the integration branch's normal state, so the script does not refuse it.
+
+### orchestrate.sh merge stage (FR-9)
+
+`STAGES` gains `merge` after `e2e`, so `--from merge`, `--stage merge`, the prerequisite check and the resume logic work unchanged. `MERGE_TOOL="tools/ai/merge_branch.sh"`.
+
+```bash
+stage_merge() {
+  CUR_STAGE="merge"; CUR_ATTEMPT=0
+  set_item_status done
+  handoff_log "pipeline done on $BRANCH — merging into claude-101"
+  commit_stage "docs: pipeline complete for $FEATURE (#$ITEM)"
+  local out
+  out=$("$MERGE_TOOL" "$BRANCH" "$ITEM" 2>&1) || fail_stage "merge into claude-101 failed: $out
+Fix it (e.g. merge claude-101 into $BRANCH and resolve the conflict, then commit), then re-run: $0 $FEATURE --item $ITEM"
+  log "$out"
+  write_state "done" 0 "done"
+}
+```
+
+- The post-loop block shrinks to log lines; `write_state done` moves into `stage_merge`, so `--stage merge` also marks done.
+- `load_state`: a `done` state now implies `COMPLETED=merge` (was `e2e`).
+- `fail_stage` appends to handoff.md, leaving it dirty; pre-flight already allows `$PI/` dirt, and the re-run's `commit_stage` commits it.
+- After a successful merge the tree is clean: handoff was committed before the merge and workflow-state is gitignored.
+- The final log line says the branch is merged instead of "merge yourself".
 
 ## Test approach
 
@@ -108,6 +151,11 @@ set_item_status() {
    - Assert the HEAD subject is `docs: pipeline complete for T99 (#99)`, that the commit includes backlog and features, that the `#99` row is under `## Done / dropped` with `done`, and that the features row is `done`.
    - Assert the handoff has both `backlog B-… → …` lines.
 7. **AC 7:** `bash -n orchestrate.sh` and the existing `test-walls.sh`, run by hand as today.
+8. **Merge (AC 8–10)**, folded into steps 1 and 6:
+   - Setup: push the test base as `claude-101` to the scratch origin.
+   - Before the end path, a second clone of the scratch origin pushes a commit to `claude-101` that edits the `#99` backlog row, so the merge conflicts. Step 6's run then fails at `merge` (AC 9): exit 1, origin `claude-101` unchanged, still on `feature/T99`, one worktree, state `failed`/`merge`.
+   - The second clone pushes `git revert` of that commit. A plain re-run resumes at `merge` (the stub `claude` counts its calls; the count must not change) and merges; local `claude-101` is fast-forwarded first. Step 6's assertions then run against the first "pipeline complete" commit, plus AC 8 on origin `claude-101`.
+   - `merge_branch.sh feature/T99 99` again: exit 0, origin `claude-101` unchanged (AC 10).
 
 Risk: the e2e stage's wall check (`stage-check.sh`) runs against the stub's writes. The stub writes only `result.json` under `pipeline/work-items/99/`, which the orchestrator expects. If the walls reject it, the test writes the result file from the stub through the same path the real agent uses. This is verified during implementation.
 

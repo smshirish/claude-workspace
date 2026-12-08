@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Zero-cost test of backlog/features status wiring (#23): features_status.py and orchestrate.sh
-# start/done paths, in a scratch clone with a scratch bare origin and stub claude/mvn on PATH.
+# Zero-cost test of backlog/features status wiring and the merge step (#23): features_status.py,
+# merge_branch.sh and orchestrate.sh start/done/merge paths, in a scratch clone with a scratch bare origin and stub claude/mvn on PATH.
 # Tests the working-tree versions of the files under test (uncommitted changes included).
 # Usage: tools/ai/test-status-wiring.sh   (from finance-app/). Exit 0 iff every check passes.
 set -euo pipefail
@@ -8,7 +8,7 @@ set -euo pipefail
 SRC=$(cd "$(dirname "$0")/../.." && pwd)               # finance-app/ under test
 TOP=$(git -C "$SRC" rev-parse --show-toplevel)
 APP=${SRC#"$TOP"/}                                     # finance-app path inside the repo
-UNDER_TEST=(.claude/orchestration/orchestrate.sh tools/ai/backlog.py tools/ai/features_status.py docs/features.md docs/backlog.md)
+UNDER_TEST=(.claude/orchestration/orchestrate.sh tools/ai/backlog.py tools/ai/features_status.py tools/ai/merge_branch.sh docs/features.md docs/backlog.md)
 
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 N=0
@@ -30,6 +30,7 @@ $B add --type feature --goal G-T "Test feature 99" --issue 99 >/dev/null
 $B add --type process --goal G-T "Test process 98" --issue 98 >/dev/null
 git add -A; git commit -q -m "test setup"
 BASE=$(git rev-parse HEAD)
+git branch -f claude-101 "$BASE"; git push -q origin claude-101    # scratch integration branch
 
 clean() { git diff --quiet; }
 
@@ -55,12 +56,13 @@ printf '# Request\n\n**Title:** Test feature 99\n' > pipeline/REQUEST_T99.md
 mkdir -p "$TMP/bin"
 cat > "$TMP/bin/claude" <<'EOF'
 #!/usr/bin/env bash
+echo x >> "${STUB_CALLS:?}"
 [[ -n "${STUB_FAIL:-}" ]] || printf '{"stage":"e2e","result":"PASS","summary":"stub"}\n' > pipeline/work-items/99/result.json
 echo '{"total_cost_usd":0}'
 EOF
 printf '#!/usr/bin/env bash\nexit 0\n' > "$TMP/bin/mvn"
 chmod +x "$TMP/bin/claude" "$TMP/bin/mvn"
-export PATH="$TMP/bin:$PATH"
+export PATH="$TMP/bin:$PATH" STUB_CALLS="$TMP/calls"; : > "$STUB_CALLS"
 ORCH=.claude/orchestration/orchestrate.sh
 
 # --- 4. Pre-flight (AC 4) -----------------------------------------------------------------
@@ -82,10 +84,43 @@ git show "$START:./docs/backlog.md" | grep -q '| feature | in-progress | #99 |' 
 git show "$START:./docs/features.md" | grep -qxF '| — | Test feature 99 | | G-T | #99 | work started |' || fail "features work started in start commit"; ok
 git -C "$TMP/origin.git" rev-parse -q --verify refs/heads/feature/T99 >/dev/null || fail "branch pushed to scratch origin"; ok
 
-# --- 6. End path (AC 6) -------------------------------------------------------------------
-out=$($ORCH T99 --item 99 --from e2e --force 2>&1) || fail "end path run: $out"
-[[ $(git log -1 --format=%s) == "docs: pipeline complete for T99 (#99)" ]] || fail "HEAD is pipeline complete commit"; ok
-files=$(git show --name-only --format= HEAD)
+# --- 6. End path with merge conflict, then resume (AC 6, 8, 9) ------------------------------
+git clone -q -b claude-101 "$TMP/origin.git" "$TMP/c2"
+C2="$TMP/c2/$APP"
+git -C "$C2" config user.name test; git -C "$C2" config user.email test@example.invalid
+sed -i 's/| Test feature 99 |/| Test feature 99 (edited) |/' "$C2/docs/backlog.md"
+git -C "$C2" commit -qam "conflicting edit"; git -C "$C2" push -q origin claude-101
+ORIGIN_C=$(git -C "$TMP/origin.git" rev-parse claude-101)
+set +e; out=$($ORCH T99 --item 99 --from e2e --force 2>&1); rc=$?; set -e
+[[ $rc == 1 ]] || fail "merge conflict exits 1 (got $rc): $out"; ok
+grep -q 'conflicts' <<<"$out" || fail "message names the conflict: $out"; ok
+[[ $(git -C "$TMP/origin.git" rev-parse claude-101) == "$ORIGIN_C" ]] || fail "origin claude-101 unchanged on conflict"; ok
+[[ $(git branch --show-current) == feature/T99 ]] || fail "still on feature/T99 after conflict"; ok
+[[ $(git worktree list | wc -l) == 1 ]] || fail "no leftover worktree"; ok
+[[ $(jq -r '.stage + "/" + .status' pipeline/work-items/99/workflow-state.json) == merge/failed ]] || fail "state failed at merge"; ok
+
+git -C "$C2" revert --no-edit HEAD >/dev/null; git -C "$C2" push -q origin claude-101
+calls=$(wc -l < "$STUB_CALLS")
+out=$($ORCH T99 --item 99 2>&1) || fail "resume at merge: $out"
+[[ $(wc -l < "$STUB_CALLS") == "$calls" ]] || fail "resume runs no agent (no E2E repeat)"; ok
+grep -q "starting at stage 'merge'" <<<"$out" || fail "plain re-run starts at merge: $out"; ok
+[[ $(git branch --show-current) == feature/T99 ]] || fail "still on feature/T99 after merge"; ok
+[[ $(jq -r .status pipeline/work-items/99/workflow-state.json) == done ]] || fail "state done after merge"; ok
+[[ -z $(git status --porcelain) ]] || fail "tree clean after merge: $(git status --porcelain)"; ok
+O=$(git -C "$TMP/origin.git" rev-parse claude-101)
+[[ $(git -C "$TMP/origin.git" log -1 --format=%s "$O") == "Merge feature/T99 (#99) into claude-101" ]] || fail "origin claude-101 has merge commit"; ok
+[[ $(git -C "$TMP/origin.git" rev-parse "$O^2") == $(git rev-parse feature/T99) ]] || fail "merge 2nd parent is branch tip"; ok
+[[ $(git -C "$TMP/origin.git" rev-parse feature/T99) == $(git rev-parse feature/T99) ]] || fail "branch pushed before merge"; ok
+git -C "$TMP/origin.git" show "$O:$APP/docs/features.md" | grep -qxF '| — | Test feature 99 | | G-T | #99 | done |' || fail "merge carries done status"; ok
+
+# AC 10: re-running the merge script is a no-op
+out=$(tools/ai/merge_branch.sh feature/T99 99 2>&1) || fail "merge script re-run: $out"
+grep -q '^already merged' <<<"$out" || fail "re-run reports already merged: $out"; ok
+[[ $(git -C "$TMP/origin.git" rev-parse claude-101) == "$O" ]] || fail "re-run creates no commit"; ok
+
+COMPLETE=$(git log --format=%H --grep='^docs: pipeline complete for T99 (#99)$' feature/T99 | tail -1)
+[[ -n "$COMPLETE" ]] || fail "pipeline complete commit exists"; ok
+files=$(git show --name-only --format= "$COMPLETE")
 for f in docs/backlog.md docs/features.md; do grep -qxF "$APP/$f" <<<"$files" || fail "complete commit includes $f"; ok; done
 awk '/^## Done \/ dropped/{d=1} d && /\| feature \| done \| #99 \|/{f=1} END{exit !f}' docs/backlog.md || fail "#99 done in Done table"; ok
 grep -qxF '| — | Test feature 99 | | G-T | #99 | done |' docs/features.md || fail "features done"; ok

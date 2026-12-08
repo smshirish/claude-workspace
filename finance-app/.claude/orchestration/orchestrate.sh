@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the Spec -> Requirements review -> Design -> Design review -> Unit Test -> Dev -> Reviewer -> E2E
+# Drives the Spec -> Requirements review -> Design -> Design review -> Unit Test -> Dev -> Reviewer -> E2E -> Merge
 # pipeline for one feature.
 # Each stage runs as a separate headless `claude -p` process with its own
 # settings.deny scope, so guardrails are enforced by the permission system,
@@ -12,7 +12,9 @@
 #   --stage <stage>  run only <stage>, then exit
 #   --no-loop        with --stage reviewer: one review pass, no test/dev fix rounds
 #   --force, -f      skip prerequisite and foreign-state checks
-# Stages: spec requirements_review design design_review unit_test dev reviewer e2e
+# Stages: spec requirements_review design design_review unit_test dev reviewer e2e merge
+#   merge (no agent): status done, "pipeline complete" commit, then tools/ai/merge_branch.sh pushes the
+#   branch and merges it into claude-101; the run is marked done only after that succeeds.
 #
 # Exit codes: 0 pass | 1 stage failed | 2 escalated to human (retries or budget
 # exhausted) | 3 checkpoint/state refused | 4 pre-flight failed | 64 usage error
@@ -68,7 +70,7 @@ declare -A PRODUCER_MODEL=(
   [reviewer]="${AGENT_MODEL[dev-agent]}"               # dev stage
 )
 
-STAGES=(spec requirements_review design design_review unit_test dev reviewer e2e)
+STAGES=(spec requirements_review design design_review unit_test dev reviewer e2e merge)
 
 log() { printf '[orchestrator %s] %s\n' "$(date '+%H:%M:%S')" "$*"; }
 usage() { log "Usage: orchestrate.sh <FeatureName> --item <issue#> [--from <stage> | --stage <stage> [--no-loop]] [--force]"; log "$*"; exit 64; }
@@ -121,6 +123,7 @@ SPEC_DOCS="$REQ_FILE and $DESIGN_FILE (plus any ADRs linked from $DESIGN_FILE un
 BRANCH="feature/${FEATURE}"
 BACKLOG_TOOL="tools/ai/backlog.py"     # backlog row status (looked up by issue number)
 FEATURES_TOOL="tools/ai/features_status.py"    # features.md row status (feature/bug items only)
+MERGE_TOOL="tools/ai/merge_branch.sh"           # push branch, merge into claude-101, push claude-101
 STATUS_FILES=(docs/backlog.md docs/features.md)
 
 # --- State ---
@@ -160,12 +163,12 @@ load_state() {
   if [[ -n "$(jq -r 'has("completed") | select(.)' "$STATE_FILE")" ]]; then
     COMPLETED=$(state_get completed)
   elif [[ "$s" == "done" ]]; then
-    COMPLETED="e2e"            # legacy state file (no 'completed' field)
+    COMPLETED="merge"          # legacy state file (no 'completed' field)
   else
     local i; i=$(stage_index "$s")
     (( i > 0 )) && COMPLETED="${STAGES[$((i - 1))]}"
   fi
-  if [[ "$s" == "done" || "$STATUS" == "done" ]]; then STATUS="done"; COMPLETED="e2e"; fi
+  if [[ "$s" == "done" || "$STATUS" == "done" ]]; then STATUS="done"; COMPLETED="merge"; fi
   return 0
 }
 
@@ -247,7 +250,7 @@ handoff_log() {
   printf -- '- %s — %s\n' "$(date '+%Y-%m-%d %H:%M')" "$*" >> "$HANDOFF_FILE"
 }
 
-# Backlog row + features.md row for this item: in-progress (start) or done (after E2E).
+# Backlog row + features.md row for this item: in-progress (start) or done (merge stage).
 # One handoff line per change (FR-7). On error both files are restored and the stage fails (no partial commit).
 set_item_status() {
   local b="" f="" fs; fs=$([[ "$1" == done ]] && echo done || echo start)
@@ -255,8 +258,7 @@ set_item_status() {
     handoff_log "backlog $b → $1; features: $f"
   else
     git checkout -q -- "${STATUS_FILES[@]}"
-    fail_stage "status update ($1) failed: ${f:-$b}${2:+
-$2}"
+    fail_stage "status update ($1) failed: ${f:-$b}"
   fi
 }
 
@@ -537,6 +539,20 @@ Write $RESULT_FILE as {\"stage\":\"e2e\",\"result\":\"PASS|FAIL\",\"summary\":\"
   mark_complete "e2e"
 }
 
+# Last step (FR-9, no agent): done status in the "pipeline complete" commit, then push + merge into
+# claude-101 via $MERGE_TOOL. The run is done only once the merge is pushed; on failure a re-run resumes here.
+stage_merge() {
+  write_state "merge"
+  set_item_status done
+  handoff_log "pipeline done on $BRANCH — merging into claude-101"
+  commit_stage "docs: pipeline complete for $FEATURE (#$ITEM)"
+  local out
+  out=$("$MERGE_TOOL" "$BRANCH" "$ITEM" 2>&1) || fail_stage "merge into claude-101 failed: $out
+Fix it (e.g. merge claude-101 into $BRANCH, resolve, commit), then re-run: $0 $FEATURE --item $ITEM"
+  log "$out"
+  write_state "done" 0 "done"
+}
+
 # --- Main ---
 mkdir -p "$PIPELINE" "$WI" "$PI"
 load_state
@@ -588,11 +604,4 @@ for (( i = $(stage_index "$START"); i < ${#STAGES[@]}; i++ )); do
   [[ -n "$ONLY" ]] && { log "stage '$ONLY' complete"; exit 0; }
 done
 
-CUR_STAGE="e2e"
-set_item_status done "E2E passed; set the status by hand (no need to re-run the paid E2E stage):
-  python3 $BACKLOG_TOOL status --issue $ITEM done && python3 $FEATURES_TOOL done $ITEM && git commit -am \"docs: pipeline complete for $FEATURE (#$ITEM)\""
-write_state "done" 0 "done"
-handoff_log "pipeline done on $BRANCH — ready for human merge"
-commit_stage "docs: pipeline complete for $FEATURE (#$ITEM)"
-log "Feature $FEATURE complete on branch $BRANCH."
-log "Orchestrator pushed the branch at start only and never merges — push, review and merge yourself."
+log "Feature $FEATURE complete: $BRANCH merged into claude-101 and pushed."

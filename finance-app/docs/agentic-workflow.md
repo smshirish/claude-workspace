@@ -103,14 +103,17 @@ checkout feature/<Feature>
 [E2E Agent]
   │  commit: "test(e2e): add e2e specs for <Feature>"
   ▼
-STOP — report "ready to merge"; later commits are not pushed, nothing is merged
+[Merge] (no agent) status done, commit "docs: pipeline complete for <Feature>",
+  │  then tools/ai/merge_branch.sh: push branch, merge --no-ff into claude-101, push claude-101
+  ▼
+DONE — workflow state "done" only after the merge is pushed
 ```
 
 - **Dev retry cap: 3 attempts** against failing unit/MockMvc tests. Exceeding it halts the whole run (`exit 2`) rather than looping — a human should look at *why* Dev is stuck rather than let it keep guessing.
 - **Reviewer retry cap: 3 rounds** of request-changes ↔ fix. Same reasoning — three rounds of unresolved review comments means the plan or the diff needs a human, not a fourth pass.
 - **E2E failure is not auto-retried.** Whether the fix belongs in Dev (prod bug) or the Unit Test Agent (bad fixture/assertion) is a judgment call the orchestrator doesn't make for you; it halts and points at the log.
 - **Every stage transition is a commit** on `feature/<Feature>` (never on `main`), so a bad Dev attempt or a rejected review round is independently bisectable later — nothing is squashed away.
-- **No stage ever pushes or merges.** The pipeline's terminal state is "branch complete, HANDOFF-worthy" — merging to `main` is always a manual decision.
+- **No agent ever pushes to `claude-101` or merges.** Agents are denied `git merge`. The orchestrator's final `merge` stage (no agent) runs `tools/ai/merge_branch.sh`, which pushes the branch and merges it into `claude-101` in a temporary worktree, so the caller's checkout is untouched. A conflict or rejected push fails the stage with `claude-101` unchanged; fix it on the branch and re-run, which resumes at `merge` without repeating E2E (#23).
 - **The orchestrator pushes once, at start.** It runs `start_publish` after the branch checkout and before the first stage. On a spec start, it first commits the item's `request.md` and `handoff.md`, adding only those two paths. Then it runs `git push -u origin <branch>`. If the push fails, it logs a warning and the run continues. This makes the item visible to `bin/status.sh`, the read-only cross-branch status view, which lists the handoffs each `origin/feature/*` branch changed relative to `origin/claude-101`.
 
 ---
@@ -174,4 +177,4 @@ For behaviour changes, run the script in a throwaway git repo with fake `claude`
 - **Cost/latency.** Every stage is a cold process that reloads `CLAUDE.md`, the relevant `rules/*.md`, and the plan file from scratch. A 5-stage feature pays that fixed overhead 5 times (more with retries) — slower wall-clock than one continuous interactive session, traded for the enforcement guarantee in §1.
 - **Spec Kit is process-only.** `rules/spec.md` borrows Spec Kit's specify → clarify → plan discipline, but does not use the actual Spec Kit CLI (it requires installing `uv` and produces `spec.md`/`plan.md` in a different shape than the project templates). The Spec Agent's deliverables are `requirements.md` and `design.md` from `templates/`.
 - **E2E failure routing is manual.** The orchestrator halts rather than guessing whether an E2E failure is a production bug (→ Dev) or a bad fixture/assertion (→ Unit Test Agent).
-- **No automatic merge.** By design (see §4) — confirmed as the preferred default when this pipeline was designed, so a fully green pipeline is a recommendation, not an autonomous merge decision.
+- **Automatic merge into `claude-101`.** A fully green pipeline merges without human review of the final diff (see §4; changed from manual merge in #23). Review happens in the Reviewer stage; to keep a human gate, run with `--stage e2e` and merge yourself, or run `--stage merge` when ready.
