@@ -13,7 +13,7 @@
 - [x] Design review
 - [x] Implementation
 - [x] Verification
-- [ ] Done (merged into claude-101)
+- [x] Done (merged into claude-101)
 
 ## Open items
 
