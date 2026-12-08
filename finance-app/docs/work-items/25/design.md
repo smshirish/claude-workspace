@@ -129,7 +129,7 @@ Layout: `.claude/orchestration/tests/` holds the suite, and `tests/fixtures/` ho
 | 5 | `fix` start | start commit before the first unit_test call has request, handoff, backlog (in-progress); branch on scratch origin; handoff has `(workflow fix)` |
 | 6 | `--workflow foo` | exit 64, output lists `full fix`, no state written |
 | 7 | `--workflow fix --stage design` | exit 64, lists `unit_test dev e2e merge` |
-| 8 | `fix`, request without criteria; and with no request | exit 4, no call, HEAD unchanged |
+| 8 | `fix`, request without criteria; with no request; with only the template placeholder `- [ ] ...` | exit 4, no call, HEAD unchanged |
 | 9 | `fix` with `pipeline/REQUEST_<F>.md` only | copied to `request.md`, run proceeds |
 | 10 | `fix`, plan `dev FAIL`×3 | exit 2 (escalated) at dev; rerun without `--workflow`, all PASS → resumes at `dev`, workflow `fix` |
 | 11 | after 10's escalation: `--workflow full` | exit 3, names both workflows; with `--force` it proceeds |
@@ -143,6 +143,7 @@ Layout: `.claude/orchestration/tests/` holds the suite, and `tests/fixtures/` ho
 | 19 | `fix`, plan `e2e FAIL` | exit 2, state `escalated` at e2e, no merge |
 | 20 | `full`, plan `reviewer FAIL` then PASS | one fix round (unit-test, dev), then e2e |
 | 21 | dirty tree at start | exit 4 |
+| 22 | `fix`, `--stage unit_test` twice | one `docs: start` commit, one "work item started" handoff line |
 
 **Runtime and scope:**
 - Target under 60 s: every agent call is a stub, and git works on a local clone.

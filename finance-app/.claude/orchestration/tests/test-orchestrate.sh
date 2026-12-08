@@ -158,6 +158,10 @@ run T93 --item 93 --workflow fix
 expect_eq "8  fix, no request: exit 4"               "$RC" 4
 expect_eq "8  no agent called"                       "$(stages)" ""
 expect_eq "8  HEAD unchanged"                        "$(git rev-parse HEAD)" "$BASE"
+printf '# Request\n\n**Title:** Test process 92\n\n## Acceptance criteria\n\n- [ ] ...\n' > docs/work-items/92/request.md
+git commit -q -am "template placeholder only"
+run T92 --item 92 --workflow fix
+expect_eq "8  fix, template placeholder only: exit 4" "$RC" 4
 
 # 9: fix with pipeline/REQUEST_<F>.md only
 reset_all
@@ -251,6 +255,14 @@ run T91 --item 91 --workflow fix
 expect_eq "19 fix e2e FAIL: exit 2"                  "$RC" 2
 expect_eq "19 fix e2e FAIL: escalated at e2e"        "$(state 91 stage)/$(state 91 status)" e2e/escalated
 expect_eq "19 fix e2e FAIL: claude-101 not merged"   "$(origin_head claude-101)" "$BASE"
+
+# 22: rerunning the first stage does not repeat the start
+reset_all
+run T91 --item 91 --workflow fix --stage unit_test
+run T91 --item 91 --stage unit_test
+expect_eq "22 rerun first stage: exit 0"             "$RC" 0
+expect_eq "22 rerun first stage: one start commit"   "$(git log --format=%s feature/T91 | grep -cxF 'docs: start T91 (#91)')" 1
+expect_eq "22 rerun first stage: one start line"     "$(grep -c 'work item started' pipeline/work-items/91/handoff.md)" 1
 
 # 21: dirty tree
 reset_all

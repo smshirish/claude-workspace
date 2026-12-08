@@ -225,8 +225,11 @@ resolve_request() {
   return 1
 }
 
-# The request's "## Acceptance criteria" section has at least one list line (workflow fix).
-has_criteria() { awk '/^## Acceptance criteria/{f=1;next} /^## /{f=0} f&&/^- /{n++} END{exit !n}' "$1"; }
+# The request's "## Acceptance criteria" section has at least one list line (workflow fix);
+# the template placeholder ("- [ ] ...") does not count.
+has_criteria() {
+  awk '/^## Acceptance criteria/{f=1;next} /^## /{f=0} f && /^- / && !/^- (\[[ xX]\] )?\.\.\.[ \t]*$/ {n++} END{exit !n}' "$1"
+}
 
 preflight() {
   local errs=() t
@@ -315,8 +318,12 @@ set_item_status() {
 
 # Commit the item's start files (first stage of the workflow only) and push, so the branch is visible to bin/status.sh
 # before any paid stage. Only request, handoff, backlog and features are committed; pre-flight already rejected other dirt.
+# A rerun of the first stage (--from/--stage) finds the start commit on the branch and does not repeat it.
+START_SUBJECT="docs: start $FEATURE (#$ITEM)"
 start_publish() {
-  if [[ "$START" == "${STAGES[0]}" ]]; then
+  if [[ "$START" == "${STAGES[0]}" ]] && git log --format=%s -F --grep="$START_SUBJECT" HEAD | grep -qxF "$START_SUBJECT"; then
+    log "start files already committed — not repeating the start"
+  elif [[ "$START" == "${STAGES[0]}" ]]; then
     [[ -n "$REQUEST_FILE" ]] || resolve_request
     [[ "$REQUEST_FILE" == "$REQUEST_DOC" ]] || { cp "$REQUEST_FILE" "$REQUEST_DOC"; REQUEST_FILE="$REQUEST_DOC"; }
     handoff_log "work item started on $BRANCH (workflow $WORKFLOW)"
@@ -325,7 +332,7 @@ start_publish() {
     local files=("$REQUEST_DOC" "$HANDOFF_FILE" "${STATUS_FILES[@]}")
     git add -- "${files[@]}"
     if ! git diff --cached --quiet -- "${files[@]}"; then
-      git commit -q -m "docs: start $FEATURE (#$ITEM)" -- "${files[@]}"
+      git commit -q -m "$START_SUBJECT" -- "${files[@]}"
       log "committed start files"
     fi
   fi

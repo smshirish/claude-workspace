@@ -42,3 +42,16 @@ Diff: `git diff claude-101...feature/25-minimal-workflows` (a3bbcd4, 0711a4c). C
 - The only intended change in `full` is the handoff start line, which now ends `(workflow full)` (FR-7). The state file also gains the `workflow` field (FR-3).
 - `--force` with a different workflow reuses `completed` from the old workflow's state. When that stage is not in the new list, the run starts at the new list's first stage. Acceptable, since `--force` is an explicit override.
 - No new decision for `docs/adr/`. ADR-0005 covers it.
+
+## Round 2
+
+Fixes for round 1's notes 1 and 2. Note 3 stays as written.
+
+1. `start_publish` skips the start actions when `docs: start <Feature> (#<item>)` is already in the branch history. The check uses the commit rather than the state file, so a start that failed in `set_item_status` is retried. This applies to `full` as well (`--stage spec` reruns). Test case 22.
+2. `has_criteria` ignores the template placeholder (`- ...` or `- [ ] ...`). Test case 8.
+
+`test-orchestrate.sh` 64/64, `test-walls.sh` 91/91, `test-status-wiring.sh` 48/48.
+
+### Verdict
+
+[x] APPROVE
