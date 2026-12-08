@@ -69,6 +69,14 @@ class LoginFlowIntegrationTest {
                 .andExpect(redirectedUrl("/login?error"));
     }
 
+    // T30-2
+    @Test
+    void loginPage_withErrorParam_showsLoginError() throws Exception {
+        mockMvc.perform(get("/login").param("error", ""))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("alert-error")));
+    }
+
     @Test
     void root_redirectsToDashboard() throws Exception {
         mockMvc.perform(get("/"))
