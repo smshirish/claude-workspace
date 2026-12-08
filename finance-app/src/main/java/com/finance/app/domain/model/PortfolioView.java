@@ -17,13 +17,13 @@ public class PortfolioView {
             String symbol, String description, String assetClass, String currency,
             BigDecimal quantity, BigDecimal costBasis, BigDecimal markPrice,
             BigDecimal positionValue, BigDecimal unrealisedPnl, BigDecimal unrealisedPnlChf,
-            LocalDate reportDate, boolean fxFallback
+            LocalDate reportDate, BigDecimal fxRate, boolean fxFallback
     ) {}
 
     public record RealisedPnlRow(
             String symbol, LocalDateTime dateTime, BigDecimal quantity, BigDecimal tradePrice,
             BigDecimal proceeds, BigDecimal commission, BigDecimal realisedPnl,
-            BigDecimal realisedPnlChf, String currency, boolean fxFallback
+            BigDecimal realisedPnlChf, String currency, BigDecimal fxRate, boolean fxFallback
     ) {}
 
     private final List<AccountRow> accountRows;
