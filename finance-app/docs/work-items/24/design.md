@@ -29,6 +29,8 @@ hook:  cd e2e && <FA>/.claude/hooks/runlog.py -- npx playwright test
 
 The hook files live under `.claude/`, which headless agents cannot write. An agent therefore cannot change its own hook.
 
+**Versioned, no copies (user, 2026-12-08):** the hook, the runner and the workspace-root `settings.json` are all committed. The user runs the workspace on several PCs, and `git pull` is the only sync. The settings refer to the hook through `$CLAUDE_PROJECT_DIR`, so no path depends on the machine. Each PC needs `jq` and `python3`, which the pipeline already requires. Nothing is copied or synced at startup. `~/.claude/settings.json` is read only for its deny/allow rules and is never required.
+
 ## Data flow / behaviour
 
 ### Hook (`runlog-hook.sh`)
