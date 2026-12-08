@@ -210,7 +210,7 @@ write_step() { STEP="$1"; write_state "$CUR_STAGE" "$CUR_ATTEMPT" "$STATUS"; }
 
 mark_complete() { COMPLETED="$1"; write_state "$1" "$CUR_ATTEMPT" "running"; }
 escalate()      { log "$*"; write_state "$CUR_STAGE" "$CUR_ATTEMPT" "escalated"; handoff_log "$CUR_STAGE ESCALATED: ${1%%$'\n'*}"; exit 2; }
-fail_stage()    { log "$*"; write_state "$CUR_STAGE" "$CUR_ATTEMPT" "failed"; handoff_log "$CUR_STAGE FAILED: ${1%%$'\n'*}"; exit 1; }
+fail_stage()    { log "$*"; log "to resume: finish and commit this stage's work by hand, then rerun with --from <next stage> --force"; write_state "$CUR_STAGE" "$CUR_ATTEMPT" "failed"; handoff_log "$CUR_STAGE FAILED: ${1%%$'\n'*}"; exit 1; }
 
 # Load state for this feature; archive a finished foreign one; refuse an active foreign one.
 load_state() {

@@ -21,4 +21,5 @@
   Type line: `- <class|interface|record|enum> <fqn>` under New types, `- <fqn>` under New members (top-level types only). Member line: two-space indent, `- `, the signature. List only what is missing; an entry no compile error needs fails the stage
 - Run mvn test-compile: only errors for listed symbols may remain (the orchestrator checks this)
 - Do not generate tests for value objects or data records
+- If the request removes production code, delete the tests that only cover it with `git rm <explicit path under src/test>` (flags: `-q`, `-r`, `-f`, `--`; no globs, no `..`, no plain `rm`); the dev stage cannot delete tests
 - Command output: covered commands print `log: <path>` plus an excerpt. If you need more, read that log (`grep`/`sed -n`/`tail`); never rerun a command just to see its output.
