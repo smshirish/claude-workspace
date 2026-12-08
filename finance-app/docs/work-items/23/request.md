@@ -25,15 +25,13 @@ Backlog: B-32 in `docs/backlog.md` (goal G-C2, traceable runs).
 - **Script** (Python, under `tools/ai/`): find the features row by work-item ID; set Status; add the row if missing.
 - **Backlog:** `orchestrate.sh` calls `tools/ai/reorder_backlog.py status --issue <id> in-progress` at start and `done` at the end.
 - **Orchestrator hooks:** call both scripts at pipeline start and after the last stage passes; changes go into the stage commits.
-- **Folder naming:** `docs/work-items/<id>-<short-description>/` and `pipeline/work-items/<id>-<short-description>/` (as B-22).
 
-## Open questions
+## Decisions (user, 2026-12-08)
 
-1. Folder naming overlaps B-22 (which also renames branches and updates `bin/status.sh`). Do it here and close B-22, or leave naming to B-22?
-2. Rename existing folders (`8`, `13`, `16`–`22`), or only new ones?
-3. Feature number (`#` column, e.g. `2.8`) for a new row: who picks it — script (next minor number), or a `--feature-no` argument?
-4. Which stage is "implementation starts": pipeline start (spec), or the `dev` stage? Which is "done": after `e2e`, or at merge into `claude-101` (the orchestrator never merges)?
-5. Does a `process` item (no app feature) get a features.md row?
+1. Folder naming is left to B-22; removed from B-32.
+2. `work started` / `in-progress` is set at pipeline start (spec stage).
+3. `done` is set by `orchestrate.sh` after E2E passes; it lands in `claude-101` with the merge.
+4. Only work items whose backlog Type is `feature` or `bug` get a features.md row; backlog status is updated for every type.
 
 ## Notes
 
