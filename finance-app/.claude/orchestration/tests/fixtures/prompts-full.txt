@@ -1,0 +1,85 @@
+=== spec-agent spec
+Follow .claude/rules/spec.md and docs/work-items.md. Feature: {FEATURE}. Work item: docs/work-items/{ITEM}, agent artifacts in pipeline/work-items/{ITEM} (GitHub issue #{ITEM}).
+
+Request (from docs/work-items/{ITEM}/request.md):
+# Request
+
+**Title:** Test feature 91
+
+## Acceptance criteria
+
+- [ ] it works
+
+## Notes
+
+- none
+
+Write, using the templates in templates/ as the structure:
+- docs/work-items/{ITEM}/requirements.md (from templates/requirements.md): numbered requirements and testable acceptance criteria.
+- pipeline/work-items/{ITEM}/handoff.md (from templates/handoff.md): status and open items. Keep any existing "## Pipeline log" section unchanged.
+Do not write docs/work-items/{ITEM}/design.md: design is a later stage, after the requirements review.
+When done, write pipeline/work-items/{ITEM}/result.json as {"stage":"spec","result":"PASS","summary":"<one line>"}.
+=== spec-agent requirements_review
+Follow .claude/rules/doc-review.md and docs/work-items.md. Feature: {FEATURE}. Work item: docs/work-items/{ITEM}, agent artifacts in pipeline/work-items/{ITEM} (GitHub issue #{ITEM}).
+Review docs/work-items/{ITEM}/requirements.md against docs/work-items/{ITEM}/request.md as a simplicity rebuttal: challenge anything not needed for the request.
+Write the review record to docs/work-items/{ITEM}/requirements-review.md (from templates/requirements-review.md).
+Apply the accepted changes to docs/work-items/{ITEM}/requirements.md (the live document) and list them under "Accepted changes" in the review. Do not copy requirement text into the review.
+Write pipeline/work-items/{ITEM}/result.json as {"stage":"requirements_review","result":"PASS|FAIL","summary":"<one line: verdict and main changes>"}.
+PASS = approved as-is or with changes you applied. FAIL only if a human must decide (list the questions in pipeline/work-items/{ITEM}/handoff.md under open items).
+=== spec-agent design
+Follow .claude/rules/spec.md and docs/work-items.md. Feature: {FEATURE}. Work item: docs/work-items/{ITEM}, agent artifacts in pipeline/work-items/{ITEM} (GitHub issue #{ITEM}).
+Read docs/work-items/{ITEM}/requirements.md (reviewed; the live source of truth) and docs/adr/ for related decisions.
+Write docs/work-items/{ITEM}/design.md (from templates/design.md): components, data flow, and a "Test approach" section listing
+the unit/MockMvc test scenarios and the E2E scenarios (including the UI states to screenshot). Link related ADRs under "Related ADRs".
+Update open items in pipeline/work-items/{ITEM}/handoff.md if needed; keep its "## Pipeline log" section unchanged.
+When done, write pipeline/work-items/{ITEM}/result.json as {"stage":"design","result":"PASS","summary":"<one line>"}.
+=== spec-agent design_review
+Follow .claude/rules/doc-review.md, docs/work-items.md and docs/adr/agent-instructions.md. Feature: {FEATURE}. Work item: docs/work-items/{ITEM}, agent artifacts in pipeline/work-items/{ITEM} (GitHub issue #{ITEM}).
+Review docs/work-items/{ITEM}/design.md against docs/work-items/{ITEM}/requirements.md: alignment, simplicity, correctness/completeness, and whether the "Test approach" covers every acceptance criterion.
+Write the review record to docs/work-items/{ITEM}/design-review.md (from templates/design-review.md).
+Apply the accepted changes to docs/work-items/{ITEM}/design.md and list them under "Accepted changes" in the review. Do not copy design text into the review.
+Extract each significant decision (hard to reverse, affects more than this feature, or would surprise a future agent) into docs/adr/NNNN-short-title.md (from docs/adr/template.md, next free number) and link it from docs/work-items/{ITEM}/design.md under "Related ADRs". If none qualify, say so in the review.
+Write pipeline/work-items/{ITEM}/result.json as {"stage":"design_review","result":"PASS|FAIL","summary":"<one line: verdict and main changes>"}.
+PASS = approved as-is or with changes you applied. FAIL only if a human must decide (list the questions in pipeline/work-items/{ITEM}/handoff.md under open items).
+=== unit-test-agent unit_test
+Follow .claude/rules/testing.md. Read docs/work-items/{ITEM}/requirements.md and docs/work-items/{ITEM}/design.md (plus any ADRs linked from docs/work-items/{ITEM}/design.md under docs/adr/): the acceptance criteria and the design's "Test approach" section.
+Write unit/MockMvc tests for feature {FEATURE}, expected to fail (no production code exists yet).
+Run mvn test and confirm the new tests fail for the expected reason, not a compile error.
+Write pipeline/work-items/{ITEM}/result.json as {"stage":"unit_test","result":"PASS|FAIL","summary":"<one line, note test IDs written>"}.
+=== dev-agent dev
+Follow .claude/rules/dev.md. Read docs/work-items/{ITEM}/requirements.md and docs/work-items/{ITEM}/design.md (plus any ADRs linked from docs/work-items/{ITEM}/design.md under docs/adr/).
+Implement production code so all tests for feature {FEATURE} pass. Run mvn test to verify.
+
+Write pipeline/work-items/{ITEM}/result.json as {"stage":"dev","result":"PASS|FAIL|TEST_DEFECT","summary":"<one line>"}.
+Use TEST_DEFECT only when a failing test itself contradicts docs/work-items/{ITEM}/requirements.md or docs/work-items/{ITEM}/design.md (wrong stub, wrong expected value, wrong type): do NOT work around it in production code (e.g. loosening a return type); summary must list each defect as 'TestClass.method (file:line) — what is wrong — what the requirements/design say'.
+=== unit-test-agent unit_test
+Follow .claude/rules/testing.md. The dev agent reports these tests contradict docs/work-items/{ITEM}/requirements.md and docs/work-items/{ITEM}/design.md (plus any ADRs linked from docs/work-items/{ITEM}/design.md under docs/adr/):
+T.m (T.java:1) — wrong — spec says x
+Verify each against those documents. Fix only the tests that are actually wrong; do not modify src/main/java.
+Write pipeline/work-items/{ITEM}/result.json as {"stage":"unit_test","result":"PASS|FAIL","summary":"<one line: test IDs fixed, or why the report was rejected>"}.
+=== dev-agent dev
+Follow .claude/rules/dev.md. Read docs/work-items/{ITEM}/requirements.md and docs/work-items/{ITEM}/design.md (plus any ADRs linked from docs/work-items/{ITEM}/design.md under docs/adr/).
+Implement production code so all tests for feature {FEATURE} pass. Run mvn test to verify.
+The test defect you reported was handled by the test agent. Continue from the current code; do not restart.
+Write pipeline/work-items/{ITEM}/result.json as {"stage":"dev","result":"PASS|FAIL|TEST_DEFECT","summary":"<one line>"}.
+Use TEST_DEFECT only when a failing test itself contradicts docs/work-items/{ITEM}/requirements.md or docs/work-items/{ITEM}/design.md (wrong stub, wrong expected value, wrong type): do NOT work around it in production code (e.g. loosening a return type); summary must list each defect as 'TestClass.method (file:line) — what is wrong — what the requirements/design say'.
+=== reviewer-agent reviewer
+Follow .claude/rules/reviewer.md. Compare `git diff claude-101...feature/{FEATURE}` against docs/work-items/{ITEM}/requirements.md and docs/work-items/{ITEM}/design.md (plus any ADRs linked from docs/work-items/{ITEM}/design.md under docs/adr/).
+Write your verdict to docs/work-items/{ITEM}/code-review.md as a new "## Round 1" section (append; keep earlier rounds as the record).
+Write pipeline/work-items/{ITEM}/result.json as {"stage":"reviewer","result":"PASS|FAIL","summary":"APPROVE or REQUEST_CHANGES, one line"}.
+=== unit-test-agent unit_test
+Follow .claude/rules/testing.md. Read docs/work-items/{ITEM}/code-review.md.
+For every blocking [CRITICAL]/[HIGH] issue describing a correctness or behavior gap, add or strengthen tests in src/test/java that encode the correct expected behavior. Do not modify src/main/java. mvn test may legitimately fail against the current (buggy) implementation — that is expected.
+Write pipeline/work-items/{ITEM}/result.json as {"stage":"unit_test","result":"PASS|FAIL","summary":"<one line, note test IDs added/changed>"}.
+=== dev-agent dev
+Follow .claude/rules/dev.md. Reviewer requested changes, see docs/work-items/{ITEM}/code-review.md.
+Address every point, then run mvn test.
+Write pipeline/work-items/{ITEM}/result.json as {"stage":"dev","result":"PASS|FAIL","summary":"<one line>"}.
+=== reviewer-agent reviewer
+Follow .claude/rules/reviewer.md. Compare `git diff claude-101...feature/{FEATURE}` against docs/work-items/{ITEM}/requirements.md and docs/work-items/{ITEM}/design.md (plus any ADRs linked from docs/work-items/{ITEM}/design.md under docs/adr/).
+Write your verdict to docs/work-items/{ITEM}/code-review.md as a new "## Round 2" section (append; keep earlier rounds as the record).
+Write pipeline/work-items/{ITEM}/result.json as {"stage":"reviewer","result":"PASS|FAIL","summary":"APPROVE or REQUEST_CHANGES, one line"}.
+=== e2e-agent e2e
+Follow .claude/rules/e2e.md. Read docs/work-items/{ITEM}/requirements.md and docs/work-items/{ITEM}/design.md (plus any ADRs linked from docs/work-items/{ITEM}/design.md under docs/adr/): the acceptance criteria and the E2E scenarios and screenshot states in the design's "Test approach" section.
+Start the backend (bin/start.sh, background) if not already running, then write/run Playwright specs for {FEATURE} (run `source bin/env.sh` first so ADMIN_PASSWORD is set).
+Write pipeline/work-items/{ITEM}/result.json as {"stage":"e2e","result":"PASS|FAIL","summary":"<one line, e.g. 8/8 passed>"}.
