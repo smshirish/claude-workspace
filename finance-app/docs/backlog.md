@@ -21,7 +21,7 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-12 | Run the E2E suite against the Azure deployment | G-B2 | feature | open | |
 | B-21 | End-to-end import in the web GUI for accounts and portfolio: clean, transform (column mapping) and import in the app, replacing the offline `tools/csv-converter` step (I-11) | G-A1, G-A2 | feature | in-progress | #20 |
 | B-26 | Portfolio import: take FX rates from the IBKR Flex Query "Conversion Rates" section, falling back to `fx-rates.json` when a currency is missing (today only the manual `fx-rates.json` is used). Design notes: [I-12](ideas.md#i-12-fx-rates-from-ibkr-conversion-rates-2026-12-06) | G-A1 | feature | open | |
-| B-27 | Portfolio view: FX rate column per row (positions and realised P&L) and Platform column last in positions table. Details: [I-13](ideas.md#i-13-portfolio-view-per-row-fx-rate-and-platform-column-2026-12-05) | G-A2 | feature | open | |
+| B-27 | Portfolio view: FX rate column per row (positions and realised P&L) and Platform column last in positions table. Details: [I-13](ideas.md#i-13-portfolio-view-per-row-fx-rate-and-platform-column-2026-12-05) | G-A2 | feature | in-progress | #29 |
 | B-4 | `data-testid` on the Accounts total label cell | G-A1 | tech-debt | done | #19 |
 | B-20 | Screen formatting rules: page headers, tables, cell formatting by data type (amounts, currencies, percentages, dates), date format; recorded as a convention (ADR) and applied to existing pages | process | tech-debt | open | |
 | B-5 | `AuthenticationApplicationService`: wire into the Spring Security filter chain, or remove it (login is driven by `DaoAuthenticationProvider`) | process | tech-debt | open | |
