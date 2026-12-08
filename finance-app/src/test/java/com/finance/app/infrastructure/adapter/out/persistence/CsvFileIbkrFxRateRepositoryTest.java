@@ -4,8 +4,11 @@ import com.finance.app.domain.model.IbkrFxRate;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -45,6 +48,18 @@ class CsvFileIbkrFxRateRepositoryTest {
         repo.replaceAll(List.of(rate("USD", "0.81"), rate("EUR", "0.91")));
 
         repo.replaceAll(List.of(rate("USD", "0.85")));
+
+        assertThat(repo.findAll()).containsExactly(rate("USD", "0.85"));
+    }
+
+    // T.FXCSV4
+    @Test
+    void findAll_rowWithMissingColumn_skippedAndValidRowsReturned() throws IOException {
+        Path file = dir.resolve("ibkr-fx-rates.csv");
+        var repo = new CsvFileIbkrFxRateRepository(file);
+        repo.replaceAll(List.of(rate("USD", "0.85")));
+        // two columns only: the rate is missing
+        Files.writeString(file, "\"EUR/CHF\",\"2026-12-04\"\n", StandardOpenOption.APPEND);
 
         assertThat(repo.findAll()).containsExactly(rate("USD", "0.85"));
     }
