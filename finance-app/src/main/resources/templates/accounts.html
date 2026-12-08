@@ -12,7 +12,6 @@
 
 <main class="app-main">
 <h1 class="page-title">Bank Accounts</h1>
-<p><a th:href="@{/import}" data-testid="accounts-import-link">Import</a></p>
 
 <div th:if="${importSuccess}" class="alert alert-success" data-testid="import-success-banner">
     <span th:text="'Imported ' + ${importCount} + ' accounts for ' + ${selectedAsOfDate}"></span>
