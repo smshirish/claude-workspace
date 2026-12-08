@@ -32,7 +32,7 @@ public class CsvFileIbkrFxRateRepository implements IbkrFxRateRepository {
         try (var reader = new CSVReader(Files.newBufferedReader(file))) {
             return reader.readAll().stream()
                     .skip(1)
-                    .filter(r -> r.length > 1)
+                    .filter(r -> r.length >= HEADER.length)
                     .map(CsvFileIbkrFxRateRepository::parse)
                     .toList();
         } catch (IOException | CsvException e) {
