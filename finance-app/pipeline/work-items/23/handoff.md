@@ -36,5 +36,5 @@
 
 ## Next
 
-- Merge into claude-101; set B-32 to `done` (`python3 tools/ai/backlog.py status B-32 done`).
+- Merged into claude-101 (2026-12-08); B-32 set to `done`.
 - Create GitHub issue #23 once `gh` is authenticated.
