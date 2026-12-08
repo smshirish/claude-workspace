@@ -7,7 +7,7 @@ Documents are split into two categories:
 1. **Design & implementation documents** — needed to define and build the feature. Folder: `docs/work-items/<id>/`.
 2. **Agent artifacts** — produced by agents and the orchestrator to track progress, status, cost, and handoff. Folder: `pipeline/work-items/<id>/`.
 
-Both folders use the same `<id>` (the GitHub issue number). `docs/` holds documents only; status and run state live with the pipeline that produces them.
+Both folders use the same `<id>`: `<issue#>-<slug>`, the GitHub issue number plus the feature name in kebab-case (at most 30 characters), e.g. `20-gui-import`; the branch is `feature/<id>`. Items started before B-22 keep the bare `<issue#>` folders and `feature/<FeatureName>` branch; old folders are not renamed. `docs/` holds documents only; status and run state live with the pipeline that produces them.
 
 Templates for all of these live in `finance-app/templates/`.
 

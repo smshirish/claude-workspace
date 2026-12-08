@@ -6,7 +6,9 @@
 # not by prompt convention.
 #
 # Usage: orchestrate.sh <FeatureName> --item <issue#> [--workflow full|fix] [--from <stage> | --stage <stage> [--no-loop]] [--force|-f]
-#   --item <issue#>  work item: documents in docs/work-items/<issue#>/, agent artifacts in pipeline/work-items/<issue#>/
+#   --item <issue#>  work item: documents in docs/work-items/<issue#>-<slug>/, agent artifacts in
+#                    pipeline/work-items/<issue#>-<slug>/, branch feature/<issue#>-<slug> (slug: FeatureName
+#                    in kebab-case, max 30 chars; items begun before B-22 keep <issue#>/ and feature/<FeatureName>)
 #   --workflow <w>   stage list to run (default: the stored one when resuming, else full); see Workflows
 #   (no flag)        resume after the last completed stage (fresh run if none)
 #   --from <stage>   start at <stage>, then continue through the pipeline
@@ -109,13 +111,29 @@ while (( $# )); do
 done
 (( ${#ARGS[@]} == 1 )) || usage "exactly one <FeatureName> required"
 FEATURE="${ARGS[0]}"
-[[ "$ITEM" =~ ^[0-9]+$ ]] || usage "--item <issue#> required (numeric GitHub issue; folders docs/work-items/<issue#>/ and pipeline/work-items/<issue#>/)"
+[[ "$ITEM" =~ ^[0-9]+$ ]] || usage "--item <issue#> required (numeric GitHub issue; folders docs/work-items/<issue#>-<slug>/ and pipeline/work-items/<issue#>-<slug>/)"
 [[ -n "$FROM" && -n "$ONLY" ]] && usage "--from and --stage are mutually exclusive"
 [[ -z "$WF_ARG" || -n "${WORKFLOWS[$WF_ARG]:-}" ]] || usage "unknown workflow '$WF_ARG' (valid: $WORKFLOW_NAMES)"
 (( NO_LOOP )) && [[ "$ONLY" != "reviewer" ]] && usage "--no-loop only applies to --stage reviewer"
 
-WI="docs/work-items/$ITEM"            # design documents and review records
-PI="$PIPELINE/work-items/$ITEM"       # agent artifacts
+# Work-item name (B-22): <issue#>-<slug>, slug = FeatureName in kebab-case (max 30 chars), used for both
+# folders and the branch feature/<issue#>-<slug>. Items started before B-22 keep docs/work-items/<issue#>/
+# and branch feature/<FeatureName>; an item already started under another slug keeps its folder name.
+SLUG=$(sed -E 's/([a-z0-9])([A-Z])/\1-\2/g' <<<"$FEATURE" | tr 'A-Z' 'a-z' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')
+SLUG="${SLUG#"$ITEM"-}"
+[[ -n "$SLUG" && ${#SLUG} -le 30 ]] || usage "FeatureName must give a kebab-case slug of 1-30 characters (got '$SLUG')"
+if [[ -d "docs/work-items/$ITEM" || -d "$PIPELINE/work-items/$ITEM" ]] \
+   || git rev-parse -q --verify "refs/heads/feature/${FEATURE}:./docs/work-items/$ITEM" >/dev/null; then
+  NAME="$ITEM"; BRANCH="feature/${FEATURE}"                 # pre-B-22 item: old layout
+else
+  shopt -s nullglob; found=(docs/work-items/"$ITEM"-*/ "$PIPELINE"/work-items/"$ITEM"-*/); shopt -u nullglob
+  names=$( { for d in "${found[@]}"; do basename "$d"; done
+             git for-each-ref --format='%(refname:lstrip=3)' "refs/heads/feature/$ITEM-*"; } | sort -u)
+  (( $(grep -c . <<<"$names") <= 1 )) || usage "item #$ITEM has more than one folder name: $(tr '\n' ' ' <<<"$names")"
+  NAME="${names:-$ITEM-$SLUG}"; BRANCH="feature/$NAME"
+fi
+WI="docs/work-items/$NAME"            # design documents and review records
+PI="$PIPELINE/work-items/$NAME"       # agent artifacts
 TEMPLATES="templates"
 REQUEST_DOC="$WI/request.md"
 REQ_FILE="$WI/requirements.md"
@@ -127,7 +145,6 @@ HANDOFF_FILE="$PI/handoff.md"
 COST_FILE="$PI/cost.md"
 STATE_FILE="$PI/workflow-state.json"
 RESULT_FILE="$PI/result.json"
-BRANCH="feature/${FEATURE}"
 BACKLOG_TOOL="tools/ai/backlog.py"     # backlog row status (looked up by issue number)
 FEATURES_TOOL="tools/ai/features_status.py"    # features.md row status (feature/bug items only)
 MERGE_TOOL="tools/ai/merge_branch.sh"           # push branch, merge into claude-101, push claude-101
@@ -402,7 +419,7 @@ run_agent() {
   # ROLE_GUARD_ROLE tells the PreToolUse hook (hooks/role-guard.sh) whose walls apply;
   # RUNLOG_* tell .claude/hooks/runlog-hook.sh where logs go and which deny rules to mirror (ADR-0004)
   ROLE_GUARD_ROLE="$role" ROLE_GUARD_LOG="$PWD/$PIPELINE/.last_guard_${role}.jsonl" \
-  RUNLOG_WORK_ITEM="$ITEM" RUNLOG_SETTINGS="$PWD/$SETTINGS/${role}.settings.json" \
+  RUNLOG_WORK_ITEM="$NAME" RUNLOG_SETTINGS="$PWD/$SETTINGS/${role}.settings.json" \
   claude -p "$prompt" \
     --model "$model" \
     --settings "$SETTINGS/${role}.settings.json" \

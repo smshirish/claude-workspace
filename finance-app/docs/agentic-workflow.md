@@ -85,7 +85,7 @@ The orchestrator only reads this file to decide pass/fail — never the role's f
 ## 4. Sequence
 
 ```
-checkout feature/<Feature>
+checkout feature/<id>
   │
   ▼
 [Spec Agent]  — skipped if docs/work-items/<id>/design.md already exists
@@ -113,7 +113,7 @@ DONE — workflow state "done" only after the merge is pushed
 - **Dev retry cap: 3 attempts** against failing unit/MockMvc tests. Exceeding it halts the whole run (`exit 2`) rather than looping — a human should look at *why* Dev is stuck rather than let it keep guessing.
 - **Reviewer retry cap: 3 rounds** of request-changes ↔ fix. Same reasoning — three rounds of unresolved review comments means the plan or the diff needs a human, not a fourth pass.
 - **E2E failure is not auto-retried.** Whether the fix belongs in Dev (prod bug) or the Unit Test Agent (bad fixture/assertion) is a judgment call the orchestrator doesn't make for you; it halts and points at the log.
-- **Every stage transition is a commit** on `feature/<Feature>` (never on `main`), so a bad Dev attempt or a rejected review round is independently bisectable later — nothing is squashed away.
+- **Every stage transition is a commit** on `feature/<id>` (never on `main`), so a bad Dev attempt or a rejected review round is independently bisectable later — nothing is squashed away.
 - **No agent ever pushes to `claude-101` or merges.** Agents are denied `git merge`. The orchestrator's final `merge` stage (no agent) runs `tools/ai/merge_branch.sh`, which pushes the branch and merges it into `claude-101` in a temporary worktree, so the caller's checkout is untouched. A conflict or rejected push fails the stage with `claude-101` unchanged; fix it on the branch and re-run, which resumes at `merge` without repeating E2E (#23).
 - **The orchestrator pushes once, at start.** It runs `start_publish` after the branch checkout and before the first stage. On a spec start, it first commits the item's `request.md` and `handoff.md`, adding only those two paths. Then it runs `git push -u origin <branch>`. If the push fails, it logs a warning and the run continues. This makes the item visible to `bin/status.sh`, the read-only cross-branch status view, which lists the handoffs each `origin/feature/*` branch changed relative to `origin/claude-101`.
 
@@ -126,7 +126,7 @@ cd finance-app
 .claude/orchestration/orchestrate.sh Portfolio --item 13   # 13 = GitHub issue = docs/work-items/13/
 ```
 
-- `--item <issue#>` is required. The request is read from `docs/work-items/<id>/request.md`, or copied there from `pipeline/REQUEST_<Feature>.md`.
+- `--item <issue#>` is required. The work-item `<id>` is `<issue#>-<slug>`, the slug being `<FeatureName>` in kebab-case (at most 30 characters; a leading `<issue#>-` is not doubled): `GuiImport --item 20` uses `docs/work-items/20-gui-import/`, `pipeline/work-items/20-gui-import/` and branch `feature/20-gui-import`. An item already started keeps its folder name; items started before B-22 keep `<issue#>/` and `feature/<FeatureName>`. The request is read from `docs/work-items/<id>/request.md`, or copied there from `pipeline/REQUEST_<Feature>.md`.
 - `full` only: if `docs/work-items/<id>/design.md` already exists, the Spec stage is skipped and the pipeline starts at Unit Test.
 - Prerequisites for the E2E stage are the same as manual E2E runs: nothing else needs to be running beforehand — the E2E Agent starts the backend itself (`mvn spring-boot:run`, per `rules/e2e.md`).
 - During the `merge` stage, `workflow-state.json` also names the step in progress in `step` (`status-done`, `commit`, `push-branch`, `update-claude-101`, `merge`, `push-claude-101`); a finished run records the `claude-101` merge commit in `merge_commit`. Set `WORKFLOW_STATE_LOG=<file>` to keep every state written.

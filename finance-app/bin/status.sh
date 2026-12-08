@@ -47,8 +47,8 @@ fi
 
 rows=$(
   g for-each-ref --format='%(refname:short)' refs/remotes/origin/feature/ | while read -r ref; do
-    { handoffs "$ref" | grep -E "^${PFX}pipeline/work-items/[0-9]+/handoff\.md\$" || true; } | while read -r path; do
-        id=${path#"${PFX}pipeline/work-items/"}; id=${id%%/*}
+    { handoffs "$ref" | grep -E "^${PFX}pipeline/work-items/[0-9]+(-[a-z0-9-]+)?/handoff\.md\$" || true; } | while read -r path; do
+        id=${path#"${PFX}pipeline/work-items/"}; id=${id%%/*}; id=${id%%-*}
         IFS=$'\t' read -r stage open date feat < <(g show "$ref:$path" | parse)
         printf '%s\t#%-4s %-32s %-20s open:%-2s %-10s %s\n' \
           "$id" "$id" "${ref#origin/}" "$stage" "$open" "$date" "$feat"

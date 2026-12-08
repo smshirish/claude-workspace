@@ -34,6 +34,12 @@ def table_rows(lines):
     return range(first, last), last
 
 
+def request_doc(root, issue):
+    """docs/work-items/<issue>-<slug>/request.md (B-22), else the pre-B-22 docs/work-items/<issue>/request.md."""
+    new = sorted((root / "docs/work-items").glob(f"{issue}-*/request.md"))
+    return new[0] if new else root / f"docs/work-items/{issue}/request.md"
+
+
 def title(request: Path) -> str:
     if request.is_file():
         for line in request.read_text().splitlines():
@@ -70,7 +76,7 @@ def main():
         cells[-2] = f" {status} "
         lines[hits[0]] = "|".join(cells)
     else:
-        feature = title(root / f"docs/work-items/{issue}/request.md").replace("|", "\\|")
+        feature = title(request_doc(root, issue)).replace("|", "\\|")
         lines.insert(end, f"| — | {feature} | | {item.goal} | #{issue} | {status} |")
 
     new = "\n".join(lines)
