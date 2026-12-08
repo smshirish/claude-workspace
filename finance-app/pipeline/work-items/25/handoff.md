@@ -10,7 +10,7 @@
 - [x] Requirements
 - [x] Requirements review
 - [x] Design
-- [ ] Design review
+- [x] Design review
 - [ ] Implementation
 - [ ] Tests
 - [ ] E2E

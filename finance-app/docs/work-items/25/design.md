@@ -59,7 +59,10 @@ declare -A WORKFLOWS=(
 
 **Pre-flight** (`preflight "$START"`):
 - The request-file check applies when `START == STAGES[0]`, not when it equals the literal `spec`.
-- In `fix` only, at any start, `has_criteria "$REQUEST_FILE"` must succeed. It passes when there is a `## Acceptance criteria` heading followed, before the next `## ` heading, by at least one line starting with `- `.
+- In `fix` only, at any start, `resolve_request` runs and `has_criteria "$REQUEST_FILE"` must succeed.
+  - The prompts name `$REQUEST_DOC`.
+  - A request that exists only as `pipeline/REQUEST_<F>.md` is accepted only when `START == STAGES[0]`, where `start_publish` copies it.
+  - At a later start, a missing `request.md` fails pre-flight with `request.md missing (the start stage copies it)`. It passes when there is a `## Acceptance criteria` heading followed, before the next `## ` heading, by at least one line starting with `- `.
   ```bash
   awk '/^## Acceptance criteria/{f=1;next} /^## /{f=0} f&&/^- /{n++} END{exit !n}'
   ```
@@ -92,7 +95,8 @@ Layout: `.claude/orchestration/tests/` holds the suite, and `tests/fixtures/` ho
 - Each scenario then starts from a known point.
 
 **Fake `claude`** on `PATH`:
-- It takes the stage from the prompt's result contract (`"stage":"<s>"`) and the result path from `Write <path> as {`.
+- It takes the stage from the prompt's result contract (`"stage":"<s>"`).
+- It writes the result to `pipeline/work-items/$RUNLOG_WORK_ITEM/result.json`. `run_agent` already exports `RUNLOG_WORK_ITEM`, so no prompt text has to be parsed for the path.
 - It appends one JSON line `{role, stage, prompt}` to `$CALLS`. Role is `ROLE_GUARD_ROLE`, the environment variable `run_agent` already sets.
 - It creates the document each stage must leave behind, inside that role's walls:
 
@@ -180,18 +184,22 @@ args → paths → resolve workflow (arg | stored | full) → STAGES → validat
   | legacy state | 14 |
   | suite itself | all |
 
-- **Golden prompts:** case 2's expected strings are captured from the current `orchestrate.sh` (on `claude-101`) before it is edited, and committed as `test-fixtures/prompts-full.txt`.
+- **Golden prompts:**
+  - Case 2's expected strings are captured from the current `orchestrate.sh` (on `claude-101`) before it is edited.
+  - The suite's fake records them, and the volatile parts are replaced by placeholders: the feature, the item and absolute paths.
+  - They are committed as `.claude/orchestration/tests/fixtures/prompts-full.txt`.
+  - `CAPTURE=1 test-orchestrate.sh` rewrites the fixture. Use it only when a prompt is changed on purpose; the diff of the fixture is then reviewed in the commit.
 - **Live check (optional, at the user's discretion):** one cheap real `fix` run on B-30 later, as the first real use. Not part of this item.
 
 ## Risks / open questions
 
 - `set -u` with `read -ra STAGES`: the workflow is validated before the read, so the array is never empty.
 - Variable order: the prompt variables must be set after workflow resolution, and `DEV_RESULT_CONTRACT` currently expands at definition. It moves below resolution. Case 2 catches any change to the full-mode strings.
-- The fake parses prompt text (`"stage":"…"`, `Write <path> as`). If a contract's wording changes later, the fake fails loudly (no stage found), which points straight at the cause.
+- The fake parses only the `"stage":"…"` contract from the prompt. If that wording changes later, the fake fails loudly (no stage found), which points straight at the cause.
 
 ## Related ADRs
 
-- Candidate (for design review): "Short `fix` workflow uses `request.md` acceptance criteria as the spec".
+- [ADR-0005](../../adr/0005-pipeline-workflows.md): pipeline workflows are named stage lists; `fix` uses the request as its spec.
 
 ## Agentic instructions
 
