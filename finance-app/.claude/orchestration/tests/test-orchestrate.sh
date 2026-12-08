@@ -46,11 +46,14 @@ mkdir -p "$TMP/bin"
 cat > "$TMP/bin/claude" <<'EOF'
 #!/usr/bin/env bash
 # Fake claude: stage from the prompt's result contract, result from the first matching $PLAN line.
-prompt=""
-while (( $# )); do [[ "$1" == -p ]] && { prompt="$2"; shift; }; shift; done
+prompt="" model=""
+while (( $# )); do
+  case "$1" in -p) prompt="$2"; shift ;; --model) model="$2"; shift ;; esac
+  shift
+done
 stage=$(grep -o '"stage":"[a-z0-9_]*"' <<<"$prompt" | head -1 | cut -d'"' -f4)
 [[ -n "$stage" ]] || { echo "fake claude: no \"stage\" contract in prompt" >&2; exit 1; }
-jq -nc --arg r "${ROLE_GUARD_ROLE:-}" --arg s "$stage" --arg p "$prompt" '{role:$r, stage:$s, prompt:$p}' >> "$CALLS"
+jq -nc --arg r "${ROLE_GUARD_ROLE:-}" --arg s "$stage" --arg m "$model" --arg p "$prompt" '{role:$r, stage:$s, model:$m, prompt:$p}' >> "$CALLS"
 wi="docs/work-items/$RUNLOG_WORK_ITEM"; pi="pipeline/work-items/$RUNLOG_WORK_ITEM"
 case "$stage" in
   spec)                echo "# Requirements (fake)" > "$wi/requirements.md" ;;
@@ -58,6 +61,10 @@ case "$stage" in
   design)              echo "# Design (fake)" > "$wi/design.md" ;;
   design_review)       echo "# Design review (fake)" > "$wi/design-review.md" ;;
   reviewer)            echo "## Round (fake)" >> "$wi/code-review.md" ;;
+  # $FAKE_MISSING: space-separated missing-types.md sources, one per unit_test call in order ("-" = none)
+  unit_test)           read -ra fm <<<"${FAKE_MISSING:-}"; k=$(grep -c '"stage":"unit_test"' "$CALLS"); src=${fm[k-1]:-}
+                       [[ -n "$src" && "$src" != - ]] && cp "$src" "$pi/missing-types.md" ;;
+  skeleton)            [[ -n "${FAKE_SKELETON:-}" ]] && bash -c "$FAKE_SKELETON" ;;
 esac
 result=PASS summary=fake
 n=$(awk -v s="$stage" '$1 == s {print NR; exit}' "$PLAN")
@@ -68,9 +75,21 @@ fi
 jq -nc --arg s "$stage" --arg r "$result" --arg m "${summary:-fake}" '{stage:$s, result:$r, summary:$m}' > "$pi/result.json"
 echo '{"total_cost_usd":0}'
 EOF
-printf '#!/usr/bin/env bash\necho x >> "$MVN_CALLS"; exit "${MVN_RC:-0}"\n' > "$TMP/bin/mvn"
+cat > "$TMP/bin/mvn" <<'EOF'
+#!/usr/bin/env bash
+# Fake mvn: result from the first matching $MVN_PLAN line "<goal> <rc> [<log fixture>]" (consumed);
+# defaults: test-compile 0, test 1 (new tests fail before dev). The fixture is printed to stdout.
+goal=test; for a; do [[ "$a" == test-compile ]] && goal=test-compile; done
+echo "$goal" >> "$MVN_CALLS"
+rc=0; [[ "$goal" == test ]] && rc=1; fx=""
+n=$(awk -v g="$goal" '$1 == g {print NR; exit}' "$MVN_PLAN")
+if [[ -n "$n" ]]; then read -r _ rc fx <<<"$(sed -n "${n}p" "$MVN_PLAN")"; sed -i "${n}d" "$MVN_PLAN"; fi
+[[ -n "$fx" ]] && cat "$fx"
+exit "$rc"
+EOF
 chmod +x "$TMP/bin/claude" "$TMP/bin/mvn"
-export PATH="$TMP/bin:$PATH" CALLS="$TMP/calls" PLAN="$TMP/plan" MVN_CALLS="$TMP/mvn"
+export PATH="$TMP/bin:$PATH" CALLS="$TMP/calls" PLAN="$TMP/plan" MVN_CALLS="$TMP/mvn" MVN_PLAN="$TMP/mvnplan"
+FX="$SRC/tools/ai/tests/fixtures/missing-types"
 ORCH=.claude/orchestration/orchestrate.sh
 
 # --- Helpers ----------------------------------------------------------------------------------
@@ -81,8 +100,9 @@ reset_all() {
   git for-each-ref --format='%(refname:short)' refs/heads/feature/ | xargs -r git branch -q -D
   git -C "$TMP/origin.git" for-each-ref --format='%(refname)' refs/heads/ | xargs -r -n1 git -C "$TMP/origin.git" update-ref -d
   git branch -q -f claude-101 "$BASE"; git push -q origin claude-101
-  : > "$CALLS"; : > "$PLAN"; : > "$MVN_CALLS"
+  : > "$CALLS"; : > "$PLAN"; : > "$MVN_CALLS"; : > "$MVN_PLAN"; unset FAKE_MISSING FAKE_SKELETON
 }
+mvn_plan() { printf '%s\n' "$@" >> "$MVN_PLAN"; }
 plan() { printf '%s\n' "$@" >> "$PLAN"; }
 run() { OUT=$("$ORCH" "$@" 2>&1); RC=$?; }
 stages() { jq -r .stage "$CALLS" | tr '\n' ' ' | sed 's/ $//'; }
@@ -96,11 +116,13 @@ prompts() {
     | sed -e "s#$R#{ROOT}#g" -e 's/T91/{FEATURE}/g' -e 's#work-items/91#work-items/{ITEM}#g' -e 's/#91/#{ITEM}/g'
 }
 
-FULL_ROUND="spec requirements_review design design_review unit_test dev unit_test dev reviewer unit_test dev reviewer e2e"
+FULL_ROUND="spec requirements_review design design_review unit_test skeleton dev unit_test dev reviewer unit_test dev reviewer e2e"
 
 # --- Golden prompts (and CAPTURE) -------------------------------------------------------------
-# full, fresh: dev reports a test defect once, reviewer requests changes once -> every prompt kind.
+# full, fresh: tests declare missing types, dev reports a test defect once, reviewer requests changes once
+# -> every prompt kind.
 reset_all
+export FAKE_MISSING="$FX/valid.md"; mvn_plan "test-compile 1 $FX/valid.log"
 plan "dev TEST_DEFECT T.m (T.java:1) — wrong — spec says x" "reviewer FAIL REQUEST_CHANGES"
 run T91 --item 91
 if [[ -n "${CAPTURE:-}" ]]; then
@@ -147,7 +169,7 @@ expect "6  unknown workflow: lists full fix"         grep -q 'full fix' <<<"$OUT
 expect "6  unknown workflow: no state written"       test ! -e pipeline/work-items/91/workflow-state.json
 run T91 --item 91 --workflow fix --stage design
 expect_eq "7  fix --stage design: exit 64"           "$RC" 64
-expect "7  fix --stage design: lists fix stages"     grep -q 'unit_test dev e2e merge' <<<"$OUT"
+expect "7  fix --stage design: lists fix stages"     grep -q 'unit_test skeleton dev e2e merge' <<<"$OUT"
 
 # 8: fix pre-flight on request criteria
 reset_all
@@ -193,7 +215,7 @@ expect_eq "11 --force overrides: workflow full"      "$(state 91 workflow)" full
 reset_all
 escalate_dev T91 --item 91 --workflow fix
 echo fix > docs/work-items/91/manual-fix.txt; git add -A; git commit -q -m "manual fix"
-: > "$CALLS"
+: > "$CALLS"; mvn_plan "test 0"
 run T91 --item 91
 expect_eq "12 fix manual dev fix: exit 0"            "$RC" 0
 expect "12 fix manual dev fix: mvn verified"         test -s "$MVN_CALLS"
@@ -201,7 +223,7 @@ expect_eq "12 fix manual dev fix: continues at e2e"  "$(stages)" "e2e"
 reset_all
 escalate_dev T91 --item 91
 echo fix > docs/work-items/91/manual-fix.txt; git add -A; git commit -q -m "manual fix"
-: > "$CALLS"
+: > "$CALLS"; mvn_plan "test 0"
 run T91 --item 91
 expect_eq "13 full manual dev fix: continues at reviewer" "$(stages)" "reviewer e2e"
 
@@ -294,6 +316,124 @@ expect_eq "25 issue# prefix not doubled"             "$(git for-each-ref --forma
 reset_all
 run AVeryLongFeatureNameThatGoesOnAndOn --item 93 --workflow fix
 expect_eq "26 slug over 30 chars: exit 64"           "$RC" 64
+
+# 27-38: skeleton stage (#26, ADR-0006)
+BA=src/main/java/com/finance/app/domain/model/BankAccount.java
+NEWF=src/main/java/com/finance/app/domain/model/FxQuote.java
+commits() { git log --reverse --format=%s "$BASE..feature/T91" | sed 's/ .*//' | tr '\n' ' ' | sed 's/ $//'; }
+# A unit_test run that declares valid.md, explained by valid.log
+declare_valid() { export FAKE_MISSING="$FX/valid.md"; mvn_plan "test-compile 1 $FX/valid.log"; }
+
+reset_all
+run T91 --item 91 --workflow fix
+expect_eq "28 not needed: exit 0"                    "$RC" 0
+expect_eq "28 not needed: no skeleton agent call"    "$(stages)" "unit_test dev e2e"
+expect "28 not needed: no skeleton commit"           bash -c '! git log --format=%s feature/T91 | grep -q "^skeleton:"'
+expect "28 not needed: logged"                       grep -q 'skeleton not needed' <<<"$OUT"
+reset_all
+run T91 --item 91 --workflow fix --stage unit_test
+run T91 --item 91 --stage skeleton
+expect_eq "28 --stage skeleton, not needed: exit 0, no call" "$RC/$(stages)" "0/unit_test"
+expect "28 --stage skeleton, not needed: dev not run" bash -c '! jq -e "select(.stage == \"dev\")" "$1"' _ "$CALLS"
+
+reset_all
+declare_valid; export FAKE_SKELETON="printf 'package com.finance.app.domain.model;\npublic record FxQuote(String currency, int rate) {}\n' > $NEWF"
+run T91 --item 91
+expect_eq "29 skeleton: exit 0"                      "$RC" 0
+expect_eq "27 full: stage order"                     "$(stages)" "spec requirements_review design design_review unit_test skeleton dev reviewer e2e"
+expect_eq "29 skeleton: Haiku"                       "$(jq -r 'select(.stage == "skeleton") | .model' "$CALLS")" claude-haiku-4-5-20251001
+expect_eq "29 skeleton: dev keeps Sonnet"            "$(jq -r 'select(.stage == "dev") | .model' "$CALLS")" claude-sonnet-5-5
+expect "27 skeleton commit between test and dev"     grep -q 'test: skeleton: feat' <<<"$(commits)"
+expect "29 skeleton: commit"                         bash -c 'git log --format=%s feature/T91 | grep -qx "skeleton: compile skeletons for T91"'
+expect "29 skeleton: file committed"                 git cat-file -e "feature/T91:./$NEWF"
+expect "29 skeleton: missing-types.md gone at HEAD"  bash -c '! git cat-file -e feature/T91:./pipeline/work-items/91/missing-types.md'
+expect "29 skeleton: dev prompt has no missing note" bash -c '! jq -r "select(.stage == \"dev\") | .prompt" "$1" | grep -q "missing-types.md: create them"' _ "$CALLS"
+
+reset_all
+mvn_plan "test 0"
+run T91 --item 91 --workflow fix
+expect_eq "30 tests pass after unit_test: exit 1"    "$RC" 1
+expect "30 tests pass after unit_test: message"      grep -q 'must fail before dev' <<<"$OUT"
+
+reset_all
+mvn_plan "test-compile 1 $FX/valid.log"
+run T91 --item 91 --workflow fix
+expect_eq "31 no compile, no list: exit 1"           "$RC" 1
+expect_eq "31 no compile, no list: no dev"           "$(stages)" "unit_test"
+
+reset_all
+export FAKE_MISSING="$FX/valid.md"; mvn_plan "test-compile 1 $FX/mixed.log"
+run T91 --item 91 --workflow fix
+expect_eq "32 unlisted error: exit 1"                "$RC" 1
+expect "32 unlisted error: names file:line"          grep -q 'ProbeTest.java:9: incompatible types' <<<"$OUT"
+
+reset_all
+declare_valid; export FAKE_SKELETON="sed -i 's/^package /package  /' $BA"
+run T91 --item 91 --workflow fix
+expect_eq "33 changed line: exit 1"                  "$RC" 1
+expect "33 changed line: message"                    grep -q "changed or deleted lines: $BA" <<<"$OUT"
+
+reset_all
+declare_valid; export FAKE_SKELETON="echo x > src/main/resources/x.txt"
+run T91 --item 91 --workflow fix
+expect_eq "34 non-java file: exit 1"                 "$RC" 1
+expect "34 non-java file: names path"                grep -q 'src/main/resources/x.txt' <<<"$OUT"
+
+reset_all
+declare_valid; mvn_plan "test-compile 1"
+run T91 --item 91 --workflow fix
+expect_eq "35 skeleton does not compile: exit 1"     "$RC" 1
+expect "35 skeleton does not compile: message"       grep -q 'skeleton: mvn test-compile fails' <<<"$OUT"
+reset_all
+declare_valid; mvn_plan "test 0"
+run T91 --item 91 --workflow fix
+expect_eq "35 skeleton tests pass: exit 1"           "$RC" 1
+expect "35 skeleton tests pass: message"             grep -q 'skeletons must not implement behaviour' <<<"$OUT"
+
+reset_all
+git checkout -q -b feature/T91
+mkdir -p pipeline/work-items/91
+jq -n --arg h "$BASE" '{feature:"T91", workflow:"fix", stage:"dev", attempt:1, max_attempts:3, branch:"feature/T91", completed:"unit_test", status:"failed", head:$h, step:"", merge_commit:""}' > pipeline/work-items/91/workflow-state.json
+git checkout -q test-base
+run T91 --item 91
+expect_eq "36 resume after unit_test: exit 0"        "$RC" 0
+expect_eq "36 resume after unit_test: skeleton skipped, then dev" "$(stages)" "dev e2e"
+reset_all
+declare_valid
+run T91 --item 91 --workflow fix --stage unit_test
+run T91 --item 91 --stage dev
+expect_eq "36 --stage dev with missing types listed: exit 3" "$RC" 3
+expect "36 --stage dev with missing types listed: names skeleton" grep -q "needs 'skeleton'" <<<"$OUT"
+
+reset_all
+export FAKE_MISSING="- $FX/valid.md"; plan "dev TEST_DEFECT T.m (T.java:1) — wrong — request says x"
+run T91 --item 91 --workflow fix
+expect_eq "37 defect round, bad list: exit 1"        "$RC" 1
+expect_eq "37 defect round, bad list: no second dev" "$(stages)" "unit_test dev unit_test"
+expect "37 defect round, bad list: label"            grep -q 'test-defect round 1' <<<"$OUT"
+
+reset_all
+export FAKE_MISSING="- $FX/valid.md"; plan "dev TEST_DEFECT T.m (T.java:1) — wrong — request says x"
+mvn_plan "test-compile 0" "test-compile 1 $FX/valid.log"
+run T91 --item 91 --workflow fix
+expect_eq "38 defect round, valid list: exit 0"      "$RC" 0
+expect "38 defect round, valid list: next dev prompt names it" bash -c 'jq -rs "map(select(.stage == \"dev\")) | last | .prompt" "$1" | grep -q "missing-types.md: create them"' _ "$CALLS"
+expect "38 defect round, valid list: removed after dev" bash -c '! git cat-file -e feature/T91:./pipeline/work-items/91/missing-types.md'
+
+# 39: review round lists missing types (FR-6)
+reset_all
+export FAKE_MISSING="- $FX/valid.md"; plan "reviewer FAIL REQUEST_CHANGES"
+run T91 --item 91
+expect_eq "39 review round, bad list: exit 1"        "$RC" 1
+expect "39 review round, bad list: label"            grep -q 'review round 1' <<<"$OUT"
+expect_eq "39 review round, bad list: no dev turn"   "$(jq -rs 'map(.stage) | last' "$CALLS")" unit_test
+reset_all
+export FAKE_MISSING="$FX/valid.md"; plan "reviewer FAIL REQUEST_CHANGES"
+mvn_plan "test-compile 1 $FX/valid.log" "test-compile 1"
+run T91 --item 91 --stage reviewer --force
+expect_eq "39 review round, valid list: exit 0"      "$RC" 0
+expect "39 review round, valid list: dev turn names it" bash -c 'jq -rs "map(select(.stage == \"dev\")) | last | .prompt" "$1" | grep -q "missing-types.md: create them"' _ "$CALLS"
+expect "39 review round, dev leaves it uncompiled: list kept" git cat-file -e feature/T91:./pipeline/work-items/91/missing-types.md
 
 echo
 if (( FAILED )); then echo "FAIL: $FAILED of $((PASSED + FAILED))"; exit 1; fi

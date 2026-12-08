@@ -14,13 +14,6 @@ declare -A DENY_WRITE=(
   [e2e-agent]="src/main/* src/test/* .claude/*"
 )
 
-# Create-only exceptions to DENY_WRITE: the role may write a path matching these globs only while it
-# is not in HEAD (a new file, e.g. unit-test-agent's compile skeletons for types the tests need).
-# Committed files stay walled; deleting one is a violation.
-declare -A CREATE_ONLY=(
-  [unit-test-agent]="src/main/java/*"
-)
-
 # Paths a role may delete, only via `git rm [-q] [-r] [-f] [--] <path>...` (explicit paths, no globs or
 # '..'). Plain `rm` stays denied; `rm -rf` is in HARD_DENY. Deleting an obsolete class is part of dev's job.
 declare -A DELETE_ALLOW=(

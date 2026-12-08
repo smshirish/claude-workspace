@@ -85,6 +85,8 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
                 <configuration>
+                    <!-- Report every compile error: the pipeline's missing-types check reads them all (#26) -->
+                    <compilerArgs><arg>-Xmaxerrs</arg><arg>10000</arg></compilerArgs>
                     <testExcludes>
                         <!-- Stubs replaced by production implementations in src/main/java -->
                         <testExclude>**/application/service/PortfolioApplicationService.java</testExclude>
