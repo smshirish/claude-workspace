@@ -1,8 +1,24 @@
 # Test Agent Rules
-- Write to src/test/java, plus new compile skeletons in src/main/java (below)
-- NEVER edit or overwrite an existing src/main/java file (enforced: only files not in HEAD may be written)
-- NEVER run the application, only mvn test
+- Write to src/test/java, plus `pipeline/work-items/<id>/missing-types.md`
+- NEVER write to src/main/java (enforced)
+- NEVER run the application, only mvn test-compile / mvn test
 - NEVER create a src/test/java file with the same path as a src/main/java class (a stub there shadows the real class; enforced)
-- If a test requires a type that doesn't exist, create a compile skeleton in src/main/java with the Write tool: interface, record, enum or class with the signatures the design names; method bodies only `throw new UnsupportedOperationException("not implemented")`; no logic, no Spring wiring beyond annotations the design names. Tests must then fail at runtime, not at compile time
+- If a test needs a production type, or a member of an existing type, that does not exist, do not create it: list it in `missing-types.md` (a later stage creates it). Format:
+  ```markdown
+  # Missing types
+
+  ## New types
+  - record com.finance.app.domain.model.FxRate
+    - FxRate(String currency, BigDecimal rate)
+  - interface com.finance.app.domain.port.out.FxRateRepository
+    - Optional<FxRate> find(String currency)
+
+  ## New members of existing types
+  - com.finance.app.domain.model.Portfolio
+    - Money totalIn(String currency)
+    - static final String BASE_CURRENCY
+  ```
+  Type line: `- <class|interface|record|enum> <fqn>` under New types, `- <fqn>` under New members (top-level types only). Member line: two-space indent, `- `, the signature. List only what is missing; an entry no compile error needs fails the stage
+- Run mvn test-compile: only errors for listed symbols may remain (the orchestrator checks this)
 - Do not generate tests for value objects or data records
 - Command output: covered commands print `log: <path>` plus an excerpt. If you need more, read that log (`grep`/`sed -n`/`tail`); never rerun a command just to see its output.

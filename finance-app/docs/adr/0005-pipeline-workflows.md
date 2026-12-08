@@ -14,8 +14,8 @@
 ## Decision
 
 We will define workflows as named stage lists in `orchestrate.sh`:
-- `full`, the default, is all nine stages;
-- `fix` is `unit_test dev e2e merge`.
+- `full`, the default, is all stages (ten since #26 added `skeleton`);
+- `fix` is `unit_test skeleton dev e2e merge` (skeleton added by #26, ADR-0006).
 
 A run's workflow is chosen with `--workflow` and stored in `workflow-state.json`. A rerun keeps the stored workflow, and a conflicting `--workflow` is refused unless `--force` is given.
 

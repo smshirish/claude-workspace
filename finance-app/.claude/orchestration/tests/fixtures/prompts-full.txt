@@ -43,9 +43,18 @@ Write pipeline/work-items/{ITEM}/result.json as {"stage":"design_review","result
 PASS = approved as-is or with changes you applied. FAIL only if a human must decide (list the questions in pipeline/work-items/{ITEM}/handoff.md under open items).
 === unit-test-agent unit_test
 Follow .claude/rules/testing.md. Read docs/work-items/{ITEM}/requirements.md and docs/work-items/{ITEM}/design.md (plus any ADRs linked from docs/work-items/{ITEM}/design.md under docs/adr/): the acceptance criteria and the design's "Test approach" section.
-Write unit/MockMvc tests for feature {FEATURE}, expected to fail (no production code exists yet).
-Run mvn test and confirm the new tests fail for the expected reason, not a compile error.
+Write unit/MockMvc tests for feature {FEATURE}, expected to fail (no production code exists yet). Write only under src/test/java.
+If the tests use production types, or members of existing types, that do not exist yet, list them in pipeline/work-items/{ITEM}/missing-types.md in the format of .claude/rules/testing.md; do not create them. A later stage creates them.
+Run mvn test-compile: every compile error must be one of the listed missing symbols; fix any other.
 Write pipeline/work-items/{ITEM}/result.json as {"stage":"unit_test","result":"PASS|FAIL","summary":"<one line, note test IDs written>"}.
+=== dev-agent skeleton
+Follow .claude/rules/dev.md. Create compile skeletons only, from pipeline/work-items/{ITEM}/missing-types.md:
+- each type under "New types", in src/main/java at its package path, with exactly the listed members;
+- each member under "New members of existing types", added to that existing file: add lines only, change or delete none;
+- for a new method on an existing interface, a throwing implementation in each implementing class in src/main/java.
+Every method and constructor body is only: throw new UnsupportedOperationException("not implemented"); (a record's canonical constructor needs no body). Constants get a placeholder value. No logic, no Spring wiring beyond annotations named in docs/work-items/{ITEM}/requirements.md or docs/work-items/{ITEM}/design.md.
+Run mvn test-compile; it must pass. Do not make the tests pass.
+Write pipeline/work-items/{ITEM}/result.json as {"stage":"skeleton","result":"PASS|FAIL","summary":"<one line: types and members created>"}.
 === dev-agent dev
 Follow .claude/rules/dev.md. Read docs/work-items/{ITEM}/requirements.md and docs/work-items/{ITEM}/design.md (plus any ADRs linked from docs/work-items/{ITEM}/design.md under docs/adr/).
 Implement production code so all tests for feature {FEATURE} pass. Run mvn test to verify.
@@ -56,6 +65,7 @@ Use TEST_DEFECT only when a failing test itself contradicts docs/work-items/{ITE
 Follow .claude/rules/testing.md. The dev agent reports these tests contradict docs/work-items/{ITEM}/requirements.md and docs/work-items/{ITEM}/design.md (plus any ADRs linked from docs/work-items/{ITEM}/design.md under docs/adr/):
 T.m (T.java:1) — wrong — spec says x
 Verify each against those documents. Fix only the tests that are actually wrong; do not modify src/main/java.
+If the tests use production types, or members of existing types, that do not exist yet, list them in pipeline/work-items/{ITEM}/missing-types.md in the format of .claude/rules/testing.md; do not create them.
 Write pipeline/work-items/{ITEM}/result.json as {"stage":"unit_test","result":"PASS|FAIL","summary":"<one line: test IDs fixed, or why the report was rejected>"}.
 === dev-agent dev
 Follow .claude/rules/dev.md. Read docs/work-items/{ITEM}/requirements.md and docs/work-items/{ITEM}/design.md (plus any ADRs linked from docs/work-items/{ITEM}/design.md under docs/adr/).
@@ -70,6 +80,7 @@ Write pipeline/work-items/{ITEM}/result.json as {"stage":"reviewer","result":"PA
 === unit-test-agent unit_test
 Follow .claude/rules/testing.md. Read docs/work-items/{ITEM}/code-review.md.
 For every blocking [CRITICAL]/[HIGH] issue describing a correctness or behavior gap, add or strengthen tests in src/test/java that encode the correct expected behavior. Do not modify src/main/java. mvn test may legitimately fail against the current (buggy) implementation — that is expected.
+If the tests use production types, or members of existing types, that do not exist yet, list them in pipeline/work-items/{ITEM}/missing-types.md in the format of .claude/rules/testing.md; do not create them.
 Write pipeline/work-items/{ITEM}/result.json as {"stage":"unit_test","result":"PASS|FAIL","summary":"<one line, note test IDs added/changed>"}.
 === dev-agent dev
 Follow .claude/rules/dev.md. Reviewer requested changes, see docs/work-items/{ITEM}/code-review.md.

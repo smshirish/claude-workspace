@@ -11,8 +11,8 @@
 - [x] Requirements review
 - [x] Design
 - [x] Design review
-- [ ] Implementation
-- [ ] Tests
+- [x] Implementation
+- [x] Tests
 - [ ] E2E
 - [ ] Done
 

@@ -1,4 +1,4 @@
-# Agentic Pipeline (Spec → Requirements review → Design → Design review → Test → Dev → Code review → E2E)
+# Agentic Pipeline (Spec → Requirements review → Design → Design review → Test → Skeleton → Dev → Code review → E2E)
 
 > **Note:** Feature documentation now lives under `docs/work-items/<id>/` (see `docs/work-items.md`). Live documents are `requirements.md` and `design.md`. Status and open items are in `pipeline/work-items/<id>/handoff.md`. This document still describes the automated pipeline mechanics; the document layout has moved.
 
@@ -21,8 +21,8 @@ Each pipeline role is instead a **fully separate `claude` CLI process**, launche
 | Role | Settings file | Rule file (prompt/contract) | Can write | Cannot write | Retry behavior |
 |---|---|---|---|---|---|
 | **Spec Agent** | `orchestration/settings/spec-agent.settings.json` | `rules/spec.md`, `rules/doc-review.md` | `docs/work-items/<id>/requirements.md`, `requirements-review.md`, `design.md`, `design-review.md`; `pipeline/work-items/<id>/handoff.md`, `result.json`; `docs/adr/` | `src/**`, `e2e/**` | Runs four stages: spec (requirements), requirements_review, design, design_review. Each runs once; a review FAIL escalates to a human |
-| **Unit Test Agent** | `orchestration/settings/unit-test-agent.settings.json` | `rules/testing.md` | `src/test/**` | `src/main/**`, `e2e/**` | Runs once; must produce *compiling but failing* tests |
-| **Dev Agent** | `orchestration/settings/dev-agent.settings.json` | `rules/dev.md` | `src/main/**` | `src/test/**`, `e2e/**` | Up to 3 attempts against failing tests, then 3 more rounds if the Reviewer requests changes |
+| **Unit Test Agent** | `orchestration/settings/unit-test-agent.settings.json` | `rules/testing.md` | `src/test/**`; `pipeline/work-items/<id>/missing-types.md` | `src/main/**`, `e2e/**` | Runs once; writes failing tests and lists the production types/members they need but that do not exist in `missing-types.md` (ADR-0006) |
+| **Dev Agent** | `orchestration/settings/dev-agent.settings.json` | `rules/dev.md` | `src/main/**` | `src/test/**`, `e2e/**` | Skeleton stage (on Haiku, once): compile skeletons for `missing-types.md`. Dev stage: up to 3 attempts against failing tests, then 3 more rounds if the Reviewer requests changes |
 | **Reviewer Agent** | `orchestration/settings/reviewer-agent.settings.json` | `rules/reviewer.md` | `docs/work-items/<id>/code-review.md` only | `src/**`, `e2e/**` | Up to 3 approve/request-changes rounds |
 | **E2E Agent** | `orchestration/settings/e2e-agent.settings.json` | `rules/e2e.md` | `e2e/**` | `src/main/**`, `src/test/**` | Runs once; failure halts the pipeline (routed back manually) |
 
@@ -91,8 +91,15 @@ checkout feature/<id>
 [Spec Agent]  — skipped if docs/work-items/<id>/design.md already exists
   │  commit: "spec: requirements and design for <Feature> (#<id>)"
   ▼
-[Unit Test Agent] — writes tests, confirms they fail for the right reason
+[Unit Test Agent] — writes tests; lists missing production types in missing-types.md
+  │  orchestrator: mvn test-compile errors must be exactly the listed symbols
+  │  (tools/ai/missing_types.py); if the tests compile, mvn test must fail
   │  commit: "test: add failing tests for <Feature>"
+  ▼
+[Skeleton: Dev Agent on Haiku] — skipped if missing-types.md lists nothing
+  │  creates the listed types/members, bodies only `throw new UnsupportedOperationException`
+  │  orchestrator: only additions under src/main/java; test-compile passes; mvn test still fails
+  │  commit: "skeleton: compile skeletons for <Feature>"; missing-types.md removed
   ▼
 [Dev Agent] ──(FAIL, attempt < 3)──┐
   │  PASS                          │  feed back failure summary, retry
@@ -136,8 +143,8 @@ cd finance-app
 
 | Workflow | Stages | Spec the agents read |
 |---|---|---|
-| `full` | spec → requirements_review → design → design_review → unit_test → dev → reviewer → e2e → merge | `requirements.md`, `design.md` (+ linked ADRs) |
-| `fix` | unit_test → dev → e2e → merge | `request.md`: its `## Acceptance criteria` list (pre-flight requires at least one `- ` line) |
+| `full` | spec → requirements_review → design → design_review → unit_test → skeleton → dev → reviewer → e2e → merge | `requirements.md`, `design.md` (+ linked ADRs) |
+| `fix` | unit_test → skeleton → dev → e2e → merge | `request.md`: its `## Acceptance criteria` list (pre-flight requires at least one `- ` line) |
 
 - `fix` is for small, well-understood changes: no documents are written, and there is no code review. After a manual Dev fix, a `fix` run continues at E2E.
 - The workflow is stored in `workflow-state.json` (`workflow`; a state file without it is `full`).

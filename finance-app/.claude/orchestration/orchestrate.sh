@@ -63,6 +63,9 @@ declare -A AGENT_MODEL=(
 # The design stage runs spec-agent on Opus (design quality matters most); spec stays on Sonnet.
 DESIGN_MODEL="claude-opus-5-5"
 
+# The skeleton stage runs dev-agent on Haiku: declarations and throwing bodies only (#26, ADR-0006).
+SKELETON_MODEL="claude-haiku-4-5-20251001"
+
 # A review must run on a different model than the one that produced the artifact it reviews.
 # REVIEW_MODEL: model of each review stage's reviewing agent. PRODUCER_MODEL: model that produced the artifact.
 declare -A REVIEW_MODEL=(
@@ -77,8 +80,8 @@ declare -A PRODUCER_MODEL=(
 )
 
 declare -A WORKFLOWS=(
-  [full]="spec requirements_review design design_review unit_test dev reviewer e2e merge"
-  [fix]="unit_test dev e2e merge"
+  [full]="spec requirements_review design design_review unit_test skeleton dev reviewer e2e merge"
+  [fix]="unit_test skeleton dev e2e merge"
 )
 WORKFLOW_NAMES="full fix"
 STAGES=()   # set from WORKFLOWS after workflow resolution
@@ -145,6 +148,9 @@ HANDOFF_FILE="$PI/handoff.md"
 COST_FILE="$PI/cost.md"
 STATE_FILE="$PI/workflow-state.json"
 RESULT_FILE="$PI/result.json"
+MISSING_TYPES="$PI/missing-types.md"   # production types/members the tests need (unit_test → skeleton/dev)
+MT_TOOL="tools/ai/missing_types.py"
+COMPILE_LOG="$PIPELINE/.last_test-compile.log"
 BACKLOG_TOOL="tools/ai/backlog.py"     # backlog row status (looked up by issue number)
 FEATURES_TOOL="tools/ai/features_status.py"    # features.md row status (feature/bug items only)
 MERGE_TOOL="tools/ai/merge_branch.sh"           # push branch, merge into claude-101, push claude-101
@@ -520,16 +526,86 @@ $(review_contract design_review)" 1 "${REVIEW_MODEL[design_review]}"
   mark_complete "design_review"
 }
 
+# --- Missing types (#26, ADR-0006) ---
+# Number of type entries in $MISSING_TYPES (0 if absent), or "parse-error".
+missing_count() { python3 "$MT_TOOL" count "$MISSING_TYPES" 2>/dev/null || echo parse-error; }
+# mvn test-compile into $COMPILE_LOG; 0 = the tests compile.
+compile_tests() { mvn -q -B test-compile >"$COMPILE_LOG" 2>&1; }
+# FR-3a: fail the stage unless $MISSING_TYPES explains $COMPILE_LOG exactly. $1 = label for the message.
+check_missing_types() {
+  local out; out=$(python3 "$MT_TOOL" check "$MISSING_TYPES" "$COMPILE_LOG" 2>&1) && return 0
+  fail_stage "$1: $MISSING_TYPES does not match the compile errors (log: $COMPILE_LOG):"$'\n'"$out"
+}
+# Loop turns of unit-test-agent: a non-empty list must pass FR-3a before dev starts (no must-fail rule).
+check_loop_missing_types() {
+  [[ "$(missing_count)" == 0 ]] && return 0
+  compile_tests || true
+  check_missing_types "$1"
+}
+# FR-5: everything changed since $1 is an added file or added lines under src/main/java (own $PI artifacts aside).
+# --relative: paths relative to the app dir; changes outside it are the stage-check backstop's job.
+additions_only() {
+  local d=(git diff --cached --relative --no-renames --diff-algorithm=histogram "$1") bad
+  git add -A
+  bad=$( { "${d[@]}" --name-status | awk -v pi="$PI/" '($1 != "A" && $1 != "M") || ($2 !~ /^src\/main\/java\// && index($2, pi) != 1)'
+           "${d[@]}" --numstat -- src/main/java | awk '$2 != 0 {print "changed or deleted lines: " $3}'; } )
+  git reset -q
+  [[ -z "$bad" ]] || fail_stage "skeleton changed more than additions under src/main/java:"$'\n'"$bad"
+}
+missing_note() { [[ "$(missing_count)" == 0 ]] || echo " The tests also need the types and members listed in $MISSING_TYPES: create them."; }
+MISSING_RULE="If the tests use production types, or members of existing types, that do not exist yet, list them in $MISSING_TYPES in the format of .claude/rules/testing.md; do not create them."
+
 stage_unit_test() {
   write_state "unit_test"
   run_agent "unit-test-agent" "Follow .claude/rules/testing.md. Read $SPEC_DOCS: $TEST_BASIS.
-Write unit/MockMvc tests for feature $FEATURE, expected to fail (no production code exists yet).
-Run mvn test and confirm the new tests fail for the expected reason, not a compile error.
+Write unit/MockMvc tests for feature $FEATURE, expected to fail (no production code exists yet). Write only under src/test/java.
+$MISSING_RULE A later stage creates them.
+Run mvn test-compile: every compile error must be one of the listed missing symbols; fix any other.
 Write $RESULT_FILE as {\"stage\":\"unit_test\",\"result\":\"PASS|FAIL\",\"summary\":\"<one line, note test IDs written>\"}."
   [[ "$(result_field result)" == "PASS" ]] || fail_stage "unit_test stage failed: $(result_field summary)"
+  # FR-3/FR-3a: the orchestrator checks the agent's claim
+  local n; n=$(missing_count)
+  [[ "$n" == parse-error ]] && check_missing_types unit_test
+  if compile_tests; then
+    (( n == 0 )) || check_missing_types unit_test
+    ! mvn -q test >/dev/null 2>&1 || fail_stage "unit_test: mvn test passes — the new tests must fail before dev"
+  else
+    (( n > 0 )) || fail_stage "unit_test: the tests do not compile and $MISSING_TYPES lists nothing (log: $COMPILE_LOG)"
+    check_missing_types unit_test
+  fi
   handoff_log "unit_test PASS: $(result_field summary)"
   commit_stage "test: add failing tests for $FEATURE"
   mark_complete "unit_test"
+}
+
+stage_skeleton() {
+  write_state "skeleton"
+  local n; n=$(missing_count)
+  [[ "$n" == parse-error ]] && fail_stage "skeleton: $MISSING_TYPES does not parse — see: python3 $MT_TOOL count $MISSING_TYPES"
+  if [[ "$n" == 0 ]]; then
+    rm -f "$MISSING_TYPES"
+    log "skeleton skipped: no missing types"
+    handoff_log "skeleton skipped: no missing types"
+    commit_stage "skeleton: nothing missing for $FEATURE"
+    mark_complete "skeleton"
+    return 0
+  fi
+  local base; base=$(git rev-parse HEAD)
+  run_agent "dev-agent" "Follow .claude/rules/dev.md. Create compile skeletons only, from $MISSING_TYPES:
+- each type under \"New types\", in src/main/java at its package path, with exactly the listed members;
+- each member under \"New members of existing types\", added to that existing file: add lines only, change or delete none;
+- for a new method on an existing interface, a throwing implementation in each implementing class in src/main/java.
+Every method and constructor body is only: throw new UnsupportedOperationException(\"not implemented\"); (a record's canonical constructor needs no body). Constants get a placeholder value. No logic, no Spring wiring beyond annotations named in $SPEC_FILES.
+Run mvn test-compile; it must pass. Do not make the tests pass.
+Write $RESULT_FILE as {\"stage\":\"skeleton\",\"result\":\"PASS|FAIL\",\"summary\":\"<one line: types and members created>\"}." 1 "$SKELETON_MODEL"
+  [[ "$(result_field result)" == "PASS" ]] || fail_stage "skeleton stage failed: $(result_field summary)"
+  additions_only "$base"
+  compile_tests || fail_stage "skeleton: mvn test-compile fails (log: $COMPILE_LOG)"
+  ! mvn -q test >/dev/null 2>&1 || fail_stage "skeleton: mvn test passes — skeletons must not implement behaviour"
+  rm -f "$MISSING_TYPES"
+  handoff_log "skeleton PASS: $(result_field summary)"
+  commit_stage "skeleton: compile skeletons for $FEATURE"
+  mark_complete "skeleton"
 }
 
 DEV_RESULT_CONTRACT="Write $RESULT_FILE as {\"stage\":\"dev\",\"result\":\"PASS|FAIL|TEST_DEFECT\",\"summary\":\"<one line>\"}.
@@ -542,8 +618,10 @@ fix_test_defect() {
   run_agent "unit-test-agent" "Follow .claude/rules/testing.md. The dev agent reports these tests contradict $SPEC_DOCS:
 $report
 Verify each against those documents. Fix only the tests that are actually wrong; do not modify src/main/java.
+$MISSING_RULE
 Write $RESULT_FILE as {\"stage\":\"unit_test\",\"result\":\"PASS|FAIL\",\"summary\":\"<one line: test IDs fixed, or why the report was rejected>\"}." "defect-$round"
   [[ "$(result_field result)" == "PASS" ]] || fail_stage "unit-test-agent could not resolve test defect: $(result_field summary)"
+  check_loop_missing_types "test-defect round $round"
   commit_stage "test: fix test defect for $FEATURE ($(result_field summary))"
 }
 
@@ -553,12 +631,13 @@ stage_dev() {
     attempt=$((attempt + 1))
     write_state "dev" "$attempt"
     run_agent "dev-agent" "Follow .claude/rules/dev.md. Read $SPEC_DOCS.
-Implement production code so all tests for feature $FEATURE pass. Run mvn test to verify.
+Implement production code so all tests for feature $FEATURE pass. Run mvn test to verify.$(missing_note)
 $feedback
 $DEV_RESULT_CONTRACT" "$attempt"
     case "$(result_field result)" in
       PASS)
         handoff_log "dev PASS (attempt $attempt): $(result_field summary)"
+        rm -f "$MISSING_TYPES"
         commit_stage "feat: implement $FEATURE (attempt $attempt)"
         mark_complete "dev"
         return 0 ;;
@@ -596,11 +675,14 @@ Write $RESULT_FILE as {\"stage\":\"reviewer\",\"result\":\"PASS|FAIL\",\"summary
     (( round < MAX_ATTEMPTS )) || escalate "reviewer requested changes $MAX_ATTEMPTS times — escalating to human. See $REVIEW_FILE"
     run_agent "unit-test-agent" "Follow .claude/rules/testing.md. Read $REVIEW_FILE.
 For every blocking [CRITICAL]/[HIGH] issue describing a correctness or behavior gap, add or strengthen tests in src/test/java that encode the correct expected behavior. Do not modify src/main/java. mvn test may legitimately fail against the current (buggy) implementation — that is expected.
+$MISSING_RULE
 Write $RESULT_FILE as {\"stage\":\"unit_test\",\"result\":\"PASS|FAIL\",\"summary\":\"<one line, note test IDs added/changed>\"}." "review-$round"
+    check_loop_missing_types "review round $round"
     commit_stage "test: encode review feedback for $FEATURE (round $round)"
     run_agent "dev-agent" "Follow .claude/rules/dev.md. Reviewer requested changes, see $REVIEW_FILE.
-Address every point, then run mvn test.
+Address every point, then run mvn test.$(missing_note)
 Write $RESULT_FILE as {\"stage\":\"dev\",\"result\":\"PASS|FAIL\",\"summary\":\"<one line>\"}." "review-$round"
+    rm -f "$MISSING_TYPES"
     commit_stage "fix: address review feedback for $FEATURE (round $round)"
   done
 }
