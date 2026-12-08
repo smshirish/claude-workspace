@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives the Spec -> Requirements review -> Design -> Design review -> Unit Test -> Dev -> Reviewer -> E2E -> Merge
+# Drives the Spec -> Requirements review -> Design -> Design review -> Unit Test -> [Skeleton] -> Dev -> Reviewer -> E2E -> Merge
 # pipeline for one feature.
 # Each stage runs as a separate headless `claude -p` process with its own
 # settings.deny scope, so guardrails are enforced by the permission system,
@@ -16,8 +16,9 @@
 #   --no-loop        with --stage reviewer: one review pass, no test/dev fix rounds
 #   --force, -f      skip prerequisite and foreign-state checks
 # Workflows (ADR-0005):
-#   full  spec requirements_review design design_review unit_test dev reviewer e2e merge
-#   fix   unit_test dev e2e merge — small fixes; request.md with an "## Acceptance criteria" list is the spec
+#   full  spec requirements_review design design_review unit_test skeleton dev reviewer e2e merge
+#   fix   unit_test skeleton dev e2e merge — small fixes; request.md with an "## Acceptance criteria" list is the spec
+#   skeleton runs only when unit_test lists missing types in missing-types.md; else unit_test → dev (ADR-0006).
 #   A run keeps its workflow (stored in workflow-state.json); a different --workflow on an unfinished run needs --force.
 #   merge (no agent): status done, "pipeline complete" commit, then tools/ai/merge_branch.sh pushes the
 #   branch and merges it into claude-101; the run is marked done only after that succeeds.

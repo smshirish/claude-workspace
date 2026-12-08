@@ -49,6 +49,7 @@ finance-app/pipeline/work-items/
   <issue-number>/
     handoff.md                      # status + open items (committed)
     cost.md                         # committed
+    missing-types.md                # unit_test → skeleton/dev; removed once created (committed)
     result.json                     # gitignored
     workflow-state.json             # gitignored
 
@@ -89,6 +90,7 @@ All in `pipeline/work-items/<id>/`.
 |------|---------|------------------|-----------|
 | `handoff.md` | Status, open items, what's done / next | Orchestrator / agents / humans | Yes |
 | `cost.md` | Token / cost notes | Orchestrator | Yes |
+| `missing-types.md` | Production types and members the new tests need (ADR-0006); removed once they exist | Unit Test Agent | Yes, while it exists |
 | `result.json` | Stage pass/fail contract | Pipeline agents | No (gitignored) |
 | `workflow-state.json` | Orchestrator state | Orchestrator | No (gitignored) |
 

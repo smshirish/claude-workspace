@@ -66,6 +66,7 @@ Since each role is a fresh process with no memory of the others, everything they
 | `pipeline/work-items/<id>/handoff.md` | Spec Agent (status, open items); orchestrator appends to `## Pipeline log` | humans, agents | Yes |
 | `docs/work-items/<id>/code-review.md` | Reviewer Agent (one `## Round N` section per round) | orchestrator, Unit Test + Dev Agents on request-changes | Yes — review record |
 | `pipeline/work-items/<id>/cost.md` | orchestrator | humans, budget check | Yes |
+| `pipeline/work-items/<id>/missing-types.md` | Unit Test Agent (also in test-defect and review rounds) | orchestrator (checks it against the compile errors), Dev Agent in skeleton and dev | Yes — removed by skeleton, or by dev once the tests compile |
 | `pipeline/work-items/<id>/result.json` | whichever role just ran | orchestrator only | No (gitignored, overwritten every stage) |
 | `pipeline/work-items/<id>/workflow-state.json` | orchestrator | orchestrator (crash/resume visibility) | No (gitignored) |
 | `pipeline/.last_<role>.json` | `claude -p --output-format json` | orchestrator, for debugging a failed stage | No (gitignored) |

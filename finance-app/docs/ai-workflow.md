@@ -13,6 +13,7 @@ The automated pipeline is described in [agentic-workflow.md](agentic-workflow.md
 ## Feature delivery sequence
 
 Same stages as the pipeline: Spec → Requirements review → Design → Design review → Test → Dev → Code review → E2E.
+The pipeline's optional skeleton stage (ADR-0006) has no interactive step: the tests may reference types that do not exist yet, and Dev creates them.
 Update `pipeline/work-items/<id>/handoff.md` after every step.
 To see the items in flight on other branches, run `bin/status.sh`. It is read-only; use `--no-fetch` to skip `git fetch`.
 
