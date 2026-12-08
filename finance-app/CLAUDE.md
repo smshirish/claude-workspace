@@ -45,9 +45,9 @@ Full workflow details (load only when needed):
 - Automated pipeline: `docs/agentic-workflow.md`
 - Interactive workflow: `docs/ai-workflow.md`
 
-## Agentic Pipeline (Spec -> Req review -> Design -> Design review -> Test -> Dev -> Code review -> E2E)
+## Agentic Pipeline (Spec -> Req review -> Design -> Design review -> Test -> Dev -> Code review -> E2E -> Merge)
 - Driver: `.claude/orchestration/orchestrate.sh <FeatureName> --item <issue#>` — runs each stage as a separate headless `claude -p` process with its own `.claude/orchestration/settings/*.json` (write-scope enforced via `permissions.deny`, not prompt convention).
 - Roles: Spec Agent (`.claude/rules/spec.md`; also runs requirements review, design and design review per `.claude/rules/doc-review.md`) -> Unit Test Agent (`.claude/rules/testing.md`) -> Dev Agent (`.claude/rules/dev.md`, retries up to 3x against failing tests) -> Reviewer (`.claude/rules/reviewer.md`, read-only rubber duck, up to 3 request-changes rounds) -> E2E Agent (`.claude/rules/e2e.md`).
 - Documents: `docs/work-items/<issue#>/` (request, requirements, requirements-review, design, design-review, code-review). Agent artifacts: `pipeline/work-items/<issue#>/` (handoff, cost; `workflow-state.json` and `result.json` gitignored). Both are outside `.claude/`, which is a hardcoded-protected path headless agents can never write into. The rest of `pipeline/` holds run debris and requirements-agent's `REQUEST_<Feature>.md`.
-- Git: orchestrator commits per stage on `feature/<Feature>` and pushes the branch once at start. Agents may push so work is not lost. Agents must not merge.
+- Git: orchestrator commits per stage on `feature/<Feature>` and pushes the branch once at start. After E2E passes, its final `merge` stage pushes the branch and merges it into `claude-101` (`tools/ai/merge_branch.sh`). Agents may push so work is not lost. Agents must not merge.
 - Cross-branch status: `bin/status.sh` (read-only; one line per work item in flight on `origin/feature/*`).
