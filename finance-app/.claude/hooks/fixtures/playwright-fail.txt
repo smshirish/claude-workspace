@@ -1,0 +1,31 @@
+
+Running 2 tests using 1 worker
+
+  ✓  1 tests/a.spec.js:2:1 › adds numbers (22ms)
+  ✘  2 tests/a.spec.js:3:1 › compares totals (9ms)
+
+
+  1) tests/a.spec.js:3:1 › compares totals ─────────────────────────────────────────────────────────
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 1
+
+      Object {
+    -   "total": 42,
+    +   "total": 41,
+      }
+
+      1 | const { test, expect } = require('@playwright/test');
+      2 | test('adds numbers', async () => { expect(1 + 1).toBe(2); });
+    > 3 | test('compares totals', async () => { expect({ total: 41 }).toEqual({ total: 42 }); });
+        |                                                             ^
+      4 |
+        at /tmp/scratch/pw/tests/a.spec.js:3:61
+
+    Error Context: test-results/a-compares-totals/error-context.md
+
+  1 failed
+    tests/a.spec.js:3:1 › compares totals ──────────────────────────────────────────────────────────
+  1 passed (2.8s)

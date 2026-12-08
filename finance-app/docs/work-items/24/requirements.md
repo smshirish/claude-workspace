@@ -27,7 +27,7 @@ Out of scope: shortening Claude's replies; commands outside finance-app; non-Bas
 - **git:** `git log`, `git diff` and `git show`. `git status` is not covered (short output; its logs would push older logs out).
 - **Playwright:** `npx playwright test`.
 - **npm:** `npm install`, `npm ci` and `npm run build`.
-- A covered command preceded by `cd <dir> &&` is covered (e.g. `cd e2e && npx playwright test`).
+- A covered command preceded by `&&`-joined setup segments (`cd`, `source`, `.`, `export`) is covered (e.g. `cd e2e && source ../bin/env.sh && npx playwright test`, the e2e rule's form).
 - Not wrapped:
   - Other compound commands (`;`, `||`, or several commands joined by `&&`).
   - Commands that already pipe (`|`) or redirect (`>`, `2>`) their output. Only the cap applies to them.

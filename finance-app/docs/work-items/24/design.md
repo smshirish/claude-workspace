@@ -38,7 +38,7 @@ The hook files live under `.claude/`, which headless agents cannot write. An age
 Any error exits 0 with no output, so the original command runs unchanged (FR-6).
 
 1. Not `Bash`: exit.
-2. Split off an optional `cd <dir> && ` prefix. What remains is the *body*.
+2. Split off an optional setup prefix: `&&`-joined segments that each start with `cd`, `source`, `.` or `export` (e.g. `cd e2e && source ../bin/env.sh && `, the e2e rule's form). What remains is the *body*. Any other segment before the body → not wrapped.
 3. Leave the command alone (no output) if any of these holds:
    - it contains a newline, `|`, `;`, `&` other than the one `&&`, `>`, `<`, `` ` `` or `$(`
    - it is already wrapped
@@ -55,9 +55,9 @@ Any error exits 0 with no output, so the original command runs unchanged (FR-6).
    - With `$RUNLOG_SETTINGS` set (pipeline), the hook returns no decision; `role-guard.sh` decides.
    - Interactively, if the body matches an allow rule from the same files, the hook returns `permissionDecision: "allow"`. Deny and ask rules are still applied after hooks.
    - Otherwise it returns no decision, and the usual prompt shows the wrapped command.
-6. Output: `updatedInput` = the full original `tool_input` with `command` = `[cd <dir> && ]<FA>/.claude/hooks/runlog.py -- <body>`.
+6. Output: `updatedInput` = the full original `tool_input` with `command` = `[<prefix>]<FA>/.claude/hooks/runlog.py -- <body>`.
    - The body is passed as ordinary shell words. The runner gets the exact argv the shell would have run, so quoting needs no special handling.
-   - The `cd` prefix stays outside the runner, so the session's working directory changes as before.
+   - The prefix stays outside the runner, so `cd` and sourced variables apply as before.
 
 ### Runner (`runlog.py`)
 
@@ -65,7 +65,7 @@ Any error exits 0 with no output, so the original command runs unchanged (FR-6).
 - **File name:** `YYYYMMDD-HHMMSS-<word1>-<word2>.log` (e.g. `…-mvn-test.log`, `…-playwright-test.log`). On a name clash, `-2`, `-3` and so on are added.
 - **Log content:**
   - header: `# cmd: <shlex-joined argv>`, `# cwd: <dir>`, `# start: <ISO time>`
-  - then stdout and stderr, merged in order
+  - then stdout and stderr, merged in order, with ANSI colour codes removed (Maven colours `[ERROR]`, which broke matching)
   - last line: `# exit: <rc>`
 - **Run:** `subprocess` with argv, no shell; stdin is passed through. The runner exits with the command's exit code. If the command cannot be started, it exits 127 with a one-line message.
 - **Path first, log as it runs:** the runner prints `log: <path>` as its first line, before starting the command. It writes output to the log as it arrives.
@@ -75,12 +75,13 @@ Any error exits 0 with no output, so the original command runs unchanged (FR-6).
 
 | Kind | Success | Failure |
 |------|---------|---------|
-| mvn | Last `Tests run: … Failures …` total line, `BUILD SUCCESS` | Each `<<< FAILURE!`/`<<< ERROR!` test line + the next message line + 3 `at` lines; `[ERROR] …java:[l,c]` compile errors; `BUILD FAILURE` |
-| playwright | `N passed (…)` line | Each numbered failure header + `Error:` line + 3 lines; the `N failed` summary |
+| mvn | Last `Tests run: … Failures …` total line, `BUILD SUCCESS` | Each `<<< FAILURE!`/`<<< ERROR!` test line + the next message line + 3 `at` lines + the last `Caused by:` line of its stack (root cause of Spring context errors); `[ERROR] …java:[l,c]` compile errors; `BUILD FAILURE` |
+| playwright | `N passed (…)` line | Each numbered failure from its header: non-blank lines up to 14, code frame dropped except the `>` line, stopping at `Error Context`; the summary lines |
 | npm | Last line matching `added|up to date|built` | `npm ERR!`/`error` lines |
 | git | Output from the start, up to the limit | Same |
 | Fallback | Last 3 lines | Last 20 lines |
 
+- Excerpt lines are cut to 300 characters (one Spring error line is 2400+ and would use the whole budget).
 - If the excerpt would go over the limit, whole failure blocks are dropped and the excerpt ends with `… <n> more failures in log`.
 - git output that is cut ends with `… <total> lines in log`.
 
@@ -119,7 +120,7 @@ Matching PreToolUse hooks run in parallel. The docs do not say which input each 
 
 ## Risks / open questions
 
-- **Hook merge behaviour is not documented.** Test 8 confirms it. If the `allow` from `role-guard.sh` drops the other hook's `updatedInput`, the fallback is for `role-guard.sh` to call `runlog-hook.sh` and return the `updatedInput` with its own decision.
+- **Hook merge behaviour is not documented.** Test 8 (2026-12-08, Claude Code 2.1.337, Haiku, dev-agent settings) confirmed it: `role-guard.sh` returned `allow` on the original `mvn test`, `runlog-hook.sh`'s `updatedInput` was applied, the wrapped command ran, the log was written to `pipeline/work-items/<id>/logs/`, and an uncovered 5000-line `cat` came back as a 2 KB preview. The fallback (role-guard calls runlog-hook) is not needed. Re-run test 8 after a Claude Code upgrade if logs stop appearing.
 - **Interactive auto mode** may refuse a changed call ("auto mode can deny the changed call"). The user would see that as a prompt or a block. The test of record is the pipeline run.
 - **`bashOutputMaxChars`,** if set anywhere, overrides `BASH_MAX_OUTPUT_LENGTH`. Neither settings file sets it.
 - **Rule matching is approximate.** The deny/allow mirror uses glob matching, not Claude Code's matcher. For the covered commands and the current rules (`Bash(mvn *)`, `Bash(npx *)`, `Bash(mvn test*)`) the results are the same. The risk is limited because deny rules decide on the original command: in the worst case the hook leaves a command unwrapped.

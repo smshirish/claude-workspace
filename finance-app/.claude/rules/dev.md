@@ -6,3 +6,4 @@ Also read the document structure section in `.claude/agents/project-guide.md`.
 - Never edit `src/test/java` or `e2e/`.
 - Delete obsolete production files with `git rm <explicit path under src/main>` (flags: `-q`, `-r`, `-f`, `--`; no globs, no `..`, no plain `rm`).
 - Read live documents (`requirements.md`, `design.md`) and linked ADRs. Status and open items are in `pipeline/work-items/<id>/handoff.md` only.
+- Command output: covered commands print `log: <path>` plus an excerpt. If you need more, read that log (`grep`/`sed -n`/`tail`); never rerun a command just to see its output.

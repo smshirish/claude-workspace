@@ -8,3 +8,4 @@ Also read the document structure section in `.claude/agents/project-guide.md`.
 - Review against the live requirements and design. Do not invent requirements.
 - Write the code review record to `docs/work-items/<id>/code-review.md`. Do not duplicate content from the live documents.
 - If you find a significant decision, note it so it can be extracted to `docs/adr/`.
+- Command output: covered commands print `log: <path>` plus an excerpt. If you need more, read that log (`grep`/`sed -n`/`tail`); never rerun a command just to see its output.

@@ -11,3 +11,4 @@ After writing the Playwright tests, add a corresponding capture function to `too
 3. Output directory: `path.join(OUT_DIR, 'X_feature_name')` — use the same letter prefix as the feature (A, B, C, …).
 - Do NOT modify `package.json`, `playwright.config.ts`, or any existing capture function.
 - For back-end-only features with no UI surface, skip this step.
+- Command output: covered commands print `log: <path>` plus an excerpt. If you need more, read that log (`grep`/`sed -n`/`tail`); never rerun a command just to see its output.
