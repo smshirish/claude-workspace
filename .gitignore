@@ -26,3 +26,6 @@ finance-app/local/
 # Sensitive data — never commit
 finance-app/e2e/data/RealToAnonymIds.json
 finance-app/e2e/data/accounts_v1.csv
+
+# Python bytecode from tools/ai scripts
+finance-app/tools/ai/__pycache__/

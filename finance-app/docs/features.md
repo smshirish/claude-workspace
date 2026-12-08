@@ -1,18 +1,18 @@
-# Features (shipped)
+# Features
 
-What is built and merged. A row is added when a backlog feature in [backlog.md](backlog.md) reaches `done`.
+Features in progress and done. `orchestrate.sh` adds a row (Status `work started`) when a pipeline starts on a backlog `feature` or `bug`, and sets `done` when E2E passes. A person assigns the `#` number (new rows have `—`).
 Goal milestones are defined in [goals.md](goals.md). Features before work items existed have no work item.
 
-| # | Feature | Notes | Goal | Work item |
-|---|---|---|---|---|
-| 1.0 | User login | Spring Security, BCrypt, form-login | — | — |
-| 1.1 | Shared navigation menu | Dashboard, Accounts, Sign Out; Thymeleaf fragment | — | — |
-| 2.0 | Bank account listing | Display imported accounts in a table | G-A1 | — |
-| 2.1 | CSV import | Upload a file to populate the account list | G-A1 | — |
-| 2.2 | CSV validation | Schema (Tier 1 fail-fast) + row-level (Tier 2 accumulative) with structured error display | G-A1 | — |
-| 2.3 | Column sorting | Sort by Bank Name, Account Type, or Balance; toggle direction | G-A1 | — |
-| 2.4 | Filter bar | Partial case-insensitive filter on Bank Name, Account Number, Account Type; AND logic; GET-based, preserves sort | G-A1 | — |
-| 2.5 | Filtered total | Balance sum in `<tfoot>`, reflects the active filter; row hidden with the table in the empty state | G-A1 | — |
-| 2.6 | As Of Date | Nullable `asOfDate` on `BankAccount`, imported from CSV (ISO `YYYY-MM-DD`, not in the future) and shown as a column; not sortable or filterable; legacy rows read as null | G-A1 | — |
-| 2.7 | As Of Date versioning | Each import is stored as a snapshot keyed by its `asOfDate` (all rows must share one date; re-importing a date replaces that snapshot); snapshot dropdown on Accounts, selected via `?asOfDate=`; confirmation "Imported N accounts for YYYY-MM-DD" | G-A1 | — |
-| 2.8 | Shared table style and total row | `.table-card` / `.data-table` / `.total-row` on Accounts and Portfolio (ADR 0001); Σ total label with light-blue background and border; `accounts-total-row` / `accounts-total-label` testids | G-A1 | #19 |
+| # | Feature | Notes | Goal | Work item | Status |
+|---|---|---|---|---|---|
+| 1.0 | User login | Spring Security, BCrypt, form-login | — | — | done |
+| 1.1 | Shared navigation menu | Dashboard, Accounts, Sign Out; Thymeleaf fragment | — | — | done |
+| 2.0 | Bank account listing | Display imported accounts in a table | G-A1 | — | done |
+| 2.1 | CSV import | Upload a file to populate the account list | G-A1 | — | done |
+| 2.2 | CSV validation | Schema (Tier 1 fail-fast) + row-level (Tier 2 accumulative) with structured error display | G-A1 | — | done |
+| 2.3 | Column sorting | Sort by Bank Name, Account Type, or Balance; toggle direction | G-A1 | — | done |
+| 2.4 | Filter bar | Partial case-insensitive filter on Bank Name, Account Number, Account Type; AND logic; GET-based, preserves sort | G-A1 | — | done |
+| 2.5 | Filtered total | Balance sum in `<tfoot>`, reflects the active filter; row hidden with the table in the empty state | G-A1 | — | done |
+| 2.6 | As Of Date | Nullable `asOfDate` on `BankAccount`, imported from CSV (ISO `YYYY-MM-DD`, not in the future) and shown as a column; not sortable or filterable; legacy rows read as null | G-A1 | — | done |
+| 2.7 | As Of Date versioning | Each import is stored as a snapshot keyed by its `asOfDate` (all rows must share one date; re-importing a date replaces that snapshot); snapshot dropdown on Accounts, selected via `?asOfDate=`; confirmation "Imported N accounts for YYYY-MM-DD" | G-A1 | — | done |
+| 2.8 | Shared table style and total row | `.table-card` / `.data-table` / `.total-row` on Accounts and Portfolio (ADR 0001); Σ total label with light-blue background and border; `accounts-total-row` / `accounts-total-label` testids | G-A1 | #19 | done |
