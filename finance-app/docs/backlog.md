@@ -35,6 +35,7 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-28 | Reduce CLI output in context: `BASH_MAX_OUTPUT_LENGTH` in `.claude/settings.json` plus a PreToolUse hook that quiets noisy commands (mvn, git log, tests). Details: [I-14](ideas.md#i-14-reduce-cli-output-in-context-2026-12-07) | process | process | open | |
 | B-26 | Portfolio import: take FX rates from the IBKR Flex Query "Conversion Rates" section, falling back to `fx-rates.json` when a currency is missing (today only the manual `fx-rates.json` is used). Design notes: [I-12](ideas.md#i-12-fx-rates-from-ibkr-conversion-rates-2026-12-06) | G-A1 | feature | open | |
 | B-27 | Portfolio view: FX rate column per row (positions and realised P&L) and Platform column last in positions table. Details: [I-13](ideas.md#i-13-portfolio-view-per-row-fx-rate-and-platform-column-2026-12-05) | G-A2 | feature | open | |
+| B-29 | Accounts screen still has its own import function; remove it, since the Import menu now handles account import (#22) | G-A1 | tech-debt | open | |
 
 ## Done / dropped
 
