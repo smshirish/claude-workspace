@@ -449,6 +449,27 @@ async function captureFeatureM(page) {
   await shot(page, dir, '01_portfolio_fx_rate_and_platform.png');
 }
 
+async function captureFeatureN(page) {
+  const dir = path.join(OUT_DIR, 'N_remove_auth_app_service');
+  ensureDir(dir);
+  console.log('\n[N] Login unchanged');
+
+  // Separate context so the shared page stays signed in.
+  const context = await page.context().browser().newContext({ viewport: { width: 1280, height: 900 } });
+  const fresh = await context.newPage();
+  await login(fresh);
+  await shot(fresh, dir, '01_dashboard_after_login.png');
+
+  await context.clearCookies();
+  await fresh.goto(`${BASE_URL}/login`);
+  await fresh.fill('input[name="username"]', 'admin');
+  await fresh.fill('input[name="password"]', 'definitely-wrong-password');
+  await fresh.click('button[type="submit"]');
+  await fresh.waitForURL(/\/login\?error/);
+  await shot(fresh, dir, '02_login_error.png');
+  await context.close();
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 const browser = await chromium.launch({ headless: true });
@@ -475,6 +496,7 @@ await captureAccountImport(page);
 await captureFeatureK(page);
 await captureFeatureL(page);
 await captureFeatureM(page);
+await captureFeatureN(page);
 
 await browser.close();
 console.log(`\nDone. Screenshots saved to: ${OUT_DIR}`);
