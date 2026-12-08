@@ -11,7 +11,7 @@
 <header th:replace="~{fragments/nav :: nav('portfolio')}"></header>
 
 <main class="app-main">
-    <h2>Portfolio</h2>
+    <h1 class="page-title">Portfolio</h1>
 
     <!-- Accounts section -->
     <section data-testid="portfolio-accounts-section">
@@ -27,9 +27,9 @@
                     <th>Account Number</th>
                     <th>Type</th>
                     <th>As-of Date</th>
-                    <th>Balance</th>
+                    <th class="num">Balance</th>
                     <th>Currency</th>
-                    <th>Balance (CHF)</th>
+                    <th class="num">Balance (CHF)</th>
                 </tr>
             </thead>
             <tbody>
@@ -39,16 +39,16 @@
                     <td th:text="${row.bankName()}"></td>
                     <td th:text="${row.accountNumber()}"></td>
                     <td th:text="${row.accountType()}"></td>
-                    <td th:text="${row.asOfDate()}"></td>
-                    <td th:text="${row.balance()}"></td>
-                    <td th:text="${row.currency()}"></td>
-                    <td th:text="${row.balanceChf()}"></td>
+                    <td th:text="${@fmt.date(row.asOfDate())}"></td>
+                    <td class="num" th:text="${@fmt.amount(row.balance())}"></td>
+                    <td th:text="${@fmt.currency(row.currency())}"></td>
+                    <td class="num" th:text="${@fmt.amount(row.balanceChf())}"></td>
                 </tr>
             </tbody>
             <tfoot>
                 <tr class="total-row" data-testid="portfolio-accounts-subtotal">
                     <td colspan="6"><span aria-hidden="true">Σ</span> Subtotal (CHF)</td>
-                    <td th:text="${portfolioView.accountsSubtotalChf()}"></td>
+                    <td class="num" th:text="${@fmt.amount(portfolioView.accountsSubtotalChf())}"></td>
                 </tr>
             </tfoot>
         </table>
@@ -69,13 +69,13 @@
                     <th>Description</th>
                     <th>Asset Class</th>
                     <th>Currency</th>
-                    <th>FX Rate</th>
-                    <th>Quantity</th>
-                    <th>Cost Basis</th>
-                    <th>Mark Price</th>
-                    <th>Position Value</th>
-                    <th>Unrealised PnL</th>
-                    <th>Unrealised PnL (CHF)</th>
+                    <th class="num">FX Rate</th>
+                    <th class="num">Quantity</th>
+                    <th class="num">Cost Basis</th>
+                    <th class="num">Mark Price</th>
+                    <th class="num">Position Value</th>
+                    <th class="num">Unrealised PnL</th>
+                    <th class="num">Unrealised PnL (CHF)</th>
                     <th>Report Date</th>
                     <th>Platform</th>
                 </tr>
@@ -87,22 +87,22 @@
                     <td th:text="${row.symbol()}"></td>
                     <td th:text="${row.description()}"></td>
                     <td th:text="${row.assetClass()}"></td>
-                    <td th:text="${row.currency()}"></td>
-                    <td th:text="${row.fxRate()}"></td>
-                    <td th:text="${row.quantity()}"></td>
-                    <td th:text="${row.costBasis()}"></td>
-                    <td th:text="${row.markPrice()}"></td>
-                    <td th:text="${row.positionValue()}"></td>
-                    <td th:text="${row.unrealisedPnl()}"></td>
-                    <td th:text="${row.unrealisedPnlChf()}"></td>
-                    <td th:text="${row.reportDate()}"></td>
+                    <td th:text="${@fmt.currency(row.currency())}"></td>
+                    <td class="num" th:text="${@fmt.fxRate(row.fxRate())}"></td>
+                    <td class="num" th:text="${@fmt.quantity(row.quantity())}"></td>
+                    <td class="num" th:text="${@fmt.amount(row.costBasis())}"></td>
+                    <td class="num" th:text="${@fmt.amount(row.markPrice())}"></td>
+                    <td class="num" th:text="${@fmt.amount(row.positionValue())}"></td>
+                    <td class="num" th:text="${@fmt.amount(row.unrealisedPnl())}"></td>
+                    <td class="num" th:text="${@fmt.amount(row.unrealisedPnlChf())}"></td>
+                    <td th:text="${@fmt.date(row.reportDate())}"></td>
                     <td>IBKR</td>
                 </tr>
             </tbody>
             <tfoot>
                 <tr class="total-row" data-testid="portfolio-holdings-subtotal">
                     <td colspan="12"><span aria-hidden="true">Σ</span> Subtotal (CHF)</td>
-                    <td th:text="${portfolioView.ibkrHoldingsSubtotalChf()}"></td>
+                    <td class="num" th:text="${@fmt.amount(portfolioView.ibkrHoldingsSubtotalChf())}"></td>
                 </tr>
             </tfoot>
         </table>
@@ -121,14 +121,14 @@
                 <tr>
                     <th>Symbol</th>
                     <th>Date/Time</th>
-                    <th>Quantity</th>
-                    <th>Trade Price</th>
-                    <th>Proceeds</th>
-                    <th>Commission</th>
-                    <th>Realised PnL</th>
-                    <th>Realised PnL (CHF)</th>
+                    <th class="num">Quantity</th>
+                    <th class="num">Trade Price</th>
+                    <th class="num">Proceeds</th>
+                    <th class="num">Commission</th>
+                    <th class="num">Realised PnL</th>
+                    <th class="num">Realised PnL (CHF)</th>
                     <th>Currency</th>
-                    <th>FX Rate</th>
+                    <th class="num">FX Rate</th>
                 </tr>
             </thead>
             <tbody>
@@ -136,21 +136,21 @@
                     th:classappend="${row.fxFallback()} ? 'fx-fallback'"
                     th:attr="data-testid=${row.fxFallback()} ? 'portfolio-row-fx-fallback' : 'portfolio-pnl-row'">
                     <td th:text="${row.symbol()}"></td>
-                    <td th:text="${row.dateTime()}"></td>
-                    <td th:text="${row.quantity()}"></td>
-                    <td th:text="${row.tradePrice()}"></td>
-                    <td th:text="${row.proceeds()}"></td>
-                    <td th:text="${row.commission()}"></td>
-                    <td th:text="${row.realisedPnl()}"></td>
-                    <td th:text="${row.realisedPnlChf()}"></td>
-                    <td th:text="${row.currency()}"></td>
-                    <td th:text="${row.fxRate()}"></td>
+                    <td th:text="${@fmt.dateTime(row.dateTime())}"></td>
+                    <td class="num" th:text="${@fmt.quantity(row.quantity())}"></td>
+                    <td class="num" th:text="${@fmt.amount(row.tradePrice())}"></td>
+                    <td class="num" th:text="${@fmt.amount(row.proceeds())}"></td>
+                    <td class="num" th:text="${@fmt.amount(row.commission())}"></td>
+                    <td class="num" th:text="${@fmt.amount(row.realisedPnl())}"></td>
+                    <td class="num" th:text="${@fmt.amount(row.realisedPnlChf())}"></td>
+                    <td th:text="${@fmt.currency(row.currency())}"></td>
+                    <td class="num" th:text="${@fmt.fxRate(row.fxRate())}"></td>
                 </tr>
             </tbody>
             <tfoot>
                 <tr class="total-row" data-testid="portfolio-pnl-subtotal">
                     <td colspan="9"><span aria-hidden="true">Σ</span> Subtotal (CHF)</td>
-                    <td th:text="${portfolioView.realisedPnlSubtotalChf()}"></td>
+                    <td class="num" th:text="${@fmt.amount(portfolioView.realisedPnlSubtotalChf())}"></td>
                 </tr>
             </tfoot>
         </table>
@@ -163,7 +163,7 @@
         <table class="data-table">
             <tr class="total-row" data-testid="portfolio-grand-total">
                 <td><span aria-hidden="true">Σ</span> Grand Total (CHF)</td>
-                <td th:text="${portfolioView.grandTotalChf()}"></td>
+                <td class="num" th:text="${@fmt.amount(portfolioView.grandTotalChf())}"></td>
             </tr>
         </table>
         </div>

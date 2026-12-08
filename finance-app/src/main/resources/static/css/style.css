@@ -309,6 +309,12 @@ body {
     border-top: 2px solid #2b6cb0;
 }
 
+/* ADR-0007: number columns; (0,2,1) beats .data-table thead th (0,1,2) */
+.data-table th.num,
+.data-table td.num {
+    text-align: right;
+}
+
 .balance-cell {
     font-family: 'Courier New', monospace;
     font-weight: 600;
