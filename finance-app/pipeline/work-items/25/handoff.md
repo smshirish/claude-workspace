@@ -8,7 +8,7 @@
 
 - [x] Request
 - [x] Requirements
-- [ ] Requirements review
+- [x] Requirements review
 - [ ] Design
 - [ ] Design review
 - [ ] Implementation
