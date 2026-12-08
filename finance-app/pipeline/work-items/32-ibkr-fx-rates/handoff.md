@@ -8,8 +8,8 @@
 
 - [x] Request
 - [x] Requirements
-- [ ] Requirements review
-- [ ] Design
+- [x] Requirements review
+- [x] Design
 - [ ] Design review
 - [ ] Implementation
 - [ ] Tests
@@ -20,17 +20,20 @@
 
 Gaps in the request. "Req N" = number in `docs/work-items/32-ibkr-fx-rates/requirements.md`.
 
-1. Location of `FxRates.yaml` is not given. Suggestion: next to `fx-rates.json` (`~/.finance-app/data/`), path set in `application.yml`.
-2. Missing, empty or malformed `FxRates.yaml` (including a bad pair entry) is not specified. Suggestion: missing or empty = no pairs, import as today; malformed = reject the import with an error. With no pairs, is a broken `RATE` header still rejected (Req 5 as written: yes)?
-3. Older-dated rate in a later import: Req 9 keeps the newer stored rate (reading of "latest"). Confirm, as the alternative is "last import wins".
-4. Pair removed from `FxRates.yaml` after its rate was stored: still used or ignored? Not specified.
-5. Accounts table has no FX Rate column, so Req 13 shows no rate date there (conversion still applies). Confirm.
-6. `Date/Time` format: Req 3 assumes `DD/MM/YYYY` only (sample). A Flex Query that adds a time would be rejected.
-7. Pairs with a target other than `CHF` may be listed but are never used for conversion (Req 10). Confirm no warning is needed.
+Items 1, 2, 4 and 7 are decided in `design.md` (as suggested; confirm in design review). Items 3 and 5 follow Req 9 and Out of scope.
+
+1. Location of `FxRates.yaml`: **design** — `~/.finance-app/data/FxRates.yaml`, `finance.storage.fx-pairs-file`.
+2. Missing/empty/malformed `FxRates.yaml`: **design** — missing or empty = no pairs; malformed = import rejected; broken `RATE` header rejected even with no pairs.
+3. Older-dated rate in a later import: Req 9 keeps the newer stored rate.
+4. Pair removed from `FxRates.yaml` after storing: **design** — stored rate still used for conversion.
+5. Accounts table: no rate date shown (no FX column, Out of scope).
+6. Open: `Date/Time` with a time component is rejected for configured pairs. Revisit only if IBKR output changes.
+7. Non-CHF target pairs: **design** — stored, never used, no warning.
 
 ## What's done
 
-- Requirements written.
+- Requirements written and reviewed.
+- Design written (`docs/work-items/32-ibkr-fx-rates/design.md`).
 
 ## What's failing / blocked
 
@@ -38,7 +41,7 @@ Gaps in the request. "Req N" = number in `docs/work-items/32-ibkr-fx-rates/requi
 
 ## Next
 
-- Requirements review.
+- Design review.
 
 ## Notes
 
@@ -51,3 +54,4 @@ Gaps in the request. "Req N" = number in `docs/work-items/32-ibkr-fx-rates/requi
 
 - 2026-12-08 19:45 — spec PASS: Requirements for IBKR FX rates written; 7 open items recorded in handoff.md
 - 2026-12-08 19:45 — requirements_review PASS: Requirements approved as-is; well-scoped to request with appropriate defensive details and clear acceptance criteria.
+- 2026-12-08 19:48 — design PASS: Design: RATE section parsed in IbkrFlexQueryPlugin for FxRates.yaml pairs, merged into ibkr-fx-rates.csv on confirm, overlaid on fx-rates.json in FxRates with rate date shown in Portfolio
