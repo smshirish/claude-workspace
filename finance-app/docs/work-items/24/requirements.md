@@ -24,10 +24,12 @@ Out of scope: shortening Claude's replies; commands outside finance-app; non-Bas
 
 **FR-3 Commands covered**
 - **Maven:** `mvn` compile, test, verify, package and install goals.
-- **git:** `git log`, `git diff`, `git show` and `git status`.
+- **git:** `git log`, `git diff` and `git show`. `git status` is not covered (short output; its logs would push older logs out).
 - **Playwright:** `npx playwright test`.
 - **npm:** `npm install`, `npm ci` and `npm run build`.
+- A covered command preceded by `cd <dir> &&` is covered (e.g. `cd e2e && npx playwright test`).
 - Not wrapped:
+  - Other compound commands (`;`, `||`, or several commands joined by `&&`).
   - Commands that already pipe (`|`) or redirect (`>`, `2>`) their output. Only the cap applies to them.
   - Long-running servers (`mvn spring-boot:run`).
 
@@ -51,11 +53,12 @@ Out of scope: shortening Claude's replies; commands outside finance-app; non-Bas
 
 **FR-6 Safety**
 - The hook never changes the command or its arguments, only where its output goes.
-- The existing guard hooks (`role-guard.sh`, `policy.sh`) apply to the command as the agent wrote it. Wrapping a command cannot be used to get around them.
+- The existing guard hooks (`role-guard.sh`, `policy.sh`) and each agent's `permissions.deny` rules (e.g. `Bash(mvn *)`, `Bash(npx *)`) apply to the command as the agent wrote it. Wrapping a command cannot be used to get around them: a command an agent may not run is never wrapped into one it may run.
 - If the hook itself fails, the original command runs unchanged.
 
 **FR-7 Documentation**
 - `docs/agentic-workflow.md` and `CLAUDE.md` describe the cap, the hook, the commands it covers, and where the logs are.
+- Docs that show these commands quieted or piped use the plain form instead, so the hook covers them: the Lean Commands in `CLAUDE.md` and the commands in `.claude/agents/project-guide.md`. (The workspace-level `CLAUDE.md` is outside finance-app and is not changed.)
 - `CLAUDE.md` and the pipeline agent rules (`.claude/rules/*.md`) tell the agent: on a failure, search or read the log at the path given (grep, or Read with offset). Do not rerun the command to get more output. Rerun only after changing code or setup.
 - The `CLAUDE.md` token rules no longer ask the model to quiet or filter these commands itself (no `-q`, no `| grep`/`| tail`).
 
@@ -70,8 +73,8 @@ Out of scope: shortening Claude's replies; commands outside finance-app; non-Bas
 5. After the failing `mvn test` of AC 4, the log holds the failing test's full stack trace, the header (command, folder, start time) and the exit code as its last line.
 6. A pipeline run (simulated with a work-item id set) writes to `pipeline/work-items/<id>/logs/`. An interactive run writes to `pipeline/logs/`.
 7. With 50 logs already in a folder, one more run still leaves 50 files, and the oldest one is gone.
-8. A command blocked by `role-guard.sh` is still blocked when it matches FR-3.
-9. `git status -s` shows no log files.
+8. A covered command blocked for an agent by `role-guard.sh` or by a `permissions.deny` rule (e.g. `mvn test` for the spec agent) is still blocked after the hook runs.
+9. `git status -s` shows no log files. `cd e2e && npx playwright test` is wrapped; `git status` is not.
 10. Existing `test-walls.sh` cases still pass.
 11. `CLAUDE.md` and every pipeline agent rules file have the read-the-log-on-failure rule (FR-7).
 

@@ -26,7 +26,7 @@ Backlog: B-28 in `docs/backlog.md` (process).
 - Scope: interactive sessions and all pipeline agents.
 - Hook wraps commands silently (no block-and-retry). Commands run unchanged (no quiet flags): the full log is written and the agent gets an excerpt from it (user, 2026-12-08).
 - Cap about 2000 characters.
-- Commands: Maven, git, Playwright, npm.
+- Commands: Maven, git (log, diff, show; not status — review, 2026-12-08), Playwright, npm.
 - Full output always goes to a log file; the agent gets an excerpt and the log path.
 - On a failing test run: failures plus the log path. The goal: on a failure the agent reads the log, so the step does not need to run again (user, 2026-12-08).
 - Logs per work item for pipeline runs, `pipeline/logs/` for interactive sessions; keep the newest 50.
