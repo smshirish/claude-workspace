@@ -1,6 +1,6 @@
 # Goals
 
-Two goals of **equal priority**. Each comes from ideas in [ideas.md](ideas.md).
+Three goals of **equal priority**. Each comes from ideas in [ideas.md](ideas.md).
 Milestones are defined here; their status lives in [backlog.md](backlog.md). This file carries no status.
 
 ## Goal A: Finance app (consolidated portfolio view)
@@ -37,7 +37,17 @@ Milestones are defined here; their status lives in [backlog.md](backlog.md). Thi
 Azure service choices stay open until a milestone needs them. Durable choices are recorded in [adr/](adr/).
 Open choice for G-B1: data is stored today as local CSV files (`~/.finance-app/data/`); where data lives on Azure is not yet decided.
 
-## Shared principles (both goals)
+## Goal C: Deterministic agentic workflow
+
+**Outcome:** the agentic development workflow (`orchestrate.sh` pipeline) stays, and is deterministic: each lifecycle stage runs reliably and every step can be traced.
+
+**Non-goals:** replacing the agentic workflow with a manual process.
+
+**From ideas:** I-15
+
+Milestones are named when work items are planned.
+
+## Shared principles (all goals)
 
 From I-9:
 
