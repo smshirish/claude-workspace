@@ -77,7 +77,7 @@ ORCH=.claude/orchestration/orchestrate.sh
 # Fresh scenario: base commit, no feature branches (local or origin), claude-101 = base, no item state.
 reset_all() {
   git checkout -q -f test-base; git reset -q --hard "$BASE"; git clean -fdq
-  rm -rf pipeline/work-items/9[0-9] pipeline/.last_* pipeline/archive pipeline/REQUEST_*
+  rm -rf pipeline/work-items/9[0-9] pipeline/work-items/9[0-9]-* pipeline/.last_* pipeline/archive pipeline/REQUEST_*
   git for-each-ref --format='%(refname:short)' refs/heads/feature/ | xargs -r git branch -q -D
   git -C "$TMP/origin.git" for-each-ref --format='%(refname)' refs/heads/ | xargs -r -n1 git -C "$TMP/origin.git" update-ref -d
   git branch -q -f claude-101 "$BASE"; git push -q origin claude-101
@@ -168,7 +168,7 @@ reset_all
 printf '# Request\n\n**Title:** Test feature 93\n\n## Acceptance criteria\n\n- [ ] works\n' > pipeline/REQUEST_T93.md
 run T93 --item 93 --workflow fix --stage unit_test
 expect_eq "9  fix from pipeline/REQUEST: exit 0"     "$RC" 0
-expect "9  fix from pipeline/REQUEST: request.md committed" git cat-file -e feature/T93:./docs/work-items/93/request.md
+expect "9  fix from pipeline/REQUEST: request.md committed" git cat-file -e feature/93-t93:./docs/work-items/93-t93/request.md
 
 # 10, 11: resume keeps the stored workflow; a conflicting --workflow is refused
 reset_all
@@ -269,6 +269,31 @@ reset_all
 echo x > stray.txt
 run T91 --item 91 --workflow fix
 expect_eq "21 dirty tree: exit 4"                    "$RC" 4
+
+# 23-26: work-item naming (B-22): new items get <issue#>-<slug>; pre-B-22 items (91, 92) keep <issue#>/ (case 1)
+reset_all
+printf '# Request\n\n**Title:** Gui import\n\n## Acceptance criteria\n\n- [ ] works\n' > "$TMP/req93.md"; cp "$TMP/req93.md" pipeline/REQUEST_GuiImport.md
+run GuiImport --item 93 --workflow fix --stage unit_test
+expect_eq "23 new item: exit 0"                      "$RC" 0
+expect "23 new item: branch feature/93-gui-import"   git rev-parse -q --verify feature/93-gui-import
+expect "23 new item: request in 93-gui-import/"      git cat-file -e feature/93-gui-import:./docs/work-items/93-gui-import/request.md
+expect "23 new item: state in 93-gui-import/"        test -f pipeline/work-items/93-gui-import/workflow-state.json
+expect "23 new item: prompt names 93-gui-import/"    grep -q 'docs/work-items/93-gui-import' "$CALLS"
+expect_eq "23 new item: no old-style folder"         "$(ls -d docs/work-items/93 pipeline/work-items/93 2>/dev/null)" ""
+git checkout -q -f test-base
+run OtherName --item 93 --workflow fix --stage unit_test
+expect_eq "24 other name, same item: refused (exit 3)" "$RC" 3
+expect "24 other name, same item: finds 93-gui-import" grep -q 'work-items/93-gui-import/workflow-state.json belongs to' <<<"$OUT"
+expect_eq "24 other name, same item: one branch" "$(git for-each-ref --format='%(refname:short)' 'refs/heads/feature/93-*')" feature/93-gui-import
+
+reset_all
+cp "$TMP/req93.md" pipeline/REQUEST_93-gui-import.md
+run 93-gui-import --item 93 --workflow fix --stage unit_test
+expect_eq "25 issue# prefix not doubled"             "$(git for-each-ref --format='%(refname:short)' 'refs/heads/feature/93*')" feature/93-gui-import
+
+reset_all
+run AVeryLongFeatureNameThatGoesOnAndOn --item 93 --workflow fix
+expect_eq "26 slug over 30 chars: exit 64"           "$RC" 64
 
 echo
 if (( FAILED )); then echo "FAIL: $FAILED of $((PASSED + FAILED))"; exit 1; fi
