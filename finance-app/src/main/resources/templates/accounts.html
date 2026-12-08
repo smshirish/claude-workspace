@@ -59,7 +59,7 @@
                th:href="@{/accounts(sortField='accountType',sortDir=${activeSortField == 'accountType' ? (activeSortDir == 'asc' ? 'desc' : 'asc') : 'asc'})} + ${selectedAsOfDate != null ? '&asOfDate=' + selectedAsOfDate.toString() : ''}">Account Type<span
                 th:if="${activeSortField == 'accountType'}"
                 th:text="${activeSortDir == 'asc' ? ' ↑' : ' ↓'}"></span></a></th>
-        <th><a data-testid="sort-balance"
+        <th class="num"><a data-testid="sort-balance"
                th:href="@{/accounts(sortField='balance',sortDir=${activeSortField == 'balance' ? (activeSortDir == 'asc' ? 'desc' : 'asc') : 'asc'})} + ${selectedAsOfDate != null ? '&asOfDate=' + selectedAsOfDate.toString() : ''}">Balance<span
                 th:if="${activeSortField == 'balance'}"
                 th:text="${activeSortDir == 'asc' ? ' ↑' : ' ↓'}"></span></a></th>
@@ -72,16 +72,16 @@
         <td th:text="${account.bankName()}"></td>
         <td th:text="${account.accountNumber()}"></td>
         <td th:text="${account.accountType()}"></td>
-        <td class="balance-cell" th:text="${account.balance()}"></td>
-        <td th:text="${account.currency()}"></td>
-        <td th:text="${account.asOfDate()}"
+        <td class="balance-cell num" th:text="${@fmt.amount(account.balance())}"></td>
+        <td th:text="${@fmt.currency(account.currency())}"></td>
+        <td th:text="${@fmt.date(account.asOfDate())}"
             th:attr="data-testid='account-asOfDate-' + ${account.accountId()}"></td>
     </tr>
     </tbody>
     <tfoot>
     <tr class="total-row" data-testid="accounts-total-row">
         <td colspan="3" data-testid="accounts-total-label"><span aria-hidden="true">Σ</span> Total</td>
-        <td class="balance-cell" th:text="${totalBalance}" data-testid="accounts-total-balance"></td>
+        <td class="balance-cell num" th:text="${@fmt.amount(totalBalance)}"data-testid="accounts-total-balance"></td>
         <td></td>
         <td></td>
     </tr>

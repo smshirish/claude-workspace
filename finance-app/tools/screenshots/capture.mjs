@@ -470,6 +470,39 @@ async function captureFeatureN(page) {
   await context.close();
 }
 
+async function captureFeatureO(page) {
+  const dir = path.join(OUT_DIR, 'O_screen_formatting');
+  ensureDir(dir);
+  console.log('\n[O] Screen formatting');
+
+  await importCsv(page, [
+    'bankName,accountNumber,accountType,balance,currency,asOfDate',
+    'FmtBank,FMT-1,SAVINGS,12345.67,USD,2026-12-05',
+    'FmtBank,FMT-2,CHECKING,-1234.5,USD,2026-12-05',
+  ].join('\n'));
+  await page.goto(`${BASE_URL}/accounts?asOfDate=2026-12-05`);
+  await shot(page, dir, '01_accounts_formatting.png');
+
+  const { file, cleanup } = writeTempCsv([
+    '"Open Positions","Header","Symbol","Description","Asset Class","Currency","Quantity","Cost Basis","Mark Price","Position Value","FIFO Unrealized P&L","Report Date"',
+    '"Open Positions","Data","AAPL","Apple Inc","STK","USD","1500","14000","1500.5","15000.25","-1234.5","2026-12-05"',
+    '"Trades","Header","Symbol","Date/Time","Quantity","T. Price","Proceeds","Comm/Fee","FIFO Realized P&L","Currency"',
+    '"Trades","Data","AAPL","2026-12-05 14:30:00","-5","1550","7750","-1","1074.5","USD"',
+  ].join('\n'));
+  await page.goto(`${BASE_URL}/import`);
+  await page.setInputFiles('[data-testid="import-file-input"]', file);
+  await page.click('[data-testid="import-upload-button"]');
+  await page.click('[data-testid="import-confirm-button"]');
+  await page.waitForURL(/\/portfolio/);
+  cleanup();
+  await shot(page, dir, '02_portfolio_formatting.png');
+
+  for (const [i, name] of ['dashboard', 'import'].entries()) {
+    await page.goto(`${BASE_URL}/${name}`);
+    await shot(page, dir, `0${i + 3}_${name}_title.png`);
+  }
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 const browser = await chromium.launch({ headless: true });
@@ -497,6 +530,7 @@ await captureFeatureK(page);
 await captureFeatureL(page);
 await captureFeatureM(page);
 await captureFeatureN(page);
+await captureFeatureO(page);
 
 await browser.close();
 console.log(`\nDone. Screenshots saved to: ${OUT_DIR}`);

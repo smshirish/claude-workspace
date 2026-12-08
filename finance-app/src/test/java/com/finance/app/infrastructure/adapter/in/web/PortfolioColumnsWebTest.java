@@ -119,8 +119,8 @@ class PortfolioColumnsWebTest {
                 .filter(h -> !h.equals("FX Rate") && !h.equals("Platform")))
                 .containsExactlyElementsOf(existing);
         assertThat(existing.stream().map(h -> holdings.column(h).get(0)))
-                .containsExactly("AAPL", "AAPL Inc", "STK", "USD", "10", "1500.00", "170.00",
-                        "1700.00", "200.00", "175.30", "2024-12-01");
+                .containsExactly("AAPL", "AAPL Inc", "STK", "USD", "10", "1'500.00", "170.00",
+                        "1'700.00", "200.00", "175.30", "01.12.2024");
     }
 
     private static void assertRates(Table table) {
@@ -168,7 +168,8 @@ class PortfolioColumnsWebTest {
 
     private static List<String> texts(String html, String tag) {
         return matches(html, "<" + tag + "\\b[^>]*>(.*?)</" + tag + ">").stream()
-                .map(cell -> cell.replaceAll("<[^>]+>", "").strip())
+                .map(cell -> org.springframework.web.util.HtmlUtils.htmlUnescape(
+                        cell.replaceAll("<[^>]+>", "")).strip())
                 .toList();
     }
 
