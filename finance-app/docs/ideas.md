@@ -21,7 +21,7 @@ States: `new` · `accepted → G-xn` · `unconfirmed` · `rejected (reason)`.
 | I-12 | 2026-12-06 | Portfolio import: FX rates from the IBKR Flex Query Conversion Rates section, with `fx-rates.json` as fallback (design notes below) | work item 20, first attempt | accepted → G-A1 (B-26) |
 | I-13 | 2026-12-05 | Portfolio view: show the FX rate used in each row (positions and realised P&L) and add a Platform column as the last column of the positions table (details below) | work item 9 (never started) | accepted → G-A2 (B-27) |
 | I-14 | 2026-12-07 | Reduce context use from CLI command output: cap Bash output size and rewrite noisy commands with a hook (details below) | user | accepted → process (B-28) |
-| I-15 | 2026-12-08 | Keep the agentic development workflow, but make it deterministic: each lifecycle stage runs reliably and is traceable | user | accepted → Goal C |
+| I-15 | 2026-12-08 | Keep the agentic development workflow, but make it deterministic: each lifecycle stage runs reliably and is traceable | user | accepted → G-C1, G-C2, G-C3 (B-22, B-23, B-31) |
 
 Note on I-10: the unrealised and realised PnL delivered by the Portfolio MVP (#13) is not part of this unconfirmed idea.
 

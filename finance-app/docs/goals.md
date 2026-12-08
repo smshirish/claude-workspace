@@ -45,7 +45,11 @@ Open choice for G-B1: data is stored today as local CSV files (`~/.finance-app/d
 
 **From ideas:** I-15
 
-Milestones are named when work items are planned.
+| Milestone | Outcome | From |
+|---|---|---|
+| G-C1 Reliable stages | Each stage has fixed inputs and outputs and a check that passes or fails it; a failed check stops the run | I-15 |
+| G-C2 Traceable runs | Every stage start, end, verdict and artefact is recorded and found from the work item and its branch | I-15 |
+| G-C3 Right-sized workflows | A small change runs a fixed, shorter set of stages chosen by change type | I-15 |
 
 ## Shared principles (all goals)
 
