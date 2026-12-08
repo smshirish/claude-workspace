@@ -2,7 +2,7 @@
 # Zero-cost wall-violation tests for role-guard.sh (PreToolUse hook) and stage-check.sh (diff backstop).
 # Exit 0 iff every case passes.
 set -uo pipefail
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/../hooks" && pwd)"   # code under test
 ROOT="$(cd "$HERE/../../.." && pwd)"
 pass=0; fail=0
 ok()  { pass=$((pass+1)); printf 'PASS  %s\n' "$*"; }

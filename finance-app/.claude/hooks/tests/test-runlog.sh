@@ -2,7 +2,7 @@
 # Tests for runlog-hook.sh (wrap decision, deny/allow mirror) and runlog.py (log + excerpt).
 # Fixtures in fixtures/ are trimmed real outputs. Runs in a temp copy; touches nothing in the repo.
 set -u
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"   # .claude/hooks (code under test)
 FA="$(cd "$HERE/../.." && pwd)"
 SETTINGS="$FA/.claude/orchestration/settings"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
@@ -74,7 +74,7 @@ echo '{"permissions":{"allow":["Bash(npm ci)"]}}' > "$T/home/.claude/settings.js
 mkdir -p "$T/fa/.claude/hooks" "$T/bin"
 cp "$HERE/runlog.py" "$T/fa/.claude/hooks/"
 RUN="$T/fa/.claude/hooks/runlog.py"
-X="$HERE/fixtures"
+X="$HERE/tests/fixtures"
 fake() { # $1 name, $2 fixture, $3 rc
   printf '#!/bin/sh\ncat "%s"\nexit %s\n' "$X/$2" "$3" > "$T/bin/$1"; chmod +x "$T/bin/$1"
 }

@@ -2,10 +2,10 @@
 # Zero-cost test of backlog/features status wiring and the merge step (#23): features_status.py,
 # merge_branch.sh and orchestrate.sh start/done/merge paths, in a scratch clone with a scratch bare origin and stub claude/mvn on PATH.
 # Tests the working-tree versions of the files under test (uncommitted changes included).
-# Usage: tools/ai/test-status-wiring.sh   (from finance-app/). Exit 0 iff every check passes.
+# Usage: tools/ai/tests/test-status-wiring.sh   (from finance-app/). Exit 0 iff every check passes.
 set -euo pipefail
 
-SRC=$(cd "$(dirname "$0")/../.." && pwd)               # finance-app/ under test
+SRC=$(cd "$(dirname "$0")/../../.." && pwd)               # finance-app/ under test
 TOP=$(git -C "$SRC" rev-parse --show-toplevel)
 APP=${SRC#"$TOP"/}                                     # finance-app path inside the repo
 UNDER_TEST=(.claude/orchestration/orchestrate.sh tools/ai/backlog.py tools/ai/features_status.py tools/ai/merge_branch.sh docs/features.md docs/backlog.md)
