@@ -27,6 +27,5 @@ finance-app/local/
 finance-app/e2e/data/RealToAnonymIds.json
 finance-app/e2e/data/accounts_v1.csv
 
-# Python bytecode
-__pycache__/
-*.pyc
+# Python bytecode from tools/ai scripts
+finance-app/tools/ai/__pycache__/
