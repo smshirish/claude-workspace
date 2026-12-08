@@ -133,8 +133,7 @@ test.describe('F2 — View All Accounts', () => {
     const response = await page.goto('/accounts');
     expect(response?.status()).toBe(200);
 
-    // The Import link replaces the former upload form
-    await expect(page.locator('[data-testid="accounts-import-link"]')).toBeVisible();
+    await expect(page.locator('h1.page-title')).toHaveText('Bank Accounts');
   });
 
   // AC2.2: Accounts table shows correct columns (Bank Name, Account Number, Account Type, Balance, Currency)
