@@ -80,3 +80,52 @@ The compact constructors for `IbkrHoldingRow` and `RealisedPnlRow` provide backw
 1. **Fix the array index bug** in CsvFileIbkrFxRateRepository before merge.
 2. **Add a unit test** for malformed CSV (e.g., row with 2 columns) to verify the fix and prevent regression.
 
+---
+
+## Round 2
+
+### Status: APPROVE
+
+Both Round 1 recommendations were addressed. The array index bug is fixed, the malformed CSV test covers the edge case, and all 362 tests pass with 0 failures.
+
+---
+
+## Verification of Round 1 fixes
+
+**CsvFileIbkrFxRateRepository line 35:** Filter condition now correctly checks `.filter(r -> r.length >= HEADER.length)` (previously `r.length > 1`). This validates all three columns are present before the `parse()` method accesses r[0], r[1], and r[2].
+
+**CsvFileIbkrFxRateRepositoryTest line 57–65 (T.FXCSV4):** New test verifies that rows with fewer than 3 columns are skipped while valid rows are returned. Test appends a 2-column row to a valid file and confirms only the valid row is loaded.
+
+---
+
+## Full requirements verification (Round 2)
+
+| Requirement | Verification | Status |
+|---|---|---|
+| Req 1-2 (config) | YamlFxPairConfigRepository reads pairs from FxRates.yaml; IbkrRateSection matches exact (FromCurrency, ToCurrency); skips unlisted pairs without validation | ✓ |
+| Req 3 (extra trailing columns) | IbkrRateSection.parse uses CsvImportSupport.index to find columns by name; trailing empty columns accepted | ✓ |
+| Req 4 (latest rate per pair) | IbkrRateSection.parse keeps max date per pair (`!date.isBefore(previous.date())`); later row on ties | ✓ |
+| Req 5 (error on missing/invalid/≤0) | IbkrRateSection validates header columns, date format, rate parseable, rate > 0; errors block confirm via ImportApplicationService | ✓ |
+| Req 6 (no RATE section ok) | IbkrRateSection.parse returns empty list when rateHeader is null; no error | ✓ |
+| Req 7–9 (merge, storage, restart) | CsvFileIbkrFxRateRepository writes atomic files; replaceAll and findAll survive restart; IbkrFxRateMerge keeps newer dates, preserves missing pairs | ✓ |
+| Req 10–11 (conversion priority, single FxRates) | FxRates.withIbkrRates() overlays IBKR X/CHF onto json; PortfolioApplicationService uses one FxRates for all three tables | ✓ |
+| Req 12–13 (rate and date in view) | rate.value() and rate.date() passed to IbkrHoldingRow and RealisedPnlRow constructors; template shows date span when fxRateDate != null | ✓ |
+
+---
+
+## Code quality observations
+
+- **Array bounds fix:** Filter now correctly enforces minimum length before array access. Defensive and correct.
+- **Test coverage:** T.FXCSV4 properly isolates the malformed CSV case; existing tests (T.FXCSV1-3) remain valid for normal flow.
+- **Backward compatibility:** Compact constructors for IbkrHoldingRow and RealisedPnlRow maintain the 3-arg API; fxRateDate defaults to null.
+- **Configuration:** FxRates.yaml path, bean wiring, and atomic file writes all follow the design.
+- **Template rendering:** Conditional span (`th:if="${row.fxRateDate() != null}"`) correctly suppresses date for json and fallback rates.
+
+---
+
+## Verdict
+
+✅ **APPROVE**
+
+The implementation is production-ready. Round 1 defect fixed, test coverage extended, all 362 tests pass. No new issues. Ready for merge.
+

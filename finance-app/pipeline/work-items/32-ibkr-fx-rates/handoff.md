@@ -61,3 +61,4 @@ Items 1, 2, 4 and 7 are decided in `design.md` (as suggested; confirm in design 
 - 2026-12-08 20:02 — skeleton FAILED: skeleton changed more than additions under src/main/java:
 - 2026-12-08 20:08 — dev PASS (attempt 1): IbkrFxRates implemented (RATE parsing, FxRates.yaml, rate store, CHF conversion, rate date in Portfolio); mvn test: 361 tests, 0 failures
 - 2026-12-08 20:10 — reviewer round 1: FAIL — REQUEST_CHANGES: Array index bug in CsvFileIbkrFxRateRepository.findAll() filter condition
+- 2026-12-08 20:15 — reviewer round 2: PASS — APPROVE — Round 1 array index bug fixed, test coverage extended (T.FXCSV4), all 362 tests pass. Ready for merge.
