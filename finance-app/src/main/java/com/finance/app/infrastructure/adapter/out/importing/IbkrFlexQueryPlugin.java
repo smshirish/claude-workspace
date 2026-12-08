@@ -5,6 +5,7 @@ import com.finance.app.domain.model.IbkrSnapshot;
 import com.finance.app.domain.model.importing.ImportDataType;
 import com.finance.app.domain.model.importing.ImportError;
 import com.finance.app.domain.model.importing.ParseResult;
+import com.finance.app.domain.port.out.FxPairConfigRepository;
 import com.finance.app.domain.port.out.ImportFormatPlugin;
 import com.finance.app.infrastructure.adapter.out.importing.CsvImportSupport.Line;
 
@@ -30,6 +31,16 @@ public class IbkrFlexQueryPlugin implements ImportFormatPlugin<IbkrSnapshot> {
         COLUMNS.put("Position Value", "PositionValue");
         COLUMNS.put("Unrealized P&L", "FifoPnlUnrealized");
         COLUMNS.put("Report Date", "ReportDate");
+    }
+
+    private final FxPairConfigRepository fxPairConfigRepository;
+
+    public IbkrFlexQueryPlugin() {
+        this.fxPairConfigRepository = null;
+    }
+
+    public IbkrFlexQueryPlugin(FxPairConfigRepository fxPairConfigRepository) {
+        this.fxPairConfigRepository = fxPairConfigRepository;
     }
 
     @Override public ImportDataType dataType() { return ImportDataType.PORTFOLIO; }

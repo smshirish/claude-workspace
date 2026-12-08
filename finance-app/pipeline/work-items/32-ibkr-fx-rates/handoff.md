@@ -58,3 +58,4 @@ Items 1, 2, 4 and 7 are decided in `design.md` (as suggested; confirm in design 
 - 2026-12-08 20:00 — design_review PASS: Design approved as written; comprehensive, correct, and well-aligned with all 13 requirements. Test approach covers all acceptance criteria and edge cases.
 - 2026-12-08 19:50 — design_review PASS: Design approved as written. Comprehensive, correct, and well-aligned with all 13 requirements and acceptance criteria. Test approach covers all edge cases and error paths.
 - 2026-12-08 19:59 — unit_test PASS: Failing tests written (compile errors only for symbols in missing-types.md): T.RATE1-14, T.FXM1-4, T.FXI1-4, T.YAML1-5, T.FXCSV1-3, T.PIT4-6, T.SVCFX1-4, T.FXWEB1, T.FXIMP1-4
+- 2026-12-08 20:02 — skeleton FAILED: skeleton changed more than additions under src/main/java:

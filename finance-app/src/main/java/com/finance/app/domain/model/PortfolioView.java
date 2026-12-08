@@ -17,14 +17,33 @@ public class PortfolioView {
             String symbol, String description, String assetClass, String currency,
             BigDecimal quantity, BigDecimal costBasis, BigDecimal markPrice,
             BigDecimal positionValue, BigDecimal unrealisedPnl, BigDecimal unrealisedPnlChf,
-            LocalDate reportDate, BigDecimal fxRate, boolean fxFallback
-    ) {}
+            LocalDate reportDate, BigDecimal fxRate, boolean fxFallback, LocalDate fxRateDate
+    ) {
+        public IbkrHoldingRow(
+                String symbol, String description, String assetClass, String currency,
+                BigDecimal quantity, BigDecimal costBasis, BigDecimal markPrice,
+                BigDecimal positionValue, BigDecimal unrealisedPnl, BigDecimal unrealisedPnlChf,
+                LocalDate reportDate, BigDecimal fxRate, boolean fxFallback
+        ) {
+            this(symbol, description, assetClass, currency, quantity, costBasis, markPrice,
+                    positionValue, unrealisedPnl, unrealisedPnlChf, reportDate, fxRate, fxFallback, null);
+        }
+    }
 
     public record RealisedPnlRow(
             String symbol, LocalDateTime dateTime, BigDecimal quantity, BigDecimal tradePrice,
             BigDecimal proceeds, BigDecimal commission, BigDecimal realisedPnl,
-            BigDecimal realisedPnlChf, String currency, BigDecimal fxRate, boolean fxFallback
-    ) {}
+            BigDecimal realisedPnlChf, String currency, BigDecimal fxRate, boolean fxFallback, LocalDate fxRateDate
+    ) {
+        public RealisedPnlRow(
+                String symbol, LocalDateTime dateTime, BigDecimal quantity, BigDecimal tradePrice,
+                BigDecimal proceeds, BigDecimal commission, BigDecimal realisedPnl,
+                BigDecimal realisedPnlChf, String currency, BigDecimal fxRate, boolean fxFallback
+        ) {
+            this(symbol, dateTime, quantity, tradePrice, proceeds, commission, realisedPnl,
+                    realisedPnlChf, currency, fxRate, fxFallback, null);
+        }
+    }
 
     private final List<AccountRow> accountRows;
     private final List<IbkrHoldingRow> ibkrHoldingRows;
@@ -66,4 +85,8 @@ public class PortfolioView {
     public BigDecimal ibkrHoldingsSubtotalChf() { return ibkrHoldingsSubtotalChf; }
     public BigDecimal realisedPnlSubtotalChf() { return realisedPnlSubtotalChf; }
     public BigDecimal grandTotalChf() { return grandTotalChf; }
+
+    public LocalDate fxRateDate() {
+        throw new UnsupportedOperationException("not implemented");
+    }
 }

@@ -8,6 +8,7 @@ import com.finance.app.domain.model.IbkrTrade;
 import com.finance.app.domain.model.PortfolioView;
 import com.finance.app.domain.port.in.GetPortfolioUseCase;
 import com.finance.app.domain.port.out.FxRateConfigRepository;
+import com.finance.app.domain.port.out.IbkrFxRateRepository;
 import com.finance.app.domain.port.out.IbkrSnapshotRepository;
 import com.finance.app.domain.port.out.SnapshotAwareAccountRepository;
 import com.finance.app.domain.port.out.TradeRepository;
@@ -24,6 +25,7 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
     private final IbkrSnapshotRepository ibkrSnapshotRepository;
     private final FxRateConfigRepository fxRateConfigRepository;
     private final TradeRepository tradeRepository;
+    private final IbkrFxRateRepository ibkrFxRateRepository;
 
     public PortfolioApplicationService(
             SnapshotAwareAccountRepository accountRepository,
@@ -34,6 +36,20 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
         this.accountRepository = accountRepository;
         this.ibkrSnapshotRepository = ibkrSnapshotRepository;
         this.fxRateConfigRepository = fxRateConfigRepository;
+        this.ibkrFxRateRepository = null;
+    }
+
+    public PortfolioApplicationService(
+            SnapshotAwareAccountRepository accountRepository,
+            IbkrSnapshotRepository ibkrSnapshotRepository,
+            FxRateConfigRepository fxRateConfigRepository,
+            TradeRepository tradeRepository,
+            IbkrFxRateRepository ibkrFxRateRepository) {
+        this.tradeRepository = tradeRepository;
+        this.accountRepository = accountRepository;
+        this.ibkrSnapshotRepository = ibkrSnapshotRepository;
+        this.fxRateConfigRepository = fxRateConfigRepository;
+        this.ibkrFxRateRepository = ibkrFxRateRepository;
     }
 
     @Override
