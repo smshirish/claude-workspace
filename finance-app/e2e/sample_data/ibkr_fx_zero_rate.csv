@@ -1,0 +1,4 @@
+HEADER,POST,Symbol,Description,AssetClass,CurrencyPrimary,Quantity,CostBasisMoney,MarkPrice,PositionValue,FifoPnlUnrealized,ReportDate
+DATA,POST,ZZREJECT,Rejected Stock,STK,USD,1,90,100,100,10,05/12/2026
+HEADER,RATE,Date/Time,FromCurrency,ToCurrency,Rate
+DATA,RATE,05/12/2026,USD,CHF,0
