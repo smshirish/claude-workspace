@@ -61,7 +61,7 @@ Out of scope:
   - `templates/request.md`, which gets an optional "Acceptance criteria" section
 
 **FR-9 Orchestrator test suite**
-- `.claude/orchestration/test-orchestrate.sh` tests `orchestrate.sh` without spending tokens:
+- `.claude/orchestration/tests/test-orchestrate.sh` tests `orchestrate.sh` without spending tokens:
   - a fake `claude` on `PATH` writes the `result.json` each scenario needs and records the stage and prompt it was called with;
   - each scenario runs in a temporary git repo with a local bare `origin` and `claude-101`;
   - the real script is run; `mvn` and other tools that stages call are faked where needed.
@@ -72,6 +72,7 @@ Out of scope:
   - the manual dev-fix path;
   - escalation and failure exit codes;
   - the merge into `claude-101`.
+- Tests live in their own folder, `.claude/orchestration/tests/`, with fixtures under `tests/fixtures/`; nothing test-only sits next to `orchestrate.sh` (user decision, 2026-12-08).
 - It prints one line per case, a pass/fail summary, and exits non-zero on any failure, like `test-walls.sh`.
 - `docs/agentic-workflow.md` tells future sessions to run it after any change to `orchestrate.sh`.
 

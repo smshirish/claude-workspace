@@ -78,7 +78,9 @@ declare -A WORKFLOWS=(
 
 Not changed: the stage functions' bodies (apart from the prompt variables), budget, models, walls, `commit_stage`, `stage_merge` and `merge_branch.sh`.
 
-### 2. `.claude/orchestration/test-orchestrate.sh` (new)
+### 2. `.claude/orchestration/tests/test-orchestrate.sh` (new)
+
+Layout: `.claude/orchestration/tests/` holds the suite, and `tests/fixtures/` holds its fixtures, for example `prompts-full.txt`. The script finds the orchestrator through `$(dirname "$0")/..`.
 
 **Setup**, the same approach as `tools/ai/test-status-wiring.sh`:
 - A scratch clone of the repo and a scratch bare `origin`, with `claude-101` pushed.
@@ -146,7 +148,7 @@ Not changed: the stage functions' bodies (apart from the prompt variables), budg
 
 - `docs/agentic-workflow.md`:
   - a "Workflows" subsection: `full` vs `fix`, when to use `fix` (small bug fix, no design decision), the command, the acceptance-criteria requirement;
-  - a "Testing the orchestrator" line: run `.claude/orchestration/test-orchestrate.sh` after any change to `orchestrate.sh` (zero cost).
+  - a "Testing the orchestrator" line: run `.claude/orchestration/tests/test-orchestrate.sh` after any change to `orchestrate.sh` (zero cost).
 - `finance-app/CLAUDE.md`, Agentic Pipeline section: one bullet for `--workflow fix`.
 - `templates/request.md`: an optional `## Acceptance criteria` section, required for `--workflow fix`.
 
