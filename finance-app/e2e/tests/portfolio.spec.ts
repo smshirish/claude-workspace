@@ -244,18 +244,18 @@ test.describe('E3 — Full portfolio (accounts + IBKR upload)', () => {
   test('IBKR holding row shows required columns', async ({ page }) => {
     const holdingRows = page.locator('[data-testid="portfolio-holding-row"], [data-testid="portfolio-row-fx-fallback"]');
     await expect(holdingRows.first()).toBeVisible();
-    // 11 cells: symbol, description, asset class, currency, qty, cost basis, mark price,
-    //            position value, unrealised PnL, unrealised PnL CHF, report date
+    // 13 cells: symbol, description, asset class, currency, FX rate, qty, cost basis, mark price,
+    //            position value, unrealised PnL, unrealised PnL CHF, report date, platform
     const cells = holdingRows.first().locator('td');
-    await expect(cells).toHaveCount(11);
+    await expect(cells).toHaveCount(13);
   });
 
   test('Realised PnL row shows required columns', async ({ page }) => {
     const pnlRows = page.locator('[data-testid="portfolio-pnl-row"], [data-testid="portfolio-row-fx-fallback"]');
     await expect(pnlRows.first()).toBeVisible();
-    // 9 cells: symbol, date/time, qty, trade price, proceeds, commission, realised PnL, realised PnL CHF, currency
+    // 10 cells: symbol, date/time, qty, trade price, proceeds, commission, realised PnL, realised PnL CHF, currency, FX rate
     const cells = pnlRows.first().locator('td');
-    await expect(cells).toHaveCount(9);
+    await expect(cells).toHaveCount(10);
   });
 
   test('All section subtotals are visible', async ({ page }) => {

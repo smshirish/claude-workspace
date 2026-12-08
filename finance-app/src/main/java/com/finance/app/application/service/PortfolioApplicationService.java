@@ -70,7 +70,7 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
                         position.symbol(), position.description(), position.assetClass(),
                         position.currency(), position.quantity(), position.costBasis(),
                         position.markPrice(), position.positionValue(), position.unrealisedPnl(),
-                        unrealisedPnlChf, position.reportDate(), rate.isFallback()
+                        unrealisedPnlChf, position.reportDate(), rate.value(), rate.isFallback()
                 ));
                 ibkrHoldingsSubtotal = ibkrHoldingsSubtotal.add(positionValueChf);
             }
@@ -82,7 +82,7 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
             pnlRows.add(new PortfolioView.RealisedPnlRow(
                     trade.symbol(), trade.dateTime(), trade.quantity(), trade.tradePrice(),
                     trade.proceeds(), trade.commission(), trade.realisedPnl(),
-                    realisedPnlChf, trade.currency(), rate.isFallback()
+                    realisedPnlChf, trade.currency(), rate.value(), rate.isFallback()
             ));
             realisedPnlSubtotal = realisedPnlSubtotal.add(realisedPnlChf);
         }
