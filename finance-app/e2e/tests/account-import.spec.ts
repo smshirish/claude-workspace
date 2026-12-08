@@ -8,7 +8,11 @@ import * as fs from 'fs';
 const ROOT = path.join(__dirname, '..');
 const D = (f: string) => path.join(ROOT, 'data', f);
 const SAMPLE = path.join(ROOT, 'sample_data', 'sanitised_sample_accounts_raw.csv');
-const MAPPING = process.env.MAPPING_FILE || '/tmp/finance-e2e/anonym_to_real_id.json';
+// MAPPING_FILE (app.env, exported by bin/env.sh) is relative to finance-app/, as the app resolves it.
+const MAPPING = path.resolve(ROOT, '..', process.env.MAPPING_FILE || 'local/anonym_to_real_id.json');
+// The tests delete and recreate the app's real mapping file: keep it here and restore it afterwards.
+// A backup left by an aborted run is the real file: restore it before taking a new one.
+const MAPPING_BACKUP = MAPPING + '.e2e-backup';
 const DATA_DIR = path.join(os.homedir(), '.finance-app', 'data');
 const q = (id: string) => '[data-testid="' + id + '"]';
 const TEST_DATES = ['2026-10-10', '2026-09-30'];
@@ -16,9 +20,25 @@ const TEST_DATES = ['2026-10-10', '2026-09-30'];
 const snapshotFile = (d: string) => path.join(DATA_DIR, 'accounts_' + d + '.csv');
 const readMapping = (): Record<string, string> => JSON.parse(fs.readFileSync(MAPPING, 'utf-8'));
 
+const restoreMapping = () => {
+  if (!fs.existsSync(MAPPING_BACKUP)) return;
+  fs.copyFileSync(MAPPING_BACKUP, MAPPING);
+  fs.rmSync(MAPPING_BACKUP);
+};
+
 test.describe.configure({ mode: 'serial' });
 
 test.describe('Account import (#22)', () => {
+  test.beforeAll(() => {
+    restoreMapping();
+    if (fs.existsSync(MAPPING)) fs.copyFileSync(MAPPING, MAPPING_BACKUP);
+  });
+
+  test.afterAll(() => {
+    if (fs.existsSync(MAPPING_BACKUP)) restoreMapping();
+    else fs.rmSync(MAPPING, { force: true });
+  });
+
   test.beforeEach(async ({ page }) => {
     fs.rmSync(MAPPING, { force: true });
     TEST_DATES.forEach(d => fs.rmSync(snapshotFile(d), { force: true }));
