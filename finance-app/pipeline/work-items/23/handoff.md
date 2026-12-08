@@ -9,8 +9,8 @@
 - [x] Request
 - [x] Requirements
 - [x] Requirements review
-- [ ] Design
-- [ ] Design review
+- [x] Design
+- [x] Design review
 - [ ] Implementation
 - [ ] Verification
 - [ ] Done (merged into claude-101)
@@ -29,5 +29,5 @@
 
 ## Next
 
-- Design (`docs/work-items/23/design.md`): features script name and CLI; where the two calls go in `orchestrate.sh` (`start_publish` adds backlog.md + features.md to the start commit; before the final `commit_stage` for done); pre-flight backlog-row check; test approach for AC 5–6 without paid agent runs (no orchestrator test harness exists; `claude -p` is called at line ~322).
-- Then design review, implementation, verification, merge into claude-101.
+- Implementation per `docs/work-items/23/design.md`, in order: `reorder_backlog.py` (position fix, `show`), `features.md` Status column, `features_status.py`, `orchestrate.sh` wiring, `tools/ai/test-status-wiring.sh`.
+- Verification: run the test script, `bash -n orchestrate.sh`, `test-walls.sh`. Then merge into claude-101.
