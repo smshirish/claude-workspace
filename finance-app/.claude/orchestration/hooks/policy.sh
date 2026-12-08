@@ -15,8 +15,10 @@ declare -A DENY_WRITE=(
 )
 
 # Paths a role may delete, only via `git rm [-q] [-r] [-f] [--] <path>...` (explicit paths, no globs or
-# '..'). Plain `rm` stays denied; `rm -rf` is in HARD_DENY. Deleting an obsolete class is part of dev's job.
+# '..'). Plain `rm` stays denied; `rm -rf` is in HARD_DENY. Deleting an obsolete class is part of dev's job;
+# deleting the tests of removed production code is part of unit-test's job (B-35).
 declare -A DELETE_ALLOW=(
+  [unit-test-agent]="src/test/*"
   [dev-agent]="src/main/*"
 )
 
