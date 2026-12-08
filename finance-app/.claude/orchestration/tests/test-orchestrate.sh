@@ -373,6 +373,20 @@ run T91 --item 91 --workflow fix
 expect_eq "33 changed line: exit 1"                  "$RC" 1
 expect "33 changed line: message"                    grep -q "changed or deleted lines: $BA" <<<"$OUT"
 
+# B-36: a record header that only gains components is allowed; changing one is not.
+AI=src/main/java/com/finance/app/domain/model/AccountId.java
+reset_all
+declare_valid; export FAKE_SKELETON="sed -i 's/^public record AccountId(UUID value)/public record AccountId(UUID value, String label)/' $AI"
+run T91 --item 91 --workflow fix
+expect "33a record widened: no rejection"            bash -c "! grep -q 'changed or deleted lines' <<<\"\$0\"" "$OUT"
+expect "33a record widened: header changed"          grep -q 'UUID value, String label' "$AI"
+
+reset_all
+declare_valid; export FAKE_SKELETON="sed -i 's/^public record AccountId(UUID value)/public record AccountId(String value)/' $AI"
+run T91 --item 91 --workflow fix
+expect_eq "33b record component changed: exit 1"     "$RC" 1
+expect "33b record component changed: message"       grep -q "changed or deleted lines: $AI" <<<"$OUT"
+
 reset_all
 declare_valid; export FAKE_SKELETON="echo x > src/main/resources/x.txt"
 run T91 --item 91 --workflow fix
