@@ -22,7 +22,6 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-21 | End-to-end import in the web GUI for accounts and portfolio: clean, transform (column mapping) and import in the app, replacing the offline `tools/csv-converter` step (I-11) | G-A1, G-A2 | feature | in-progress | #20 |
 | B-26 | Portfolio import: take FX rates from the IBKR Flex Query "Conversion Rates" section, falling back to `fx-rates.json` when a currency is missing (today only the manual `fx-rates.json` is used). Design notes: [I-12](ideas.md#i-12-fx-rates-from-ibkr-conversion-rates-2026-12-06) | G-A1 | feature | open | |
 | B-4 | `data-testid` on the Accounts total label cell | G-A1 | tech-debt | done | #19 |
-| B-20 | Screen formatting rules: page headers, tables, cell formatting by data type (amounts, currencies, percentages, dates), date format; recorded as a convention (ADR) and applied to existing pages | process | tech-debt | in-progress | #31 |
 | B-6 | Automate Playwright/Chromium installation in the dev container (now comments in `devcontainer.json`) | process | tech-debt | open | |
 | B-25 | Dev container: `postStartCommand` in `.devcontainer/devcontainer.json` installs only `glab`; check whether `gh` (GitHub CLI) is installed at startup and add it to the same check (`command -v gh || apt-get install -y gh`) if missing. Was on deleted local branch `feature/14-devpod-git-clis` (#14) | process | tech-debt | open | |
 | B-33 | Move test scripts into dedicated `tests/` folders, like `.claude/orchestration/tests/` (#25): `.claude/hooks/test-runlog.sh` + `fixtures/`, `.claude/orchestration/hooks/test-walls.sh`, `tools/ai/test-status-wiring.sh`; fix their relative paths and the docs that name them | process | tech-debt | done | |
@@ -51,5 +50,6 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-29 | Accounts screen still has its own import function; remove it, since the Import menu now handles account import (#22) | G-A1 | tech-debt | done | #28 |
 | B-27 | Portfolio view: FX rate column per row (positions and realised P&L) and Platform column last in positions table. Details: [I-13](ideas.md#i-13-portfolio-view-per-row-fx-rate-and-platform-column-2026-12-05) | G-A2 | feature | done | #29 |
 | B-5 | `AuthenticationApplicationService`: wire into the Spring Security filter chain, or remove it (login is driven by `DaoAuthenticationProvider`) | process | tech-debt | done | #30 |
+| B-20 | Screen formatting rules: page headers, tables, cell formatting by data type (amounts, currencies, percentages, dates), date format; recorded as a convention (ADR) and applied to existing pages | process | tech-debt | done | #31 |
 
 Shipped product features are listed in [features.md](features.md).
