@@ -9,7 +9,7 @@
 - [x] Request
 - [x] Requirements
 - [x] Requirements review
-- [ ] Design
+- [x] Design
 - [ ] Design review
 - [ ] Implementation
 - [ ] Tests
