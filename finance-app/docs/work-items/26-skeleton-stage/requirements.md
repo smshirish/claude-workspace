@@ -25,6 +25,7 @@ Out of scope:
   - **New types:** fully qualified name, kind (class, interface, record, enum), and the constructors, methods and constants the tests use, with their signatures.
   - **New members of existing types:** fully qualified name of the existing type, and each missing constructor, method or constant with its signature.
 - When nothing is missing, the agent writes no file or an empty one.
+- The unit_test prompt changes to match: compile errors for the listed symbols are expected; any other compile error is the agent's to fix before it reports PASS.
 - The create-only exception for unit-test-agent in `src/main/java` is removed from the hook policy, the diff backstop, the settings and `testing.md`. A write there by unit-test-agent is denied.
 
 **FR-3 unit_test check (orchestrator)**
@@ -37,10 +38,11 @@ Out of scope:
 **FR-3a missing-types sanity check (orchestrator)**
 - `missing-types.md` must explain the compile errors, and only those. The orchestrator compiles the tests (`mvn test-compile`) and checks:
   - **Every error is a missing symbol:** each javac error is of a kind a missing type or member causes (cannot find symbol, package does not exist, constructor or method cannot be applied to the given arguments), and names a type or member listed in the file. Any other error (syntax, incompatible types, a typo in an existing name, a wrong argument to an existing method) is a real compile issue in the tests.
-  - **Every entry is really missing:** a listed new type does not exist in `src/main/java`; a listed existing type does exist, and its listed members are not already declared there.
+  - **Every entry is really missing:** a listed new type has no source file in `src/main/java`; a listed existing type has one. Each listed new type, and each listed member of an existing type, is named by at least one compile error, so an entry for something that already exists is caught without parsing Java source. (Members of a new type cause no errors of their own and are not matched.)
   - **The file parses:** every entry follows the format.
 - Any failure fails unit_test. The message and the handoff log name each unexplained error (file:line and javac message) and each wrong entry.
 - Without `missing-types.md`, any compile error fails unit_test (FR-3).
+- The check sees every compile error: javac's default limit of 100 errors must not hide any.
 
 **FR-4 skeleton stage**
 - Skipped without an agent call when `missing-types.md` is absent or empty; the handoff log says so and the stage counts as complete.
@@ -52,9 +54,11 @@ Out of scope:
 - The stage's changes stay under `src/main/java` (apart from the stage's own pipeline artifacts) and only add: new files, or added lines in existing files. A deleted or changed line in an existing file, a deleted file, or a change anywhere else fails the stage.
 - The orchestrator then runs `mvn test-compile`, which must pass, and `mvn test`, which must fail.
 - Pass: commit `skeleton: compile skeletons for <Feature>`, mark the stage complete.
+- `missing-types.md` describes only the current gap: the orchestrator removes it in the commit of the stage that closes the gap (skeleton, or the dev attempt after a loop), so a later loop starts from an empty list.
 
 **FR-6 Later loops**
 - The test-defect loop and the code-review loop stay as they are: unit-test-agent writes tests only; if those tests need new types or members, it adds them to `missing-types.md`, and the next dev attempt creates them.
+- In those loops, when `missing-types.md` is non-empty after unit-test-agent's turn, the orchestrator runs the FR-3a check before dev starts; a failure stops the run like any loop failure. The FR-3 "must fail" rule does not apply there (a fixed test may already pass).
 - The dev prompt names `missing-types.md` when it is non-empty.
 
 **FR-7 Documents and tests**
@@ -73,7 +77,9 @@ Out of scope:
 - [ ] skeleton may add new files and add lines to existing files in `src/main/java` (e.g. a missing method on an existing class).
 - [ ] skeleton fails when it deletes or changes an existing line, deletes a file, touches a file outside `src/main/java`, when `mvn test-compile` fails, or when `mvn test` passes.
 - [ ] skeleton runs on the configured cheaper model; dev keeps its model.
-- [ ] A state file stopped after `unit_test` before this change resumes at `skeleton`.
+- [ ] A state file stopped after `unit_test` before this change resumes at `skeleton` (and skips it: no `missing-types.md`).
+- [ ] After skeleton passes, `missing-types.md` is gone from the branch.
+- [ ] In the test-defect loop, a `missing-types.md` that fails FR-3a stops the run before dev starts.
 - [ ] `test-orchestrate.sh`, `test-walls.sh`, `tools/ai/tests/test-status-wiring.sh` and `.claude/hooks/tests/test-runlog.sh` pass.
 
 ## Questions asked
