@@ -420,6 +420,21 @@ expect_eq "38 defect round, valid list: exit 0"      "$RC" 0
 expect "38 defect round, valid list: next dev prompt names it" bash -c 'jq -rs "map(select(.stage == \"dev\")) | last | .prompt" "$1" | grep -q "missing-types.md: create them"' _ "$CALLS"
 expect "38 defect round, valid list: removed after dev" bash -c '! git cat-file -e feature/T91:./pipeline/work-items/91/missing-types.md'
 
+# 39: review round lists missing types (FR-6)
+reset_all
+export FAKE_MISSING="- $FX/valid.md"; plan "reviewer FAIL REQUEST_CHANGES"
+run T91 --item 91
+expect_eq "39 review round, bad list: exit 1"        "$RC" 1
+expect "39 review round, bad list: label"            grep -q 'review round 1' <<<"$OUT"
+expect_eq "39 review round, bad list: no dev turn"   "$(jq -rs 'map(.stage) | last' "$CALLS")" unit_test
+reset_all
+export FAKE_MISSING="$FX/valid.md"; plan "reviewer FAIL REQUEST_CHANGES"
+mvn_plan "test-compile 1 $FX/valid.log" "test-compile 1"
+run T91 --item 91 --stage reviewer --force
+expect_eq "39 review round, valid list: exit 0"      "$RC" 0
+expect "39 review round, valid list: dev turn names it" bash -c 'jq -rs "map(select(.stage == \"dev\")) | last | .prompt" "$1" | grep -q "missing-types.md: create them"' _ "$CALLS"
+expect "39 review round, dev leaves it uncompiled: list kept" git cat-file -e feature/T91:./pipeline/work-items/91/missing-types.md
+
 echo
 if (( FAILED )); then echo "FAIL: $FAILED of $((PASSED + FAILED))"; exit 1; fi
 echo "PASS: $PASSED"

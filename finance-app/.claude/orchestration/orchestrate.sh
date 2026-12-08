@@ -683,7 +683,8 @@ Write $RESULT_FILE as {\"stage\":\"unit_test\",\"result\":\"PASS|FAIL\",\"summar
     run_agent "dev-agent" "Follow .claude/rules/dev.md. Reviewer requested changes, see $REVIEW_FILE.
 Address every point, then run mvn test.$(missing_note)
 Write $RESULT_FILE as {\"stage\":\"dev\",\"result\":\"PASS|FAIL\",\"summary\":\"<one line>\"}." "review-$round"
-    rm -f "$MISSING_TYPES"
+    # FR-5: drop the list only once the gap is closed (this turn's result is not checked)
+    if [[ -f "$MISSING_TYPES" ]] && compile_tests; then rm -f "$MISSING_TYPES"; fi
     commit_stage "fix: address review feedback for $FEATURE (round $round)"
   done
 }
