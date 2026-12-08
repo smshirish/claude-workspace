@@ -21,7 +21,6 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-12 | Run the E2E suite against the Azure deployment | G-B2 | feature | open | |
 | B-21 | End-to-end import in the web GUI for accounts and portfolio: clean, transform (column mapping) and import in the app, replacing the offline `tools/csv-converter` step (I-11) | G-A1, G-A2 | feature | in-progress | #20 |
 | B-26 | Portfolio import: take FX rates from the IBKR Flex Query "Conversion Rates" section, falling back to `fx-rates.json` when a currency is missing (today only the manual `fx-rates.json` is used). Design notes: [I-12](ideas.md#i-12-fx-rates-from-ibkr-conversion-rates-2026-12-06) | G-A1 | feature | open | |
-| B-27 | Portfolio view: FX rate column per row (positions and realised P&L) and Platform column last in positions table. Details: [I-13](ideas.md#i-13-portfolio-view-per-row-fx-rate-and-platform-column-2026-12-05) | G-A2 | feature | in-progress | #29 |
 | B-4 | `data-testid` on the Accounts total label cell | G-A1 | tech-debt | done | #19 |
 | B-20 | Screen formatting rules: page headers, tables, cell formatting by data type (amounts, currencies, percentages, dates), date format; recorded as a convention (ADR) and applied to existing pages | process | tech-debt | open | |
 | B-5 | `AuthenticationApplicationService`: wire into the Spring Security filter chain, or remove it (login is driven by `DaoAuthenticationProvider`) | process | tech-debt | open | |
@@ -51,5 +50,6 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-31 | Minimal pipeline workflows in `orchestrate.sh` for small changes, skipping stages that are not needed. Examples: UI bug fix = unit test + UI fix + E2E; small backend bug fix = unit test + code fix + E2E (no requirements, design or review stages) | G-C3 | process | done | #25 |
 | B-30 | Very small bug fix: remove the "Welcome <username>" text from the top menu bar; show the username after the app name in the top-left corner instead, e.g. `Finance (<username>)` | G-A1 | bug | done | #27 |
 | B-29 | Accounts screen still has its own import function; remove it, since the Import menu now handles account import (#22) | G-A1 | tech-debt | done | #28 |
+| B-27 | Portfolio view: FX rate column per row (positions and realised P&L) and Platform column last in positions table. Details: [I-13](ideas.md#i-13-portfolio-view-per-row-fx-rate-and-platform-column-2026-12-05) | G-A2 | feature | done | #29 |
 
 Shipped product features are listed in [features.md](features.md).
