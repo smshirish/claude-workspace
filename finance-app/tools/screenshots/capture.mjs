@@ -405,6 +405,30 @@ async function captureFeatureK(page) {
   }
 }
 
+async function captureFeatureL(page) {
+  const dir = path.join(OUT_DIR, 'L_remove_accounts_import_link');
+  ensureDir(dir);
+  console.log('\n[L] Remove accounts import link');
+  const root = path.join(fileURLToPath(import.meta.url), '..', '..', '..');
+
+  await page.goto(`${BASE_URL}/import`);
+  await page.selectOption('[data-testid="import-datatype-select"]', 'ACCOUNTS');
+  await page.setInputFiles('[data-testid="import-file-input"]',
+    path.join(root, 'e2e', 'data', 'accounts_financeapp_valid.csv'));
+  await page.click('[data-testid="import-upload-button"]');
+  await page.click('[data-testid="import-confirm-button"]');
+  await page.waitForURL(/\/accounts/);
+  await shot(page, dir, '01_accounts_after_import_no_link.png');
+
+  await page.click('[data-testid="nav-import-link"]');
+  await page.waitForURL(/\/import/);
+  await shot(page, dir, '02_import_page_from_menu.png');
+
+  // A filter with no matches renders the empty state without touching stored data.
+  await page.goto(`${BASE_URL}/accounts?bankName=NO_SUCH_BANK`);
+  await shot(page, dir, '03_accounts_empty_state.png');
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 const browser = await chromium.launch({ headless: true });
@@ -429,6 +453,7 @@ await captureFeatureH(page);
 await captureFeatureI(page);
 await captureAccountImport(page);
 await captureFeatureK(page);
+await captureFeatureL(page);
 
 await browser.close();
 console.log(`\nDone. Screenshots saved to: ${OUT_DIR}`);

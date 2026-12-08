@@ -27,7 +27,6 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-5 | `AuthenticationApplicationService`: wire into the Spring Security filter chain, or remove it (login is driven by `DaoAuthenticationProvider`) | process | tech-debt | open | |
 | B-6 | Automate Playwright/Chromium installation in the dev container (now comments in `devcontainer.json`) | process | tech-debt | open | |
 | B-25 | Dev container: `postStartCommand` in `.devcontainer/devcontainer.json` installs only `glab`; check whether `gh` (GitHub CLI) is installed at startup and add it to the same check (`command -v gh || apt-get install -y gh`) if missing. Was on deleted local branch `feature/14-devpod-git-clis` (#14) | process | tech-debt | open | |
-| B-29 | Accounts screen still has its own import function; remove it, since the Import menu now handles account import (#22) | G-A1 | tech-debt | open | |
 | B-33 | Move test scripts into dedicated `tests/` folders, like `.claude/orchestration/tests/` (#25): `.claude/hooks/test-runlog.sh` + `fixtures/`, `.claude/orchestration/hooks/test-walls.sh`, `tools/ai/test-status-wiring.sh`; fix their relative paths and the docs that name them | process | tech-debt | done | |
 | B-34 | Check impact of the new skeleton step (#26) on the agentic workflow and its documentation | G-C1 | tech-debt | done | |
 | B-15 | Agentic redesign for documentation organization | process | process | in-progress | #8 |
@@ -51,5 +50,6 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-28 | Reduce CLI output in context: `BASH_MAX_OUTPUT_LENGTH` in `.claude/settings.json` plus a PreToolUse hook that quiets noisy commands (mvn, git log, tests). Details: [I-14](ideas.md#i-14-reduce-cli-output-in-context-2026-12-07) | process | process | done | #24 |
 | B-31 | Minimal pipeline workflows in `orchestrate.sh` for small changes, skipping stages that are not needed. Examples: UI bug fix = unit test + UI fix + E2E; small backend bug fix = unit test + code fix + E2E (no requirements, design or review stages) | G-C3 | process | done | #25 |
 | B-30 | Very small bug fix: remove the "Welcome <username>" text from the top menu bar; show the username after the app name in the top-left corner instead, e.g. `Finance (<username>)` | G-A1 | bug | done | #27 |
+| B-29 | Accounts screen still has its own import function; remove it, since the Import menu now handles account import (#22) | G-A1 | tech-debt | done | #28 |
 
 Shipped product features are listed in [features.md](features.md).

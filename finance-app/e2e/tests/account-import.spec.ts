@@ -139,16 +139,15 @@ test.describe('Account import (#22)', () => {
     }
   });
 
-  test('10 accounts page has import link, no upload form', async ({ page }) => {
-    await importAccounts(page, D('accounts_raw_small.csv'));
+  test('10 accounts page has no own import link, no upload form', async ({ page }) => {
+    await importAccounts(page, D('accounts_financeapp_valid.csv'));
     await expect(page.locator(q('accounts-import-form'))).toHaveCount(0);
     await expect(page.locator(q('sort-bankName'))).toBeVisible();
     await expect(page.locator(q('accounts-total-balance'))).toBeVisible();
-    await page.fill(q('filter-bankName-input'), 'BANK_A');
+    await page.fill(q('filter-bankName-input'), 'Chase');
     await page.click(q('filter-submit-button'));
     await expect(page.locator('[data-testid^="account-row-"]')).toHaveCount(1);
     await expect(page.locator(q('snapshot-date-select'))).toBeVisible();
-    await page.click(q('accounts-import-link'));
-    await page.waitForURL(/\/import/);
+    await expect(page.locator(q('accounts-import-link'))).toHaveCount(0);
   });
 });
