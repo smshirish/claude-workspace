@@ -13,8 +13,8 @@
 - [x] Design review
 - [x] Implementation
 - [x] Tests
-- [ ] E2E
-- [ ] Done
+- [x] E2E (n/a: no UI)
+- [x] Done
 
 ## Open items
 
