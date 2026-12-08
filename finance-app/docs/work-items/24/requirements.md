@@ -4,14 +4,14 @@
 
 ## Scope
 
-Noisy shell commands run by Claude in finance-app run unchanged. Their full output goes to a log file, and only an excerpt taken from that log goes into the context. The agent can read the log when it needs more. On a failure, the agent finds the cause in the log and does not rerun the command to see more output. This applies to interactive sessions (new `finance-app/.claude/settings.json`) and to the five pipeline agents (`.claude/orchestration/settings/*.json`).
+Noisy shell commands run by Claude in finance-app run unchanged. Their full output goes to a log file, and only an excerpt taken from that log goes into the context. The agent can read the log when it needs more. On a failure, the agent finds the cause in the log and does not rerun the command to see more output. This applies to interactive sessions (new workspace-root `.claude/settings.json`, because sessions start at the workspace root, which holds only finance-app) and to the five pipeline agents (`.claude/orchestration/settings/*.json`).
 
 Out of scope: shortening Claude's replies; commands outside finance-app; non-Bash tools (Read, Grep); third-party filters (`rtk`).
 
 ## Functional requirements
 
 **FR-1 Output cap**
-- `BASH_MAX_OUTPUT_LENGTH` is set to `2000` in the `env` block of the interactive settings and of every pipeline agent settings file.
+- `BASH_MAX_OUTPUT_LENGTH` is set to `2000` in the `env` block of the workspace-root `.claude/settings.json` and of every pipeline agent settings file.
 
 **FR-2 Log-and-excerpt hook**
 - A PreToolUse hook on Bash wraps commands that match FR-3, without asking or blocking.
@@ -64,7 +64,7 @@ Out of scope: shortening Claude's replies; commands outside finance-app; non-Bas
 
 ## Acceptance criteria
 
-1. Interactive settings and all five agent settings files set `BASH_MAX_OUTPUT_LENGTH=2000` and register the hook.
+1. The workspace-root `.claude/settings.json` and all five agent settings files set `BASH_MAX_OUTPUT_LENGTH=2000` and register the hook.
 2. A hook test script, like `test-walls.sh`, feeds sample commands to the hook and checks the result:
    - each FR-3 command is wrapped, with the original command text unchanged inside the wrapper
    - piped or redirected commands, `mvn spring-boot:run` and unlisted commands are unchanged
