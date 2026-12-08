@@ -1,0 +1,57 @@
+[ERROR] COMPILATION ERROR : 
+[ERROR] src/test/java/com/finance/app/domain/model/ProbeTest.java:[2,45] package com.finance.app.domain.port.out.quote does not exist
+[ERROR] src/test/java/com/finance/app/domain/model/ProbeTest.java:[4,25] cannot find symbol
+  symbol:   class QuoteRepository
+  location: class com.finance.app.domain.model.ProbeTest
+[ERROR] src/test/java/com/finance/app/domain/model/ProbeTest.java:[5,5] cannot find symbol
+  symbol:   class FxQuote
+  location: class com.finance.app.domain.model.ProbeTest
+[ERROR] src/test/java/com/finance/app/domain/model/ProbeTest.java:[5,21] cannot find symbol
+  symbol:   class FxQuote
+  location: class com.finance.app.domain.model.ProbeTest
+[ERROR] src/test/java/com/finance/app/domain/model/ProbeTest.java:[6,5] cannot find symbol
+  symbol:   class Ticker
+  location: class com.finance.app.domain.model.ProbeTest
+[ERROR] src/test/java/com/finance/app/domain/model/ProbeTest.java:[6,16] cannot find symbol
+  symbol:   variable Ticker
+  location: class com.finance.app.domain.model.ProbeTest
+[ERROR] src/test/java/com/finance/app/domain/model/ProbeTest.java:[7,6] cannot find symbol
+  symbol:   method balanceIn(java.lang.String)
+  location: variable b of type com.finance.app.domain.model.BankAccount
+[ERROR] src/test/java/com/finance/app/domain/model/ProbeTest.java:[8,5] no suitable constructor found for BankAccount(java.lang.String)
+    constructor com.finance.app.domain.model.BankAccount.BankAccount(com.finance.app.domain.model.AccountId,java.lang.String,java.lang.String,com.finance.app.domain.model.AccountType,java.math.BigDecimal,java.lang.String,java.time.LocalDateTime) is not applicable
+      (actual and formal argument lists differ in length)
+    constructor com.finance.app.domain.model.BankAccount.BankAccount(com.finance.app.domain.model.AccountId,java.lang.String,java.lang.String,com.finance.app.domain.model.AccountType,java.math.BigDecimal,java.lang.String,java.time.LocalDateTime,java.time.LocalDate) is not applicable
+      (actual and formal argument lists differ in length)
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-compiler-plugin:3.13.0:testCompile (default-testCompile) on project finance-app: Compilation failure: Compilation failure: 
+[ERROR] src/test/java/com/finance/app/domain/model/ProbeTest.java:[2,45] package com.finance.app.domain.port.out.quote does not exist
+[ERROR] src/test/java/com/finance/app/domain/model/ProbeTest.java:[4,25] cannot find symbol
+[ERROR]   symbol:   class QuoteRepository
+[ERROR]   location: class com.finance.app.domain.model.ProbeTest
+[ERROR] src/test/java/com/finance/app/domain/model/ProbeTest.java:[5,5] cannot find symbol
+[ERROR]   symbol:   class FxQuote
+[ERROR]   location: class com.finance.app.domain.model.ProbeTest
+[ERROR] src/test/java/com/finance/app/domain/model/ProbeTest.java:[5,21] cannot find symbol
+[ERROR]   symbol:   class FxQuote
+[ERROR]   location: class com.finance.app.domain.model.ProbeTest
+[ERROR] src/test/java/com/finance/app/domain/model/ProbeTest.java:[6,5] cannot find symbol
+[ERROR]   symbol:   class Ticker
+[ERROR]   location: class com.finance.app.domain.model.ProbeTest
+[ERROR] src/test/java/com/finance/app/domain/model/ProbeTest.java:[6,16] cannot find symbol
+[ERROR]   symbol:   variable Ticker
+[ERROR]   location: class com.finance.app.domain.model.ProbeTest
+[ERROR] src/test/java/com/finance/app/domain/model/ProbeTest.java:[7,6] cannot find symbol
+[ERROR]   symbol:   method balanceIn(java.lang.String)
+[ERROR]   location: variable b of type com.finance.app.domain.model.BankAccount
+[ERROR] src/test/java/com/finance/app/domain/model/ProbeTest.java:[8,5] no suitable constructor found for BankAccount(java.lang.String)
+[ERROR]     constructor com.finance.app.domain.model.BankAccount.BankAccount(com.finance.app.domain.model.AccountId,java.lang.String,java.lang.String,com.finance.app.domain.model.AccountType,java.math.BigDecimal,java.lang.String,java.time.LocalDateTime) is not applicable
+[ERROR]       (actual and formal argument lists differ in length)
+[ERROR]     constructor com.finance.app.domain.model.BankAccount.BankAccount(com.finance.app.domain.model.AccountId,java.lang.String,java.lang.String,com.finance.app.domain.model.AccountType,java.math.BigDecimal,java.lang.String,java.time.LocalDateTime,java.time.LocalDate) is not applicable
+[ERROR]       (actual and formal argument lists differ in length)
+[ERROR] -> [Help 1]
+[ERROR] 
+[ERROR] To see the full stack trace of the errors, re-run Maven with the -e switch.
+[ERROR] Re-run Maven using the -X switch to enable full debug logging.
+[ERROR] 
+[ERROR] For more information about the errors and possible solutions, please read the following articles:
+[ERROR] [Help 1] http://cwiki.apache.org/confluence/display/MAVEN/MojoFailureException
