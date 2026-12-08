@@ -79,10 +79,10 @@ class ScreenFormattingWebTest {
                         dec("12345.6"), "usd", dec("10878.943"), false)),
                 List.of(new PortfolioView.IbkrHoldingRow("AAPL", "Apple Inc", "STK", "usd",
                         dec("1234.5000"), dec("1500"), dec("170.5"), dec("1234567"), dec("-1234.5"),
-                        dec("-123.4"), date, dec("0.8812"), false)),
+                        dec("-123.4"), date, dec("0.8812"), false, null)),
                 List.of(new PortfolioView.RealisedPnlRow("MSFT", LocalDateTime.of(2026, 12, 5, 14, 30, 45),
                         dec("-5"), dec("1150"), dec("5750.000"), dec("-3"), dec("0"),
-                        dec("1000.456"), "eur", BigDecimal.ONE, false)),
+                        dec("1000.456"), "eur", BigDecimal.ONE, false, null)),
                 dec("10878.943"), dec("-1234567.8"), dec("1000.456"), dec("9999999.999")));
     }
 
