@@ -2,7 +2,7 @@
 
 **Issue:** #21  
 **Feature:** 21-trade-import  
-**Last updated:** 2026-12-06
+**Last updated:** 2026-12-08
 
 ## Status
 
@@ -10,11 +10,11 @@
 - [x] Requirements
 - [x] Requirements review
 - [x] Design
-- [ ] Design review
-- [ ] Implementation
-- [ ] Tests
-- [ ] E2E
-- [ ] Done
+- [x] Design review
+- [x] Implementation
+- [x] Tests
+- [x] E2E
+- [x] Done
 
 ## Open items
 
@@ -27,6 +27,10 @@
 
 - Requirements written: `docs/work-items/21/requirements.md`.
 - Design written: `docs/work-items/21/design.md`.
+- Design reviewed and approved; ADR-0002 (trades dataset).
+- Implemented: TRADES import (IbkrFlexTradesPlugin, TradesImportTarget, TradeRepository → `trades.csv`); Realised P&L reads Trades dataset.
+- Unit tests pass; code review APPROVE (`docs/work-items/21/code-review.md`); E2E 22/22 pass.
+- Merged into claude-101 in 99b7d13 (2026-12-06).
 
 ## What's failing / blocked
 
@@ -34,7 +38,7 @@
 
 ## Next
 
-- Design review.
+- None. Work item complete.
 
 ## Pipeline log
 
