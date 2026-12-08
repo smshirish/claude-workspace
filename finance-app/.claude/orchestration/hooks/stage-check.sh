@@ -25,11 +25,6 @@ case "${1:-}" in
     # changed during the stage = lines present in exactly one of before/after (by path)
     while IFS= read -r f; do
       [ -z "$f" ] && continue
-      if [ -n "${CREATE_ONLY[$ROLE]:-}" ] && ! git cat-file -e "HEAD:./$f" 2>/dev/null; then
-        eval "set -- ${CREATE_ONLY[$ROLE]}"; skip=0
-        for g in "$@"; do [[ "$f" == $g ]] && skip=1; done
-        (( skip )) && continue
-      fi
       s=$(shadow_of "$f")
       [ -n "$s" ] && [ -e "$f" ] && [ -e "$s" ] && { echo "WALL VIOLATION [$ROLE]: $f shadows $s"; bad=1; }
       eval "set -- ${DENY_WRITE[$ROLE]}"

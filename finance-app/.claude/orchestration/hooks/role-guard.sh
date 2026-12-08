@@ -42,8 +42,6 @@ check_write() {
   [[ "$rel" == "$TEST_SRC"* && -e "$ROOT/$(shadow_of "$rel")" ]] \
     && decide deny "$rel would shadow production class $(shadow_of "$rel"); test the real class instead"
   if matches_any "$rel" "${DENY_WRITE[$ROLE]}"; then
-    matches_any "$rel" "${CREATE_ONLY[$ROLE]:-}" && ! git -C "$ROOT" cat-file -e "HEAD:./$rel" 2>/dev/null \
-      && decide allow "$ROLE may create $rel (create-only: not in HEAD)"
     decide deny "$ROLE may not write $rel (wall: ${DENY_WRITE[$ROLE]})"
   fi
   decide allow "$ROLE write $rel within wall"
