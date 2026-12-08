@@ -161,7 +161,7 @@ expect_eq "8  HEAD unchanged"                        "$(git rev-parse HEAD)" "$B
 
 # 9: fix with pipeline/REQUEST_<F>.md only
 reset_all
-printf '# Request\n\n## Acceptance criteria\n\n- [ ] works\n' > pipeline/REQUEST_T93.md
+printf '# Request\n\n**Title:** Test feature 93\n\n## Acceptance criteria\n\n- [ ] works\n' > pipeline/REQUEST_T93.md
 run T93 --item 93 --workflow fix --stage unit_test
 expect_eq "9  fix from pipeline/REQUEST: exit 0"     "$RC" 0
 expect "9  fix from pipeline/REQUEST: request.md committed" git cat-file -e feature/T93:./docs/work-items/93/request.md

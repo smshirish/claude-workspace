@@ -127,10 +127,22 @@ cd finance-app
 ```
 
 - `--item <issue#>` is required. The request is read from `docs/work-items/<id>/request.md`, or copied there from `pipeline/REQUEST_<Feature>.md`.
-- If `docs/work-items/<id>/design.md` already exists, the Spec stage is skipped and the pipeline starts at Unit Test.
+- `full` only: if `docs/work-items/<id>/design.md` already exists, the Spec stage is skipped and the pipeline starts at Unit Test.
 - Prerequisites for the E2E stage are the same as manual E2E runs: nothing else needs to be running beforehand — the E2E Agent starts the backend itself (`mvn spring-boot:run`, per `rules/e2e.md`).
 - During the `merge` stage, `workflow-state.json` also names the step in progress in `step` (`status-done`, `commit`, `push-branch`, `update-claude-101`, `merge`, `push-claude-101`); a finished run records the `claude-101` merge commit in `merge_commit`. Set `WORKFLOW_STATE_LOG=<file>` to keep every state written.
 - On any halt, `pipeline/work-items/<id>/workflow-state.json` still reflects the last attempted stage, and `pipeline/.last_<role>.json` holds that role's full transcript for debugging.
+
+**Workflows** (ADR-0005, `--workflow`, default `full`):
+
+| Workflow | Stages | Spec the agents read |
+|---|---|---|
+| `full` | spec → requirements_review → design → design_review → unit_test → dev → reviewer → e2e → merge | `requirements.md`, `design.md` (+ linked ADRs) |
+| `fix` | unit_test → dev → e2e → merge | `request.md`: its `## Acceptance criteria` list (pre-flight requires at least one `- ` line) |
+
+- `fix` is for small, well-understood changes: no documents are written, and there is no code review. After a manual Dev fix, a `fix` run continues at E2E.
+- The workflow is stored in `workflow-state.json` (`workflow`; a state file without it is `full`).
+
+**Testing the orchestrator:** `.claude/orchestration/tests/test-orchestrate.sh` runs `orchestrate.sh` in a scratch clone with a fake `claude` and `mvn` (no tokens, under a minute). It checks both workflows and compares the `full` prompts with `tests/fixtures/prompts-full.txt`; after a deliberate prompt change, refresh that file with `CAPTURE=1` and review its diff.
 
 **Flags** (see `archive/docs/REQUEST_WorkflowImprovements.md`):
 
@@ -139,6 +151,7 @@ cd finance-app
 | `orchestrate.sh F --item N` | Resume after the last completed stage (`completed` in the state file). After a Dev escalation, commit your manual fix and re-run: it verifies with `mvn test`, then continues at Reviewer. |
 | `orchestrate.sh F --item N --from <stage>` | Start at `<stage>`, continue to the end. |
 | `orchestrate.sh F --item N --stage <stage>` | Run only `<stage>` (same prompt, model, settings, cost log, commit), then exit. |
+| `orchestrate.sh F --item N --workflow fix` | Run the `fix` workflow (below). A resumed run keeps its stored workflow; a different `--workflow` on an unfinished run exits 3 unless `--force`. |
 | `orchestrate.sh F --item N --stage reviewer --no-loop` | One review pass, no test/dev fix rounds. |
 | `--force` | Skip the prerequisite check (earlier stages completed) and archive an active foreign state file. |
 | `MAX_COST_USD=15 orchestrate.sh F --item N` | Per-feature budget (default 10), summed over `pipeline/work-items/N/cost.md`; checked before and after each agent call. |

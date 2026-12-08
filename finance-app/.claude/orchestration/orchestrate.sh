@@ -5,14 +5,18 @@
 # settings.deny scope, so guardrails are enforced by the permission system,
 # not by prompt convention.
 #
-# Usage: orchestrate.sh <FeatureName> --item <issue#> [--from <stage> | --stage <stage> [--no-loop]] [--force|-f]
+# Usage: orchestrate.sh <FeatureName> --item <issue#> [--workflow full|fix] [--from <stage> | --stage <stage> [--no-loop]] [--force|-f]
 #   --item <issue#>  work item: documents in docs/work-items/<issue#>/, agent artifacts in pipeline/work-items/<issue#>/
+#   --workflow <w>   stage list to run (default: the stored one when resuming, else full); see Workflows
 #   (no flag)        resume after the last completed stage (fresh run if none)
 #   --from <stage>   start at <stage>, then continue through the pipeline
 #   --stage <stage>  run only <stage>, then exit
 #   --no-loop        with --stage reviewer: one review pass, no test/dev fix rounds
 #   --force, -f      skip prerequisite and foreign-state checks
-# Stages: spec requirements_review design design_review unit_test dev reviewer e2e merge
+# Workflows (ADR-0005):
+#   full  spec requirements_review design design_review unit_test dev reviewer e2e merge
+#   fix   unit_test dev e2e merge — small fixes; request.md with an "## Acceptance criteria" list is the spec
+#   A run keeps its workflow (stored in workflow-state.json); a different --workflow on an unfinished run needs --force.
 #   merge (no agent): status done, "pipeline complete" commit, then tools/ai/merge_branch.sh pushes the
 #   branch and merges it into claude-101; the run is marked done only after that succeeds.
 #
@@ -70,10 +74,15 @@ declare -A PRODUCER_MODEL=(
   [reviewer]="${AGENT_MODEL[dev-agent]}"               # dev stage
 )
 
-STAGES=(spec requirements_review design design_review unit_test dev reviewer e2e merge)
+declare -A WORKFLOWS=(
+  [full]="spec requirements_review design design_review unit_test dev reviewer e2e merge"
+  [fix]="unit_test dev e2e merge"
+)
+WORKFLOW_NAMES="full fix"
+STAGES=()   # set from WORKFLOWS after workflow resolution
 
 log() { printf '[orchestrator %s] %s\n' "$(date '+%H:%M:%S')" "$*"; }
-usage() { log "Usage: orchestrate.sh <FeatureName> --item <issue#> [--from <stage> | --stage <stage> [--no-loop]] [--force]"; log "$*"; exit 64; }
+usage() { log "Usage: orchestrate.sh <FeatureName> --item <issue#> [--workflow full|fix] [--from <stage> | --stage <stage> [--no-loop]] [--force]"; log "$*"; exit 64; }
 
 stage_index() {
   local s="$1" i
@@ -84,7 +93,7 @@ stage_index() {
 }
 
 # --- Argument parsing ---
-FORCE=0; NO_LOOP=0; FROM=""; ONLY=""; ITEM=""; ARGS=()
+FORCE=0; NO_LOOP=0; FROM=""; ONLY=""; ITEM=""; WF_ARG=""; ARGS=()
 while (( $# )); do
   case "$1" in
     --force|-f) FORCE=1 ;;
@@ -92,6 +101,7 @@ while (( $# )); do
     --from)     [[ $# -ge 2 ]] || usage "--from needs a stage"; FROM="$2"; shift ;;
     --stage)    [[ $# -ge 2 ]] || usage "--stage needs a stage"; ONLY="$2"; shift ;;
     --item)     [[ $# -ge 2 ]] || usage "--item needs a GitHub issue number"; ITEM="$2"; shift ;;
+    --workflow) [[ $# -ge 2 ]] || usage "--workflow needs a name ($WORKFLOW_NAMES)"; WF_ARG="$2"; shift ;;
     -*)         usage "unknown option: $1" ;;
     *)          ARGS+=("$1") ;;
   esac
@@ -101,9 +111,7 @@ done
 FEATURE="${ARGS[0]}"
 [[ "$ITEM" =~ ^[0-9]+$ ]] || usage "--item <issue#> required (numeric GitHub issue; folders docs/work-items/<issue#>/ and pipeline/work-items/<issue#>/)"
 [[ -n "$FROM" && -n "$ONLY" ]] && usage "--from and --stage are mutually exclusive"
-for s in "$FROM" "$ONLY"; do
-  [[ -z "$s" || "$(stage_index "$s")" != "-1" ]] || usage "unknown stage '$s' (valid: ${STAGES[*]})"
-done
+[[ -z "$WF_ARG" || -n "${WORKFLOWS[$WF_ARG]:-}" ]] || usage "unknown workflow '$WF_ARG' (valid: $WORKFLOW_NAMES)"
 (( NO_LOOP )) && [[ "$ONLY" != "reviewer" ]] && usage "--no-loop only applies to --stage reviewer"
 
 WI="docs/work-items/$ITEM"            # design documents and review records
@@ -119,15 +127,43 @@ HANDOFF_FILE="$PI/handoff.md"
 COST_FILE="$PI/cost.md"
 STATE_FILE="$PI/workflow-state.json"
 RESULT_FILE="$PI/result.json"
-SPEC_DOCS="$REQ_FILE and $DESIGN_FILE (plus any ADRs linked from $DESIGN_FILE under docs/adr/)"
 BRANCH="feature/${FEATURE}"
 BACKLOG_TOOL="tools/ai/backlog.py"     # backlog row status (looked up by issue number)
 FEATURES_TOOL="tools/ai/features_status.py"    # features.md row status (feature/bug items only)
 MERGE_TOOL="tools/ai/merge_branch.sh"           # push branch, merge into claude-101, push claude-101
 STATUS_FILES=(docs/backlog.md docs/features.md)
 
+# --- Workflow resolution (ADR-0005): before load_state, so a usage error has no side effects ---
+WF_STORED=""
+if [[ -f "$STATE_FILE" && "$(jq -r '.feature // empty' "$STATE_FILE")" == "$FEATURE" ]]; then
+  WF_STORED=$(jq -r '.workflow // "full"' "$STATE_FILE")   # legacy state (no field) = full
+fi
+WORKFLOW="${WF_ARG:-${WF_STORED:-full}}"
+if [[ -n "$WF_ARG" && -n "$WF_STORED" && "$WF_ARG" != "$WF_STORED" && $FORCE -eq 0 ]] \
+   && [[ "$(jq -r '.status // empty' "$STATE_FILE")" != done && "$(jq -r '.stage // empty' "$STATE_FILE")" != done ]]; then
+  log "ERROR: this run uses workflow '$WF_STORED'; --workflow $WF_ARG conflicts — re-run without --workflow, or with --force"
+  exit 3
+fi
+read -ra STAGES <<< "${WORKFLOWS[$WORKFLOW]}"
+for s in "$FROM" "$ONLY"; do
+  [[ -z "$s" || "$(stage_index "$s")" != "-1" ]] || usage "unknown stage '$s' for workflow $WORKFLOW (valid: ${STAGES[*]})"
+done
+
+# Spec references in agent prompts: full names the live documents, fix names the request.
+if [[ "$WORKFLOW" == fix ]]; then
+  SPEC_DOCS="$REQUEST_DOC"
+  TEST_BASIS='its "Acceptance criteria" section'
+  E2E_BASIS='its "Acceptance criteria" section; capture screenshots only for criteria that describe a UI state'
+  SPEC_FILES="$REQUEST_DOC"
+else
+  SPEC_DOCS="$REQ_FILE and $DESIGN_FILE (plus any ADRs linked from $DESIGN_FILE under docs/adr/)"
+  TEST_BASIS='the acceptance criteria and the design'"'"'s "Test approach" section'
+  E2E_BASIS='the acceptance criteria and the E2E scenarios and screenshot states in the design'"'"'s "Test approach" section'
+  SPEC_FILES="$REQ_FILE or $DESIGN_FILE"
+fi
+
 # --- State ---
-# workflow-state.json: {feature, branch, stage, attempt, max_attempts,
+# workflow-state.json: {feature, workflow (full|fix; missing = full), branch, stage, attempt, max_attempts,
 #   completed (last stage committed as PASS, "" if none), status
 #   (running|failed|escalated|done), head (HEAD sha when written),
 #   step (merge stage progress, "" elsewhere), merge_commit (claude-101 merge sha once done)}
@@ -139,9 +175,9 @@ state_get() { [[ -f "$STATE_FILE" ]] && jq -r ".$1 // empty" "$STATE_FILE" || tr
 write_state() {
   [[ "$1" == "$CUR_STAGE" ]] || STEP=""
   CUR_STAGE="$1"; CUR_ATTEMPT="${2:-0}"; STATUS="${3:-running}"
-  jq -n --arg f "$FEATURE" --arg s "$CUR_STAGE" --argjson a "$CUR_ATTEMPT" --arg b "$BRANCH" \
+  jq -n --arg f "$FEATURE" --arg w "$WORKFLOW" --arg s "$CUR_STAGE" --argjson a "$CUR_ATTEMPT" --arg b "$BRANCH" \
     --arg c "$COMPLETED" --arg st "$STATUS" --arg h "$(git rev-parse HEAD)" --arg p "$STEP" --arg m "$MERGE_COMMIT" \
-    '{feature:$f, stage:$s, attempt:$a, max_attempts:'"$MAX_ATTEMPTS"', branch:$b, completed:$c, status:$st, head:$h, step:$p, merge_commit:$m}' > "$STATE_FILE"
+    '{feature:$f, workflow:$w, stage:$s, attempt:$a, max_attempts:'"$MAX_ATTEMPTS"', branch:$b, completed:$c, status:$st, head:$h, step:$p, merge_commit:$m}' > "$STATE_FILE"
   [[ -z "${WORKFLOW_STATE_LOG:-}" ]] || jq -c . "$STATE_FILE" >> "$WORKFLOW_STATE_LOG"
 }
 
@@ -189,6 +225,9 @@ resolve_request() {
   return 1
 }
 
+# The request's "## Acceptance criteria" section has at least one list line (workflow fix).
+has_criteria() { awk '/^## Acceptance criteria/{f=1;next} /^## /{f=0} f&&/^- /{n++} END{exit !n}' "$1"; }
+
 preflight() {
   local errs=() t
   for t in claude jq mvn git python3; do command -v "$t" >/dev/null || errs+=("'$t' not on PATH"); done
@@ -215,8 +254,13 @@ preflight() {
   local row
   row=$(python3 "$BACKLOG_TOOL" show --issue "$ITEM" 2>&1) || \
     errs+=("docs/backlog.md needs exactly one row with Issue #$ITEM ($row) — add it: python3 $BACKLOG_TOOL add ... --issue $ITEM")
-  if [[ "$1" == "spec" ]] && ! resolve_request; then
-    errs+=("no request file — write $REQUEST_DOC or $PIPELINE/REQUEST_${FEATURE}.md (e.g. via requirements-agent)")
+  if [[ "$1" == "${STAGES[0]}" ]]; then
+    resolve_request || errs+=("no request file — write $REQUEST_DOC or $PIPELINE/REQUEST_${FEATURE}.md (e.g. via requirements-agent)")
+  elif [[ "$WORKFLOW" == fix ]]; then
+    [[ -f "$REQUEST_DOC" ]] && REQUEST_FILE="$REQUEST_DOC" || errs+=("$REQUEST_DOC missing (the start stage copies it)")
+  fi
+  if [[ "$WORKFLOW" == fix && -n "$REQUEST_FILE" ]] && ! has_criteria "$REQUEST_FILE"; then
+    errs+=("$REQUEST_FILE has no \"## Acceptance criteria\" list (at least one '- ' line) — workflow fix uses it as the spec")
   fi
   if (( ${#errs[@]} )); then
     log "Pre-flight failed:"; printf '  - %s\n' "${errs[@]}"; exit 4
@@ -269,14 +313,14 @@ set_item_status() {
   fi
 }
 
-# Commit the item's start files (spec start only) and push, so the branch is visible to bin/status.sh
+# Commit the item's start files (first stage of the workflow only) and push, so the branch is visible to bin/status.sh
 # before any paid stage. Only request, handoff, backlog and features are committed; pre-flight already rejected other dirt.
 start_publish() {
-  if [[ "$START" == spec ]]; then
+  if [[ "$START" == "${STAGES[0]}" ]]; then
     [[ -n "$REQUEST_FILE" ]] || resolve_request
     [[ "$REQUEST_FILE" == "$REQUEST_DOC" ]] || { cp "$REQUEST_FILE" "$REQUEST_DOC"; REQUEST_FILE="$REQUEST_DOC"; }
-    handoff_log "work item started on $BRANCH"
-    CUR_STAGE="spec"
+    handoff_log "work item started on $BRANCH (workflow $WORKFLOW)"
+    CUR_STAGE="${STAGES[0]}"
     set_item_status in-progress
     local files=("$REQUEST_DOC" "$HANDOFF_FILE" "${STATUS_FILES[@]}")
     git add -- "${files[@]}"
@@ -454,7 +498,7 @@ $(review_contract design_review)" 1 "${REVIEW_MODEL[design_review]}"
 
 stage_unit_test() {
   write_state "unit_test"
-  run_agent "unit-test-agent" "Follow .claude/rules/testing.md. Read $SPEC_DOCS: the acceptance criteria and the design's \"Test approach\" section.
+  run_agent "unit-test-agent" "Follow .claude/rules/testing.md. Read $SPEC_DOCS: $TEST_BASIS.
 Write unit/MockMvc tests for feature $FEATURE, expected to fail (no production code exists yet).
 Run mvn test and confirm the new tests fail for the expected reason, not a compile error.
 Write $RESULT_FILE as {\"stage\":\"unit_test\",\"result\":\"PASS|FAIL\",\"summary\":\"<one line, note test IDs written>\"}."
@@ -465,7 +509,7 @@ Write $RESULT_FILE as {\"stage\":\"unit_test\",\"result\":\"PASS|FAIL\",\"summar
 }
 
 DEV_RESULT_CONTRACT="Write $RESULT_FILE as {\"stage\":\"dev\",\"result\":\"PASS|FAIL|TEST_DEFECT\",\"summary\":\"<one line>\"}.
-Use TEST_DEFECT only when a failing test itself contradicts $REQ_FILE or $DESIGN_FILE (wrong stub, wrong expected value, wrong type): do NOT work around it in production code (e.g. loosening a return type); summary must list each defect as 'TestClass.method (file:line) — what is wrong — what the requirements/design say'."
+Use TEST_DEFECT only when a failing test itself contradicts $SPEC_FILES (wrong stub, wrong expected value, wrong type): do NOT work around it in production code (e.g. loosening a return type); summary must list each defect as 'TestClass.method (file:line) — what is wrong — what the requirements/design say'."
 
 # FR-3: a test defect is routed to the unit-test agent; it does not consume a Dev attempt.
 fix_test_defect() {
@@ -539,7 +583,7 @@ Write $RESULT_FILE as {\"stage\":\"dev\",\"result\":\"PASS|FAIL\",\"summary\":\"
 
 stage_e2e() {
   write_state "e2e"
-  run_agent "e2e-agent" "Follow .claude/rules/e2e.md. Read $SPEC_DOCS: the acceptance criteria and the E2E scenarios and screenshot states in the design's \"Test approach\" section.
+  run_agent "e2e-agent" "Follow .claude/rules/e2e.md. Read $SPEC_DOCS: $E2E_BASIS.
 Start the backend (bin/start.sh, background) if not already running, then write/run Playwright specs for $FEATURE (run \`source bin/env.sh\` first so ADMIN_PASSWORD is set).
 Write $RESULT_FILE as {\"stage\":\"e2e\",\"result\":\"PASS|FAIL\",\"summary\":\"<one line, e.g. 8/8 passed>\"}."
   handoff_log "e2e $(result_field result): $(result_field summary)"
@@ -578,8 +622,8 @@ mkdir -p "$PIPELINE" "$WI" "$PI"
 load_state
 
 # Decide the first stage to run.
-# No state but documents already committed: resume after the last one written.
-if [[ -z "$COMPLETED" ]]; then
+# No state but documents already committed: resume after the last one written (full only).
+if [[ -z "$COMPLETED" && "$WORKFLOW" == full ]]; then
   if   [[ -f "$DESIGN_FILE" ]]; then COMPLETED="design"
   elif [[ -f "$REQ_FILE" ]];    then COMPLETED="spec"; fi
 fi
@@ -587,11 +631,11 @@ if [[ -n "$ONLY" ]]; then START="$ONLY"
 elif [[ -n "$FROM" ]]; then START="$FROM"
 elif [[ "$STATUS" == "done" ]]; then log "Feature $FEATURE already complete. Use --from/--stage to re-run a stage."; exit 0
 else
-  if [[ -z "$COMPLETED" ]]; then START="spec"
+  if [[ -z "$COMPLETED" ]]; then START="${STAGES[0]}"
   else START="${STAGES[$(( $(stage_index "$COMPLETED") + 1 ))]}"; fi
-  # FR-2: a human fixed an escalated/failed Dev stage and committed -> continue at Reviewer.
+  # FR-2: a human fixed an escalated/failed Dev stage and committed -> continue at the stage after dev.
   if [[ ( "$STATUS" == escalated || "$STATUS" == failed ) && "$(state_get stage)" == "dev" && "$(state_get head)" != "$(git rev-parse -q --verify "$BRANCH" || true)" ]]; then
-    START="reviewer"
+    START="${STAGES[$(( $(stage_index dev) + 1 ))]}"
     MANUAL_DEV_FIX=1
   fi
 fi
@@ -618,7 +662,7 @@ if (( ${MANUAL_DEV_FIX:-0} )); then
   mark_complete "dev"
 fi
 
-log "starting at stage '$START'${ONLY:+ (only this stage)}"
+log "starting at stage '$START'${ONLY:+ (only this stage)} (workflow $WORKFLOW)"
 for (( i = $(stage_index "$START"); i < ${#STAGES[@]}; i++ )); do
   "stage_${STAGES[$i]}"
   [[ -n "$ONLY" ]] && { log "stage '$ONLY' complete"; exit 0; }
