@@ -9,3 +9,4 @@
 
 - 2026-12-08 11:23 — work item started on feature/27-fix-nav-username (workflow fix)
 - 2026-12-08 11:23 — backlog B-30 → in-progress; features: work started
+- 2026-12-08 11:26 — unit_test PASS: NavUsernameTest T.NAV1-NAV4 written, compiles, no missing types; 11/13 fail as expected; note: only DashboardController sets 'username', so the nav is blank on /accounts, /portfolio, /import
