@@ -16,6 +16,7 @@ Out of scope:
 **FR-1 Stage order**
 - `full`: `spec requirements_review design design_review unit_test skeleton dev reviewer e2e merge`.
 - `fix`: `unit_test skeleton dev e2e merge`.
+- `skeleton` is optional (FR-4): with nothing listed, `dev` follows `unit_test` directly.
 - `--from skeleton` and `--stage skeleton` work like any other stage.
 - An item whose stored state was written before this change resumes on the new stage list (after `unit_test` comes `skeleton`).
 
@@ -45,7 +46,7 @@ Out of scope:
 - The check sees every compile error: javac's default limit of 100 errors must not hide any.
 
 **FR-4 skeleton stage**
-- Skipped without an agent call when `missing-types.md` is absent or empty; the handoff log says so and the stage counts as complete.
+- Optional: it runs only when unit_test listed missing types. When `missing-types.md` is absent or empty, it is not run (no agent call, no commit, not marked complete) and `dev` follows `unit_test` directly, as before this change; `dev`'s prerequisite check accepts a completed `unit_test` with nothing listed.
 - Otherwise dev-agent runs with a skeleton prompt: create exactly the listed new types, and add exactly the listed members to existing types, in `src/main/java`; method and constructor bodies only `throw new UnsupportedOperationException("not implemented")`; no logic; no Spring wiring beyond annotations named in the spec documents.
 - A new method on an existing interface also gets a throwing implementation in each existing implementing class in `src/main/java`, so the code still compiles.
 - The stage runs on a cheaper model than the dev stage, configured next to the other per-stage models.
@@ -68,8 +69,8 @@ Out of scope:
 
 ## Acceptance criteria
 
-- [ ] `full` and `fix` runs execute `skeleton` right after `unit_test`; `--from skeleton` and `--stage skeleton` are accepted.
-- [ ] With no or an empty `missing-types.md`, `skeleton` makes no agent call, logs the skip and is marked complete.
+- [ ] `full` and `fix` runs execute `skeleton` right after `unit_test` when unit_test listed missing types; `--from skeleton` and `--stage skeleton` are accepted.
+- [ ] With no or an empty `missing-types.md`, `skeleton` is not run (no agent call, no commit) and `dev` runs right after `unit_test`; `--stage dev` after `--stage unit_test` is accepted.
 - [ ] unit-test-agent writing `src/main/java/.../New.java` is denied by the hook and by the diff backstop (`test-walls.sh`).
 - [ ] unit_test fails when the agent reports PASS but `mvn test` passes, or when `missing-types.md` is empty and the tests do not compile.
 - [ ] unit_test fails, naming the error, when the tests have a compile error that `missing-types.md` does not explain (e.g. a syntax error, or a typo in an existing method's name), even if every missing type is listed.
@@ -77,7 +78,7 @@ Out of scope:
 - [ ] skeleton may add new files and add lines to existing files in `src/main/java` (e.g. a missing method on an existing class).
 - [ ] skeleton fails when it deletes or changes an existing line, deletes a file, touches a file outside `src/main/java`, when `mvn test-compile` fails, or when `mvn test` passes.
 - [ ] skeleton runs on the configured cheaper model; dev keeps its model.
-- [ ] A state file stopped after `unit_test` before this change resumes at `skeleton` (and skips it: no `missing-types.md`).
+- [ ] A state file stopped after `unit_test` before this change resumes at `dev` (skeleton not needed: no `missing-types.md`).
 - [ ] After skeleton passes, `missing-types.md` is gone from the branch.
 - [ ] In the test-defect loop, a `missing-types.md` that fails FR-3a stops the run before dev starts.
 - [ ] `test-orchestrate.sh`, `test-walls.sh`, `tools/ai/tests/test-status-wiring.sh` and `.claude/hooks/tests/test-runlog.sh` pass.

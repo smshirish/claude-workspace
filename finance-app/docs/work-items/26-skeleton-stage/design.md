@@ -4,7 +4,7 @@
 
 ## Overview
 
-- `orchestrate.sh` gets a `skeleton` stage after `unit_test` in both workflows. Stored states resume onto it with no extra code: `load_state` keeps `completed`, and the next stage is looked up in the new list.
+- `orchestrate.sh` gets an optional `skeleton` stage after `unit_test` in both workflows. It runs only when unit_test listed missing types; otherwise the pipeline goes from `unit_test` straight to `dev`, as before: no stage run, no commit, `completed` stays `unit_test`. Stored states resume with no extra code: `load_state` keeps `completed`, and the next stage is looked up in the new list.
 - unit-test-agent writes tests plus `$PI/missing-types.md`, in a fixed Markdown format. It loses its create-only exception in `src/main/java`.
 - A new Python checker, `tools/ai/missing_types.py`, parses the file and matches it against javac's errors (FR-3a). The orchestrator calls it after unit_test and after each loop turn of unit-test-agent.
 - The skeleton stage runs dev-agent on Haiku. The orchestrator then checks that the change only adds lines, then runs `mvn test-compile` and `mvn test`, and deletes `missing-types.md` in the stage commit.
@@ -166,14 +166,7 @@ When the tests do not compile, `mvn test` would fail anyway, so it is not run.
 ```bash
 stage_skeleton() {
   write_state "skeleton"
-  local n; n=$(missing_count)
-  [[ "$n" == parse-error ]] && fail_stage "skeleton: $MISSING_TYPES does not parse — run: python3 $MT_TOOL count $MISSING_TYPES"
-  if [[ "$n" == 0 ]]; then
-    rm -f "$MISSING_TYPES"
-    handoff_log "skeleton skipped: no missing types"
-    commit_stage "skeleton: nothing missing for $FEATURE"   # no-op unless an empty file was committed
-    mark_complete "skeleton"; return 0
-  fi
+  [[ "$(missing_count)" == parse-error ]] && fail_stage "skeleton: $MISSING_TYPES does not parse — run: python3 $MT_TOOL count $MISSING_TYPES"
   local base; base=$(git rev-parse HEAD)
   run_agent "dev-agent" "<prompt below>" 1 "$SKELETON_MODEL"
   [[ "$(result_field result)" == PASS ]] || fail_stage "skeleton stage failed: $(result_field summary)"
@@ -186,6 +179,25 @@ stage_skeleton() {
   mark_complete "skeleton"
 }
 ```
+
+**Optional skeleton.** The stage runs only when needed:
+
+```bash
+# A parse error counts as needed, so stage_skeleton reports it. $1 = git ref (default: working tree).
+skeleton_needed() { ... [[ "$(missing_count)" != 0 ]]; }   # with $1: count from git show "$1:./$MISSING_TYPES"
+
+# main loop
+if [[ "${STAGES[$i]}" == skeleton ]] && ! skeleton_needed; then
+  log "skeleton not needed: unit_test listed no missing types"
+  [[ -n "$ONLY" ]] && exit 0
+  continue
+fi
+
+# prerequisite check: skeleton counts as done when unit_test is complete and listed nothing
+if [[ "${STAGES[$need]:-}" == skeleton ]] && (( have == need - 1 )) && ! skeleton_needed "$BRANCH"; then have=$need; fi
+```
+
+So `--stage unit_test` then `--stage dev` works as before when nothing is missing, and is refused (exit 3, "needs 'skeleton'") when the list is not empty. The prerequisite check reads the list from `$BRANCH` because it runs before the checkout.
 
 The skeleton prompt:
 
@@ -249,14 +261,14 @@ unit_test:  agent writes tests (+ missing-types.md) ─► orchestrator: parse �
               compiles:      list must be empty (else entries unmatched), mvn test must fail
               doesn't:       list non-empty and explains every error; every entry matched; existence ok
             ─► commit tests + missing-types.md
-skeleton:   empty list ─► skip (log, mark complete)
+skeleton:   empty list ─► not run (log only; no commit, not marked complete) ─► dev
             else dev-agent (Haiku) ─► additions-only diff ─► test-compile passes ─► mvn test fails
             ─► rm missing-types.md, commit "skeleton: compile skeletons for <Feature>"
 dev:        unchanged; prompt names missing-types.md if a defect round refilled it; rm on PASS
 loops:      unit-test-agent turn ─► if list non-empty: test-compile + check (no must-fail) ─► dev
 ```
 
-Resuming: a state stopped at `completed: unit_test`, written before this change, resumes at `skeleton`. It has no `missing-types.md`, so the stage is skipped.
+Resuming: a state stopped at `completed: unit_test`, written before this change, resumes at `skeleton`. It has no `missing-types.md`, so the loop skips the stage and runs dev.
 
 `--from skeleton` and `--stage skeleton` need no code beyond the workflow list.
 
@@ -294,8 +306,8 @@ New cases:
 
 | # | Covers | Setup → expectation |
 |---|---|---|
-| 27 | FR-1 order | full run: the calls and commits contain skeleton between unit_test and dev; fix run likewise |
-| 28 | FR-4 skip | no `FAKE_MISSING`: no agent call with stage skeleton, handoff "skeleton skipped", state completed=skeleton |
+| 27 | FR-1 order | full run with a list: the calls and commits contain skeleton between unit_test and dev |
+| 28 | FR-4 not needed | no `FAKE_MISSING`: stages `unit_test dev e2e`, no `skeleton:` commit, "skeleton not needed" logged; `--stage skeleton` exits 0 with no call and does not run dev |
 | 29 | FR-4/5 pass | `FAKE_MISSING`, compile fixture explained, `FAKE_SKELETON` adds a file: the skeleton call uses Haiku and the dev call keeps Sonnet, commit `skeleton: compile skeletons for …`, `missing-types.md` absent at HEAD |
 | 30 | FR-3 | `mvn test` passes after unit_test: exit 1, "must fail before dev" |
 | 31 | FR-3 | tests do not compile, no list: exit 1 |
@@ -303,7 +315,7 @@ New cases:
 | 33 | FR-5 | `FAKE_SKELETON` changes an existing line: exit 1, "changed or deleted lines" |
 | 34 | FR-5 | `FAKE_SKELETON` adds `src/main/resources/x.txt`: exit 1, names the path |
 | 35 | FR-5 | skeleton `test-compile` fails, and in a separate run `mvn test` passes: exit 1 each |
-| 36 | FR-1 resume | state `{completed: unit_test}` with the old stage list: starts at skeleton and skips it |
+| 36 | FR-1 resume | state `{completed: unit_test}` with the old stage list: skips skeleton, runs dev; `--stage dev` after a unit_test that listed types: exit 3 |
 | 37 | FR-6 | dev TEST_DEFECT, defect round writes a list the log does not explain: exit 1 before the next dev call |
 | 38 | FR-6 | defect round writes a valid list: the next dev prompt names `missing-types.md`; after dev PASS the file is gone |
 

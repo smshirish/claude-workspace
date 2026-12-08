@@ -552,6 +552,16 @@ additions_only() {
   git reset -q
   [[ -z "$bad" ]] || fail_stage "skeleton changed more than additions under src/main/java:"$'\n'"$bad"
 }
+# skeleton is optional: it runs only when unit_test listed missing types (a parse error counts as listed,
+# so stage_skeleton reports it). $1 = git ref to read the list from (default: the working tree).
+skeleton_needed() {
+  local n
+  if [[ -n "${1:-}" ]]; then
+    git cat-file -e "$1:./$MISSING_TYPES" 2>/dev/null || return 1
+    n=$(git show "$1:./$MISSING_TYPES" | python3 "$MT_TOOL" count /dev/stdin 2>/dev/null || echo parse-error)
+  else n=$(missing_count); fi
+  [[ "$n" != 0 ]]
+}
 missing_note() { [[ "$(missing_count)" == 0 ]] || echo " The tests also need the types and members listed in $MISSING_TYPES: create them."; }
 MISSING_RULE="If the tests use production types, or members of existing types, that do not exist yet, list them in $MISSING_TYPES in the format of .claude/rules/testing.md; do not create them."
 
@@ -580,16 +590,7 @@ Write $RESULT_FILE as {\"stage\":\"unit_test\",\"result\":\"PASS|FAIL\",\"summar
 
 stage_skeleton() {
   write_state "skeleton"
-  local n; n=$(missing_count)
-  [[ "$n" == parse-error ]] && fail_stage "skeleton: $MISSING_TYPES does not parse — see: python3 $MT_TOOL count $MISSING_TYPES"
-  if [[ "$n" == 0 ]]; then
-    rm -f "$MISSING_TYPES"
-    log "skeleton skipped: no missing types"
-    handoff_log "skeleton skipped: no missing types"
-    commit_stage "skeleton: nothing missing for $FEATURE"
-    mark_complete "skeleton"
-    return 0
-  fi
+  [[ "$(missing_count)" == parse-error ]] && fail_stage "skeleton: $MISSING_TYPES does not parse — see: python3 $MT_TOOL count $MISSING_TYPES"
   local base; base=$(git rev-parse HEAD)
   run_agent "dev-agent" "Follow .claude/rules/dev.md. Create compile skeletons only, from $MISSING_TYPES:
 - each type under \"New types\", in src/main/java at its package path, with exactly the listed members;
@@ -751,6 +752,8 @@ if (( ! FORCE )); then
   need=$(( $(stage_index "$START") - 1 ))
   have=$( [[ -n "$COMPLETED" ]] && stage_index "$COMPLETED" || echo -1 )
   if (( ${MANUAL_DEV_FIX:-0} )); then have=$(stage_index dev); fi
+  # Optional skeleton: satisfied when unit_test is complete and listed no missing types.
+  if [[ "${STAGES[$need]:-}" == skeleton ]] && (( have == need - 1 )) && ! skeleton_needed "$BRANCH"; then have=$need; fi
   if (( have < need )); then
     log "ERROR: stage '$START' needs '${STAGES[$need]}' completed; last completed is '${COMPLETED:-none}'. Re-run with --force to override."
     exit 3
@@ -770,6 +773,11 @@ fi
 
 log "starting at stage '$START'${ONLY:+ (only this stage)} (workflow $WORKFLOW)"
 for (( i = $(stage_index "$START"); i < ${#STAGES[@]}; i++ )); do
+  if [[ "${STAGES[$i]}" == skeleton ]] && ! skeleton_needed; then
+    log "skeleton not needed: unit_test listed no missing types"
+    [[ -n "$ONLY" ]] && exit 0
+    continue
+  fi
   "stage_${STAGES[$i]}"
   [[ -n "$ONLY" ]] && { log "stage '$ONLY' complete"; exit 0; }
 done

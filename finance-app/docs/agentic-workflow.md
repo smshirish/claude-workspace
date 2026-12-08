@@ -96,7 +96,7 @@ checkout feature/<id>
   │  (tools/ai/missing_types.py); if the tests compile, mvn test must fail
   │  commit: "test: add failing tests for <Feature>"
   ▼
-[Skeleton: Dev Agent on Haiku] — skipped if missing-types.md lists nothing
+[Skeleton: Dev Agent on Haiku] — optional: runs only if missing-types.md lists types; else unit_test → dev directly
   │  creates the listed types/members, bodies only `throw new UnsupportedOperationException`
   │  orchestrator: only additions under src/main/java; test-compile passes; mvn test still fails
   │  commit: "skeleton: compile skeletons for <Feature>"; missing-types.md removed

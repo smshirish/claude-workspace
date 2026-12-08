@@ -247,8 +247,6 @@ expect_eq "15 full --from design, nothing done: exit 3" "$RC" 3
 reset_all
 run T91 --item 91 --workflow fix --stage unit_test
 expect_eq "16 fix --stage unit_test: exit 0"         "$RC" 0
-run T91 --item 91 --stage skeleton
-expect_eq "16 fix --stage skeleton: exit 0"          "$RC" 0
 : > "$CALLS"
 run T91 --item 91 --stage dev
 expect_eq "16 fix --stage dev: exit 0"               "$RC" 0
@@ -328,10 +326,15 @@ declare_valid() { export FAKE_MISSING="$FX/valid.md"; mvn_plan "test-compile 1 $
 
 reset_all
 run T91 --item 91 --workflow fix
-expect "27 fix: skeleton commit between test and dev" grep -q 'test: skeleton: dev' <<<"$(commits | tr -s ' ' | sed 's/feat:/dev:/g')"
-expect_eq "28 skip: no skeleton agent call"          "$(jq -r 'select(.stage == "skeleton") | .stage' "$CALLS")" ""
-expect "28 skip: handoff names skip"                 grep -q 'skeleton skipped: no missing types' pipeline/work-items/91/handoff.md
-expect "28 skip: skeleton completed before dev"      bash -c 'git log --format=%s feature/T91 | grep -qx "skeleton: nothing missing for T91"'
+expect_eq "28 not needed: exit 0"                    "$RC" 0
+expect_eq "28 not needed: no skeleton agent call"    "$(stages)" "unit_test dev e2e"
+expect "28 not needed: no skeleton commit"           bash -c '! git log --format=%s feature/T91 | grep -q "^skeleton:"'
+expect "28 not needed: logged"                       grep -q 'skeleton not needed' <<<"$OUT"
+reset_all
+run T91 --item 91 --workflow fix --stage unit_test
+run T91 --item 91 --stage skeleton
+expect_eq "28 --stage skeleton, not needed: exit 0, no call" "$RC/$(stages)" "0/unit_test"
+expect "28 --stage skeleton, not needed: dev not run" bash -c '! jq -e "select(.stage == \"dev\")" "$1"' _ "$CALLS"
 
 reset_all
 declare_valid; export FAKE_SKELETON="printf 'package com.finance.app.domain.model;\npublic record FxQuote(String currency, int rate) {}\n' > $NEWF"
@@ -340,6 +343,7 @@ expect_eq "29 skeleton: exit 0"                      "$RC" 0
 expect_eq "27 full: stage order"                     "$(stages)" "spec requirements_review design design_review unit_test skeleton dev reviewer e2e"
 expect_eq "29 skeleton: Haiku"                       "$(jq -r 'select(.stage == "skeleton") | .model' "$CALLS")" claude-haiku-4-5-20251001
 expect_eq "29 skeleton: dev keeps Sonnet"            "$(jq -r 'select(.stage == "dev") | .model' "$CALLS")" claude-sonnet-5-5
+expect "27 skeleton commit between test and dev"     grep -q 'test: skeleton: feat' <<<"$(commits)"
 expect "29 skeleton: commit"                         bash -c 'git log --format=%s feature/T91 | grep -qx "skeleton: compile skeletons for T91"'
 expect "29 skeleton: file committed"                 git cat-file -e "feature/T91:./$NEWF"
 expect "29 skeleton: missing-types.md gone at HEAD"  bash -c '! git cat-file -e feature/T91:./pipeline/work-items/91/missing-types.md'
@@ -394,7 +398,12 @@ git checkout -q test-base
 run T91 --item 91
 expect_eq "36 resume after unit_test: exit 0"        "$RC" 0
 expect_eq "36 resume after unit_test: skeleton skipped, then dev" "$(stages)" "dev e2e"
-expect "36 resume after unit_test: skip logged"      grep -q 'skeleton skipped' pipeline/work-items/91/handoff.md
+reset_all
+declare_valid
+run T91 --item 91 --workflow fix --stage unit_test
+run T91 --item 91 --stage dev
+expect_eq "36 --stage dev with missing types listed: exit 3" "$RC" 3
+expect "36 --stage dev with missing types listed: names skeleton" grep -q "needs 'skeleton'" <<<"$OUT"
 
 reset_all
 export FAKE_MISSING="- $FX/valid.md"; plan "dev TEST_DEFECT T.m (T.java:1) — wrong — request says x"
