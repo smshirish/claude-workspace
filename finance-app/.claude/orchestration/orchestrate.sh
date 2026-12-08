@@ -348,8 +348,10 @@ run_agent() {
   rm -f "$RESULT_FILE"
   local snap="$PIPELINE/.last_snapshot_${role}.txt"
   "$GUARD/stage-check.sh" snapshot "$snap"
-  # ROLE_GUARD_ROLE tells the PreToolUse hook (hooks/role-guard.sh) whose walls apply
+  # ROLE_GUARD_ROLE tells the PreToolUse hook (hooks/role-guard.sh) whose walls apply;
+  # RUNLOG_* tell .claude/hooks/runlog-hook.sh where logs go and which deny rules to mirror (ADR-0004)
   ROLE_GUARD_ROLE="$role" ROLE_GUARD_LOG="$PWD/$PIPELINE/.last_guard_${role}.jsonl" \
+  RUNLOG_WORK_ITEM="$ITEM" RUNLOG_SETTINGS="$PWD/$SETTINGS/${role}.settings.json" \
   claude -p "$prompt" \
     --model "$model" \
     --settings "$SETTINGS/${role}.settings.json" \

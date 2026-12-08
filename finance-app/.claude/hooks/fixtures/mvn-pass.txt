@@ -1,0 +1,40 @@
+[INFO] Running com.finance.app.infrastructure.adapter.out.persistence.JsonFileAnonymisationMappingRepositoryTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.162 s -- in com.finance.app.infrastructure.adapter.out.persistence.JsonFileAnonymisationMappingRepositoryTest
+[INFO] Running com.finance.app.infrastructure.adapter.out.persistence.JsonFxRateConfigRepositoryTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in com.finance.app.infrastructure.adapter.out.persistence.JsonFxRateConfigRepositoryTest
+[INFO] Running com.finance.app.LoginFlowIntegrationTest
+2026-12-08T05:11:54.211Z  INFO 38131 --- [finance-app] [           main] t.c.s.AnnotationConfigContextLoaderUtils : Could not detect default configuration classes for test class [com.finance.app.LoginFlowIntegrationTest]: LoginFlowIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+2026-12-08T05:11:54.600Z  INFO 38131 --- [finance-app] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration com.finance.app.FinanceAppApplication for test class com.finance.app.LoginFlowIntegrationTest
+2026-12-08T05:11:54.622Z  INFO 38131 --- [finance-app] [           main] o.s.b.d.r.RestartApplicationListener     : Restart disabled due to context in which it is running
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v3.3.0)
+
+2026-12-08T05:11:54.780Z  INFO 38131 --- [finance-app] [           main] c.finance.app.LoginFlowIntegrationTest   : Starting LoginFlowIntegrationTest using Java 21.0.13.1 with PID 38131 (started by node in /workspaces/claude-workspace/finance-app)
+2026-12-08T05:11:54.780Z  INFO 38131 --- [finance-app] [           main] c.finance.app.LoginFlowIntegrationTest   : No active profile set, falling back to 1 default profile: "default"
+2026-12-08T05:11:57.222Z  INFO 38131 --- [finance-app] [           main] c.f.a.i.a.o.p.JsonFileAccountIdResolver  : Loaded anonymisation mapping: 36 entries from local/anonym_to_real_id.json
+2026-12-08T05:11:57.245Z  INFO 38131 --- [finance-app] [           main] eAuthenticationProviderManagerConfigurer : Global AuthenticationManager configured with AuthenticationProvider bean with name authenticationProvider
+2026-12-08T05:11:57.246Z  WARN 38131 --- [finance-app] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with an AuthenticationProvider bean. UserDetailsService beans will not be used for username/password login. Consider removing the AuthenticationProvider bean. Alternatively, consider using the UserDetailsService in a manually instantiated DaoAuthenticationProvider.
+2026-12-08T05:11:57.582Z  INFO 38131 --- [finance-app] [           main] o.s.s.web.DefaultSecurityFilterChain     : Will secure any request with [org.springframework.security.web.session.DisableEncodeUrlFilter@667c2066, org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter@61ecb1c8, org.springframework.security.web.context.SecurityContextHolderFilter@78067cc4, org.springframework.security.web.header.HeaderWriterFilter@385abc08, org.springframework.web.filter.CorsFilter@11c94cf7, org.springframework.security.web.csrf.CsrfFilter@1a787480, org.springframework.security.web.authentication.logout.LogoutFilter@1ee1c0cc, org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter@768b79db, org.springframework.security.web.savedrequest.RequestCacheAwareFilter@2183db30, org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter@389d371a, org.springframework.security.web.authentication.AnonymousAuthenticationFilter@3c21bab4, org.springframework.security.web.access.ExceptionTranslationFilter@5b3847f5, org.springframework.security.web.access.intercept.AuthorizationFilter@707004b6]
+2026-12-08T05:11:57.626Z  INFO 38131 --- [finance-app] [           main] o.s.b.t.m.w.SpringBootMockServletContext : Initializing Spring TestDispatcherServlet ''
+2026-12-08T05:11:57.627Z  INFO 38131 --- [finance-app] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-08T05:11:57.627Z  INFO 38131 --- [finance-app] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
+2026-12-08T05:11:57.632Z  INFO 38131 --- [finance-app] [           main] c.finance.app.LoginFlowIntegrationTest   : Started LoginFlowIntegrationTest in 3.011 seconds (process running for 51.683)
+2026-12-08T05:11:57.735Z  WARN 38131 --- [finance-app] [           main] c.f.a.i.config.DataInitializer           : *** Created default admin user. Username: admin | Password: test-admin-password — change this! ***
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.952 s -- in com.finance.app.LoginFlowIntegrationTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 271, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  01:02 min
+[INFO] Finished at: 2026-12-08T05:11:58Z
+[INFO] ------------------------------------------------------------------------

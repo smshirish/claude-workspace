@@ -57,18 +57,16 @@ For work in flight on other branches, run `bin/status.sh`. It prints one line pe
 
 All commands run from `finance-app/` unless noted.
 
+Run commands plain. Maven, `git log|diff|show`, Playwright and npm output goes to a log; you get `log: <path>` and an excerpt. Read the log for more detail instead of rerunning (ADR-0004).
+
 ### Build & Compile
 ```
-mvn clean compile -q
+mvn clean compile
 ```
 
 ### Unit / Integration Tests
 ```
 mvn test
-```
-Isolate failures only:
-```
-mvn test | grep -E "FAILURE|ERROR|Tests run" -A 5
 ```
 
 ### Run Application (Backend)

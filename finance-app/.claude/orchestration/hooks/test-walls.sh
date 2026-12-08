@@ -112,6 +112,15 @@ back 1 dev-agent       true  'echo x >>src/test/java/T.java'     "modified test 
 back 1 dev-agent       true  'rm src/test/java/T.java'           "deleted test file"
 back 0 dev-agent       true  'echo x >>src/main/java/A.java'     "own prod file"
 back 0 unit-test-agent true  'echo x >src/test/java/Ok.java'     "own test file"
+# --- runlog wrapper (ADR-0004): the wrapped command is what gets checked ----------------
+RL="$ROOT/.claude/hooks/runlog.py --"
+expect allow dev-agent       Bash  "$(b "$RL mvn test")"                        "wrapped mvn test"
+expect allow e2e-agent       Bash  "$(b "cd e2e && source ../bin/env.sh && $RL npx playwright test")" "wrapped playwright"
+expect deny  spec-agent      Bash  "$(b "$RL mvn test")"                        "wrapped mvn test (spec)"
+expect deny  dev-agent       Bash  "$(b "$RL rm -rf src")"                      "wrapper hides rm"
+expect deny  dev-agent       Bash  "$(b "$RL mvn spring-boot:run")"             "wrapper hides app start"
+expect deny  dev-agent       Bash  "$(b "/tmp/x/.claude/hooks/runlog.py -- mvn test")" "foreign runner path"
+
 back 1 unit-test-agent true  'echo x >>src/main/java/A.java'     "prod file"
 back 0 unit-test-agent 'echo dev >>src/main/java/A.java' 'echo x >>src/test/java/T.java' "prior uncommitted dev work not blamed"
 back 1 unit-test-agent 'echo dev >>src/main/java/A.java' 'echo more >>src/main/java/A.java' "further change to already-dirty prod file"

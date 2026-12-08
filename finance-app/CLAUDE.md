@@ -18,11 +18,17 @@
 * `infrastructure/config/` — Framework configuration.
 
 ### Lean Commands
-* **Quiet Build:** `mvn clean compile -q`
-* **Isolate Test Failures:** `mvn test | grep -E "FAILURE|ERROR" -A 5`
+Run noisy commands plain: a hook logs the full output and returns the log path plus an excerpt (ADR-0004).
+* **Build:** `mvn clean compile`
+* **Test:** `mvn test`
 * **Run App:** `mvn spring-boot:run`
-* **Silent Frontend Build:** `npm run build -- --silent`
-* **Short Git Status:** `git status -s`
+* **Frontend Build:** `npm run build`
+* **Git Status:** `git status -s`
+
+### Command Logs
+`mvn` builds/tests, `git log|diff|show`, `npx playwright test` and `npm install|ci|run build` print `log: <path>` and an excerpt; the full output is in that file (`pipeline/logs/`, or `pipeline/work-items/<id>/logs/` in the pipeline).
+* When the excerpt is not enough, read the log (`grep`, `sed -n`, `tail`). Do not rerun the command to see more output.
+* Do not pipe or redirect these commands yourself; a piped command is not logged.
 
 ### E2E Testing
 - E2E tests: Node.js project under e2e/
