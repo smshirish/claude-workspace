@@ -3,5 +3,6 @@
 | Role | Attempt | Model(s) | Duration (ms) | Input Tok | Output Tok | Cache Read Tok | Cache Write Tok | Cost (USD) |
 |---|---|---|---|---|---|---|---|---|
 | unit-test-agent | 1 | claude-sonnet-5-5 | 86494 | 20 | 4298 | 296005 | 30390 | 0.1941805 |
+| dev-agent | 1 | claude-sonnet-5-5 | 95448 | 18 | 2479 | 246320 | 25272 | 0.150546 |
 
-**Total cost: $0.194181 USD**
+**Total cost: $0.344727 USD**
