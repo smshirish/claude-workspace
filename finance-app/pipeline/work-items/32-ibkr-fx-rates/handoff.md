@@ -50,3 +50,4 @@ Gaps in the request. "Req N" = number in `docs/work-items/32-ibkr-fx-rates/requi
 (Appended by orchestrate.sh.)
 
 - 2026-12-08 19:45 — spec PASS: Requirements for IBKR FX rates written; 7 open items recorded in handoff.md
+- 2026-12-08 19:45 — requirements_review PASS: Requirements approved as-is; well-scoped to request with appropriate defensive details and clear acceptance criteria.
