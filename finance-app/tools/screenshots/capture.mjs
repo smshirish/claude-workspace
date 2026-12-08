@@ -393,6 +393,18 @@ async function captureDashboard(page) {
   await shot(page, dir, '01_dashboard.png');
 }
 
+async function captureFeatureK(page) {
+  const dir = path.join(OUT_DIR, 'K_nav_username');
+  ensureDir(dir);
+  console.log('\n[K] Nav username');
+
+  const pages = ['dashboard', 'accounts', 'portfolio', 'import'];
+  for (const [i, name] of pages.entries()) {
+    await page.goto(`${BASE_URL}/${name}`);
+    await shot(page, dir, `0${i + 1}_${name}_nav.png`);
+  }
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 const browser = await chromium.launch({ headless: true });
@@ -416,6 +428,7 @@ await captureTotalRowStyling(page);
 await captureFeatureH(page);
 await captureFeatureI(page);
 await captureAccountImport(page);
+await captureFeatureK(page);
 
 await browser.close();
 console.log(`\nDone. Screenshots saved to: ${OUT_DIR}`);

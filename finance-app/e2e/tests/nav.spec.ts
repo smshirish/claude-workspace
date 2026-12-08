@@ -58,6 +58,23 @@ test.describe('Shared Navigation Menu', () => {
     await expect(page.locator('[data-testid="nav-signout-button"]')).toBeVisible();
   });
 
+  // #27: app title carries the username on every page using the shared nav
+  for (const path of ['/dashboard', '/accounts', '/portfolio', '/import']) {
+    test(`Nav on ${path} shows "Finance (admin)" and no "Welcome, admin"`, async ({ page }) => {
+      await page.goto(path);
+      const header = page.locator('header.app-header');
+      await expect(header.locator('.app-title')).toHaveText('Finance (admin)');
+      await expect(header.locator('[data-testid="nav-username"]')).toHaveText('admin');
+      await expect(header).not.toContainText('Welcome');
+    });
+  }
+
+  // #27: dashboard in-page greeting is unchanged
+  test('Dashboard keeps the in-page "Welcome back, admin." text', async ({ page }) => {
+    await page.goto('/dashboard');
+    await expect(page.getByText('Welcome back, admin.')).toBeVisible();
+  });
+
   // AC1.4: Sign Out button logs out and redirects to /login
   test('Sign Out button logs the user out and redirects to /login', async ({ page }) => {
     await page.goto('/dashboard');
