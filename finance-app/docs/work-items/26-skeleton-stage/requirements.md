@@ -21,7 +21,7 @@ Out of scope:
 
 **FR-2 unit_test writes tests only**
 - unit-test-agent writes only under `src/test/java`, plus `pipeline/work-items/<id>/missing-types.md`.
-- `missing-types.md` lists everything in production code the new tests reference that does not exist yet, in two sections:
+- `missing-types.md` lists everything in production code the new tests reference that does not exist yet, in a fixed format the orchestrator can parse (exact syntax in the design):
   - **New types:** fully qualified name, kind (class, interface, record, enum), and the constructors, methods and constants the tests use, with their signatures.
   - **New members of existing types:** fully qualified name of the existing type, and each missing constructor, method or constant with its signature.
 - When nothing is missing, the agent writes no file or an empty one.
@@ -29,10 +29,18 @@ Out of scope:
 
 **FR-3 unit_test check (orchestrator)**
 - After the agent reports PASS, the orchestrator runs `mvn test` itself.
-- With a non-empty `missing-types.md`: `mvn test` must fail (a compile error is expected).
+- With a non-empty `missing-types.md`: `mvn test` must fail (a compile error is expected), and the list must pass the sanity check (FR-3a).
 - Without one: the tests must compile, and `mvn test` must fail.
 - Otherwise the stage fails with a message that says which condition was not met.
 - `missing-types.md` is committed with the stage's tests.
+
+**FR-3a missing-types sanity check (orchestrator)**
+- `missing-types.md` must explain the compile errors, and only those. The orchestrator compiles the tests (`mvn test-compile`) and checks:
+  - **Every error is a missing symbol:** each javac error is of a kind a missing type or member causes (cannot find symbol, package does not exist, constructor or method cannot be applied to the given arguments), and names a type or member listed in the file. Any other error (syntax, incompatible types, a typo in an existing name, a wrong argument to an existing method) is a real compile issue in the tests.
+  - **Every entry is really missing:** a listed new type does not exist in `src/main/java`; a listed existing type does exist, and its listed members are not already declared there.
+  - **The file parses:** every entry follows the format.
+- Any failure fails unit_test. The message and the handoff log name each unexplained error (file:line and javac message) and each wrong entry.
+- Without `missing-types.md`, any compile error fails unit_test (FR-3).
 
 **FR-4 skeleton stage**
 - Skipped without an agent call when `missing-types.md` is absent or empty; the handoff log says so and the stage counts as complete.
@@ -60,6 +68,8 @@ Out of scope:
 - [ ] With no or an empty `missing-types.md`, `skeleton` makes no agent call, logs the skip and is marked complete.
 - [ ] unit-test-agent writing `src/main/java/.../New.java` is denied by the hook and by the diff backstop (`test-walls.sh`).
 - [ ] unit_test fails when the agent reports PASS but `mvn test` passes, or when `missing-types.md` is empty and the tests do not compile.
+- [ ] unit_test fails, naming the error, when the tests have a compile error that `missing-types.md` does not explain (e.g. a syntax error, or a typo in an existing method's name), even if every missing type is listed.
+- [ ] unit_test fails, naming the entry, when `missing-types.md` lists a type or member that already exists, an "existing" type that does not exist, or a line it cannot parse.
 - [ ] skeleton may add new files and add lines to existing files in `src/main/java` (e.g. a missing method on an existing class).
 - [ ] skeleton fails when it deletes or changes an existing line, deletes a file, touches a file outside `src/main/java`, when `mvn test-compile` fails, or when `mvn test` passes.
 - [ ] skeleton runs on the configured cheaper model; dev keeps its model.
@@ -72,6 +82,7 @@ Out of scope:
 - Skeletons in later loops? No; dev creates them (user, 2026-12-08).
 - Model? A cheaper one than dev (user, 2026-12-08).
 - Missing methods on existing classes and interfaces? Covered too, as additions only (user question, 2026-12-08).
+- Sanity check that `missing-types.md` only lists really missing symbols and does not hide a real compile error? Yes, by the orchestrator (FR-3a; user, 2026-12-08).
 
 ## Notes for agents
 
