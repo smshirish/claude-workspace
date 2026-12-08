@@ -11,14 +11,15 @@ Out of scope: work-item folder and branch naming (B-22); merging; status for int
 ## Functional requirements
 
 **FR-1 features.md Status column**
-- The features table gets a `Status` column with values `work started` or `done`.
+- The features table gets a `Status` column, last, with values `work started` or `done`.
 - Existing rows get `done`.
 - Intro text says the file lists features in progress and done, not only shipped ones.
 
 **FR-2 features script** (Python, `tools/ai/`)
 - `start <issue#>`: find the row whose Work item is `#<issue#>`; set Status `work started`. If there is no row, add one at the end of the table.
 - `done <issue#>`: same lookup; set Status `done`; add the row if missing.
-- A new row has `#` = `—` (a person assigns the number), Feature = the work item's title, Goal = the backlog row's Goal, Work item = `#<issue#>`, Notes empty.
+- A new row has `#` = `—` (a person assigns the number), Feature = the `**Title:**` line of `docs/work-items/<issue#>/request.md`, Goal = the backlog row's Goal, Work item = `#<issue#>`, Notes empty.
+- Backlog row not found for the issue: error, file unchanged, non-zero exit.
 - Only work items whose backlog Type is `feature` or `bug` get a row. For other types the script changes nothing and exits 0.
 - More than one row for the issue: error, file unchanged, non-zero exit.
 - Running the same command twice changes nothing the second time.
@@ -47,10 +48,10 @@ Out of scope: work-item folder and branch naming (B-22); merging; status for int
 2. On a scratch copy: features `start 99` for a `feature` row adds one row `| — | <title> | | <goal> | #99 | work started |`; `done 99` changes only its Status. Both run twice give no diff the second time.
 3. features `start` for a `process` backlog row leaves features.md unchanged and exits 0.
 4. `orchestrate.sh` with no backlog row for the issue stops in pre-flight; no agent runs, nothing is committed.
-5. A dry run of the start path (orchestrator test harness or a scratch clone) produces a start commit with request, handoff, backlog (in-progress) and features (work started).
-6. The end path produces a "pipeline complete" commit with backlog (done, row in Done table) and features (done).
+5. In a scratch clone (no paid agent runs; method in the design's Test approach), the start path produces a start commit with request, handoff, backlog (in-progress) and features (work started).
+6. In the same way, the end path produces a "pipeline complete" commit with backlog (done, row in Done table) and features (done).
 7. `bash -n orchestrate.sh` passes; existing `test-walls.sh` cases still pass.
 
 ## Open items
 
-- Column order in features.md: Status last (proposed), or after Feature?
+- None
