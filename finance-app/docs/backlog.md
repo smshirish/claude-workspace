@@ -37,7 +37,7 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-27 | Portfolio view: FX rate column per row (positions and realised P&L) and Platform column last in positions table. Details: [I-13](ideas.md#i-13-portfolio-view-per-row-fx-rate-and-platform-column-2026-12-05) | G-A2 | feature | open | |
 | B-29 | Accounts screen still has its own import function; remove it, since the Import menu now handles account import (#22) | G-A1 | tech-debt | open | |
 | B-30 | Very small bug fix: remove the "Welcome <username>" text from the top menu bar; show the username after the app name in the top-left corner instead, e.g. `Finance (<username>)` | G-A1 | bug | open | |
-| B-31 | Minimal pipeline workflows in `orchestrate.sh` for small changes, skipping stages that are not needed. Examples: UI bug fix = unit test + E2E; small backend bug fix = unit test + code fix + E2E (no requirements, design or review stages) | process | process | open | |
+| B-31 | Minimal pipeline workflows in `orchestrate.sh` for small changes, skipping stages that are not needed. Examples: UI bug fix = unit test + UI fix + E2E; small backend bug fix = unit test + code fix + E2E (no requirements, design or review stages) | process | process | open | |
 
 ## Done / dropped
 
