@@ -26,6 +26,7 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-33 | Move test scripts into dedicated `tests/` folders, like `.claude/orchestration/tests/` (#25): `.claude/hooks/test-runlog.sh` + `fixtures/`, `.claude/orchestration/hooks/test-walls.sh`, `tools/ai/test-status-wiring.sh`; fix their relative paths and the docs that name them | process | tech-debt | done | |
 | B-34 | Check impact of the new skeleton step (#26) on the agentic workflow and its documentation | G-C1 | tech-debt | done | |
 | B-35 | Pipeline: unit-test agent may `git rm` tests of removed production code (`src/test` only); failed stages log how to resume (`--from <next stage> --force`). Found in #30 | G-C1 | tech-debt | done | |
+| B-36 | Pipeline: skeleton additions-only check allows a changed record header that only appends components (`tools/ai/record_widen.py`). Found in #32 | G-C1 | tech-debt | done | |
 | B-15 | Agentic redesign for documentation organization | process | process | in-progress | #8 |
 | B-7 | Extract ADRs from archived work items under `archive/` (agents ignore the archive by default) | process | process | open | |
 | B-13 | Mobile dev loop via Azure | G-B3 | process | open | |

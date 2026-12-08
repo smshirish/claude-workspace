@@ -151,6 +151,7 @@ STATE_FILE="$PI/workflow-state.json"
 RESULT_FILE="$PI/result.json"
 MISSING_TYPES="$PI/missing-types.md"   # production types/members the tests need (unit_test → skeleton/dev)
 MT_TOOL="tools/ai/missing_types.py"
+RW_TOOL="tools/ai/record_widen.py"
 COMPILE_LOG="$PIPELINE/.last_test-compile.log"
 BACKLOG_TOOL="tools/ai/backlog.py"     # backlog row status (looked up by issue number)
 FEATURES_TOOL="tools/ai/features_status.py"    # features.md row status (feature/bug items only)
@@ -544,12 +545,15 @@ check_loop_missing_types() {
   check_missing_types "$1"
 }
 # FR-5: everything changed since $1 is an added file or added lines under src/main/java (own $PI artifacts aside).
+# B-36: a changed line is allowed in a record header that only gains components ($RW_TOOL).
 # --relative: paths relative to the app dir; changes outside it are the stage-check backstop's job.
 additions_only() {
-  local d=(git diff --cached --relative --no-renames --diff-algorithm=histogram "$1") bad
+  local d=(git diff --cached --relative --no-renames --diff-algorithm=histogram "$1") bad f
   git add -A
   bad=$( { "${d[@]}" --name-status | awk -v pi="$PI/" '($1 != "A" && $1 != "M") || ($2 !~ /^src\/main\/java\// && index($2, pi) != 1)'
-           "${d[@]}" --numstat -- src/main/java | awk '$2 != 0 {print "changed or deleted lines: " $3}'; } )
+           "${d[@]}" --numstat -- src/main/java | awk '$2 != 0 {print $3}' | while read -r f; do
+             python3 "$RW_TOOL" <(git show "$1:./$f") "$f" >/dev/null || echo "changed or deleted lines: $f"
+           done; } )
   git reset -q
   [[ -z "$bad" ]] || fail_stage "skeleton changed more than additions under src/main/java:"$'\n'"$bad"
 }
