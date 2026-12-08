@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # no __pycache__ in tools/ai: stage commits use git add -A
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from reorder_backlog import find_one, load  # noqa: E402
+from backlog import find_one, load  # noqa: E402
 
 STATUS = {"start": "work started", "done": "done"}
 FEATURE_TYPES = {"feature", "bug"}

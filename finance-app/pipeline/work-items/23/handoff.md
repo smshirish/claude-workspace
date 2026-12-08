@@ -31,9 +31,10 @@
 
 - `tools/ai/test-status-wiring.sh`: PASS, 28 checks (AC 2–6; scratch clone, stub claude/mvn, scratch origin).
 - `bash -n orchestrate.sh`: OK. `test-walls.sh`: 85 passed, 0 failed (AC 7).
-- Found during implementation: `reorder_backlog.py status` moved a row that stayed in its table (fixed; position now kept); importing `reorder_backlog` wrote `tools/ai/__pycache__`, which `git add -A` would commit (fixed: `sys.dont_write_bytecode`).
+- Script renamed `reorder_backlog.py` → `backlog.py` (it reorders, adds, sets status and shows rows).
+- Found during implementation: `backlog.py status` moved a row that stayed in its table (fixed; position now kept); importing `backlog` wrote `tools/ai/__pycache__`, which `git add -A` would commit (fixed: `sys.dont_write_bytecode`).
 
 ## Next
 
-- Merge into claude-101; set B-32 to `done` (`python3 tools/ai/reorder_backlog.py status B-32 done`).
+- Merge into claude-101; set B-32 to `done` (`python3 tools/ai/backlog.py status B-32 done`).
 - Create GitHub issue #23 once `gh` is authenticated.

@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Maintain docs/backlog.md: reorder, add rows, set status.
 
-  reorder_backlog.py [reorder]
+  backlog.py [reorder]
       Group the Open table by Type (feature, bug, tech-debt, process); stable,
       so priority within a type is kept.
-  reorder_backlog.py add --type T --goal G "Item text" [--status S] [--issue N]
+  backlog.py add --type T --goal G "Item text" [--status S] [--issue N]
       Append a row with the next B-<n> ID at the end of its type group
       (lowest priority). Prints the new ID.
-  reorder_backlog.py status (B-<n> | --issue N) STATUS [--set-issue N]
+  backlog.py status (B-<n> | --issue N) STATUS [--set-issue N]
       Set Status. done/dropped rows move to the Done / dropped table;
       open/in-progress rows move back to Open; a row that stays in its table
       keeps its position. Prints the row ID.
-  reorder_backlog.py show --issue N
+  backlog.py show --issue N
       Print "<ID> <type> <status>" of the one row for issue N (read-only).
 
 Cells are read from the right-hand end of a row, since item text may contain '|'.

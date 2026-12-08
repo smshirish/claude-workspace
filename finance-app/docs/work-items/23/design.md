@@ -4,7 +4,7 @@
 
 ## Overview
 
-A new script, `tools/ai/features_status.py`, keeps `docs/features.md` in step with the work item. `orchestrate.sh` calls it alongside the existing `tools/ai/reorder_backlog.py status --issue` from one helper, `set_item_status`. The helper runs at spec start (its output goes into the start commit) and after E2E passes (its output goes into the "pipeline complete" commit). Pre-flight checks that the backlog has exactly one row for the item. A test script runs both paths in a scratch clone, with a stub `claude` on `PATH` so no paid agent runs.
+A new script, `tools/ai/features_status.py`, keeps `docs/features.md` in step with the work item. `orchestrate.sh` calls it alongside the existing `tools/ai/backlog.py status --issue` from one helper, `set_item_status`. The helper runs at spec start (its output goes into the start commit) and after E2E passes (its output goes into the "pipeline complete" commit). Pre-flight checks that the backlog has exactly one row for the item. A test script runs both paths in a scratch clone, with a stub `claude` on `PATH` so no paid agent runs.
 
 ## Components
 
@@ -12,7 +12,7 @@ A new script, `tools/ai/features_status.py`, keeps `docs/features.md` in step wi
 |---|---|---|
 | `docs/features.md` | Status column, last; all rows `done`; title `# Features`; intro text | FR-1 |
 | `tools/ai/features_status.py` | **new** | FR-2 |
-| `tools/ai/reorder_backlog.py` | `status`: keep row position when it stays in the same table; new `show --issue N` | FR-3, FR-6 |
+| `tools/ai/backlog.py` | `status`: keep row position when it stays in the same table; new `show --issue N` | FR-3, FR-6 |
 | `.claude/orchestration/orchestrate.sh` | `set_item_status` helper; pre-flight check; calls in `start_publish` and before the final commit | FR-4–FR-7 |
 | `tools/ai/test-status-wiring.sh` | **new**, scratch-clone test | AC 2–7 |
 
@@ -29,7 +29,7 @@ features_status.py start|done <issue#> [--root DIR]
 ```
 
 - `--root` is the finance-app directory. The default is `Path(__file__).resolve().parents[2]`. Paths used: `docs/features.md`, `docs/backlog.md` and `docs/work-items/<issue#>/request.md`. The test points `--root` at a scratch copy.
-- The backlog lookup imports `load` and `Row` from `reorder_backlog` in the same folder (`sys.path` gets the script's folder). It matches `issue == "#<n>"` across the Open and Done rows.
+- The backlog lookup imports `load` and `Row` from `backlog` in the same folder (`sys.path` gets the script's folder). It matches `issue == "#<n>"` across the Open and Done rows.
   - 0 or more than 1 match: `exit("…")` with code 1, and no write.
 - If the backlog type is not `feature` or `bug`: print `n/a (<type>)` and exit 0, with no write.
 - features.md rows are parsed from the right, like the backlog: `Work item` = `cells[-3]` and `Status` = `cells[-2]`. Notes may contain `|`.
@@ -39,7 +39,7 @@ features_status.py start|done <issue#> [--root DIR]
   - One row: replace only its last cell.
 - The file is written only if the text changed, which makes the command idempotent. Prints `work started` or `done`, or `unchanged (<status>)` when there was nothing to change.
 
-### reorder_backlog.py
+### backlog.py
 
 - **Bug fix (needed for idempotency):** today `status` removes the row and appends it at the end of its type group, even when it stays in the Open table. Running `in-progress` on an open row therefore moves it down in priority. Fix: when the old and new statuses are on the same side of `CLOSED`, change the row in place. Move it only when it crosses between tables.
 - **`show --issue N`:** prints `<ID> <type> <status>` for exactly one match and exits 0. With 0 or more than 1 matches, it exits 1 with the same message as `status`. Pre-flight uses this. It is read-only.
@@ -47,7 +47,7 @@ features_status.py start|done <issue#> [--root DIR]
 ### orchestrate.sh (FR-4 to FR-7)
 
 ```bash
-BACKLOG_TOOL="tools/ai/reorder_backlog.py"; FEATURES_TOOL="tools/ai/features_status.py"
+BACKLOG_TOOL="tools/ai/backlog.py"; FEATURES_TOOL="tools/ai/features_status.py"
 STATUS_FILES=(docs/backlog.md docs/features.md)
 
 # set_item_status in-progress|done : backlog + features; one handoff line; on error restore both files and fail_stage
@@ -72,7 +72,7 @@ set_item_status() {
 - **Done (FR-5):** after the stage loop and before `write_state "done"`:
   - Set `CUR_STAGE=e2e` and call `set_item_status done`.
   - The existing `commit_stage "docs: pipeline complete…"` (`git add -A`) picks up backlog, features and handoff.
-  - If this fails, `fail_stage` marks e2e failed and the message gives the two manual commands (`python3 tools/ai/reorder_backlog.py status --issue <n> done`, `python3 tools/ai/features_status.py done <n>`) plus `git commit`. Re-running `--from e2e` would repeat a paid E2E run, so the message does not suggest it.
+  - If this fails, `fail_stage` marks e2e failed and the message gives the two manual commands (`python3 tools/ai/backlog.py status --issue <n> done`, `python3 tools/ai/features_status.py done <n>`) plus `git commit`. Re-running `--from e2e` would repeat a paid E2E run, so the message does not suggest it.
 - `--stage <s>` (ONLY) exits inside the loop and never reaches the done path, as today. Only a run that reaches the end sets `done`.
 - A re-run at `--from spec` calls `in-progress` again, which is idempotent: no diff.
 - The scope check in `commit_stage` only looks at `work-items/` paths, so the two docs files pass.

@@ -25,7 +25,7 @@ Out of scope: work-item folder and branch naming (B-22); merging; status for int
 - Running the same command twice changes nothing the second time.
 
 **FR-3 backlog status**
-- Uses the existing `tools/ai/reorder_backlog.py status --issue <issue#> in-progress|done`.
+- Uses the existing `tools/ai/backlog.py status --issue <issue#> in-progress|done`.
 
 **FR-4 orchestrator: start**
 - When the pipeline starts at `spec`, `orchestrate.sh` sets the backlog row to `in-progress` and runs features `start`.

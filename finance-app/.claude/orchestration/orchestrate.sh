@@ -119,7 +119,7 @@ STATE_FILE="$PI/workflow-state.json"
 RESULT_FILE="$PI/result.json"
 SPEC_DOCS="$REQ_FILE and $DESIGN_FILE (plus any ADRs linked from $DESIGN_FILE under docs/adr/)"
 BRANCH="feature/${FEATURE}"
-BACKLOG_TOOL="tools/ai/reorder_backlog.py"     # backlog row status (looked up by issue number)
+BACKLOG_TOOL="tools/ai/backlog.py"     # backlog row status (looked up by issue number)
 FEATURES_TOOL="tools/ai/features_status.py"    # features.md row status (feature/bug items only)
 STATUS_FILES=(docs/backlog.md docs/features.md)
 

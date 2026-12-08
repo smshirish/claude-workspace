@@ -8,7 +8,7 @@ set -euo pipefail
 SRC=$(cd "$(dirname "$0")/../.." && pwd)               # finance-app/ under test
 TOP=$(git -C "$SRC" rev-parse --show-toplevel)
 APP=${SRC#"$TOP"/}                                     # finance-app path inside the repo
-UNDER_TEST=(.claude/orchestration/orchestrate.sh tools/ai/reorder_backlog.py tools/ai/features_status.py docs/features.md docs/backlog.md)
+UNDER_TEST=(.claude/orchestration/orchestrate.sh tools/ai/backlog.py tools/ai/features_status.py docs/features.md docs/backlog.md)
 
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 N=0
@@ -25,7 +25,7 @@ git remote set-url origin "$TMP/origin.git"
 git config user.name test; git config user.email test@example.invalid
 git checkout -q -b test-base
 for f in "${UNDER_TEST[@]}"; do cp "$SRC/$f" "$R/$f"; done
-B="python3 tools/ai/reorder_backlog.py"; F="python3 tools/ai/features_status.py"
+B="python3 tools/ai/backlog.py"; F="python3 tools/ai/features_status.py"
 $B add --type feature --goal G-T "Test feature 99" --issue 99 >/dev/null
 $B add --type process --goal G-T "Test process 98" --issue 98 >/dev/null
 git add -A; git commit -q -m "test setup"
