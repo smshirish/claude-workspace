@@ -42,6 +42,6 @@ Minimal instructions are in `agent-instructions.md`.
 
 | Number | Title | Status | Work item |
 |--------|-------|--------|-----------|
-| | | | |
+| [0004](0004-command-output-log-and-excerpt.md) | Command output goes to a log; the context gets an excerpt | Accepted | #24 |
 
 (Add new rows as ADRs are created.)

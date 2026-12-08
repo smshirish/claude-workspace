@@ -51,8 +51,9 @@ Any error exits 0 with no output, so the original command runs unchanged (FR-6).
    - The hook reads the `Bash(...)` deny rules from `$RUNLOG_SETTINGS` (pipeline). Interactively it reads them from the workspace `.claude/settings.json`, `.claude/settings.local.json` and `~/.claude/settings.json`.
    - If the `cd` part or the body matches a deny rule, the hook leaves the command alone and the deny rule blocks it as usual.
    - Rules are matched as globs; legacy `X:*` is read as `X*`.
-5. **Allow mirror.** Allow rules also stop matching once a command is wrapped.
-   - If the body matches an allow rule from the same files, the hook returns `permissionDecision: "allow"`. Deny and ask rules are still applied after hooks.
+5. **Allow mirror (interactive only).** Allow rules also stop matching once a command is wrapped.
+   - With `$RUNLOG_SETTINGS` set (pipeline), the hook returns no decision; `role-guard.sh` decides.
+   - Interactively, if the body matches an allow rule from the same files, the hook returns `permissionDecision: "allow"`. Deny and ask rules are still applied after hooks.
    - Otherwise it returns no decision, and the usual prompt shows the wrapped command.
 6. Output: `updatedInput` = the full original `tool_input` with `command` = `[cd <dir> && ]<FA>/.claude/hooks/runlog.py -- <body>`.
    - The body is passed as ordinary shell words. The runner gets the exact argv the shell would have run, so quoting needs no special handling.
@@ -67,8 +68,10 @@ Any error exits 0 with no output, so the original command runs unchanged (FR-6).
   - then stdout and stderr, merged in order
   - last line: `# exit: <rc>`
 - **Run:** `subprocess` with argv, no shell; stdin is passed through. The runner exits with the command's exit code. If the command cannot be started, it exits 127 with a one-line message.
+- **Path first, log as it runs:** the runner prints `log: <path>` as its first line, before starting the command. It writes output to the log as it arrives.
+- **Killed by a timeout:** if the Bash tool kills the runner (timeout or interrupt), the agent has already seen the path and the log holds everything up to that point. On SIGTERM or SIGINT the runner passes the signal on to the command, writes `# exit: killed (<signal>)` and exits.
 - **Retention:** after writing, the runner deletes the oldest `*.log` files until 50 remain in that folder.
-- **Excerpt:** at most 1800 characters, so the excerpt plus the log-path line stays within the 2000 cap. It always ends with `log: <path>`.
+- **Excerpt:** at most 1800 characters, so the excerpt plus the log-path line stays within the 2000 cap. The `log:` line comes first (see above).
 
 | Kind | Success | Failure |
 |------|---------|---------|
@@ -86,7 +89,7 @@ Any error exits 0 with no output, so the original command runs unchanged (FR-6).
 Matching PreToolUse hooks run in parallel. The docs do not say which input each hook sees, nor how one hook's `updatedInput` combines with another hook's `allow`.
 
 - `role-guard.sh` strips a leading `<FA>/.claude/hooks/runlog.py -- ` from each segment before checking it. It therefore makes the same decision whether it sees the original or the wrapped command.
-- `runlog-hook.sh` adds no decision in the pipeline: `role-guard` already allows or denies there. The allow mirror reads `$RUNLOG_SETTINGS`, whose `permissions.allow` matches role-guard's allow lists.
+- `runlog-hook.sh` adds no decision in the pipeline (step 5): `role-guard` already allows or denies there.
 
 ## Test approach
 
@@ -98,13 +101,14 @@ Matching PreToolUse hooks run in parallel. The docs do not say which input each 
    - unlisted commands and commands already wrapped
 3. **Deny mirror:** with `RUNLOG_SETTINGS=spec-agent.settings.json`, `mvn test` and `npx playwright test` are not wrapped, while `git log` is. With `reviewer-agent`, `npx playwright test` is not wrapped (AC 8).
 4. **Allow mirror:** with a settings file allowing `Bash(mvn test*)`, the hook returns `allow` for `mvn test` and no decision for `npm ci`.
-5. **Runner** with fake `mvn`, `npx`, `npm` and `git` scripts on `PATH` that print sample output from fixtures:
+5. **Runner** with fake `mvn`, `npx`, `npm` and `git` scripts on `PATH` that print sample output from fixtures. The Maven and Playwright fixtures are captured once from real runs, one passing and one with a deliberately failing test, in a scratch copy:
    - success prints 5 lines or fewer (AC 3)
    - a failure shows the test name, message and log path and keeps the exit code (AC 4)
    - the log has the header, the full stack trace and `# exit:` (AC 5)
    - logs go to the pipeline folder when `RUNLOG_WORK_ITEM` is set and to `pipeline/logs/` otherwise (AC 6)
    - with 50 logs present, one more run still leaves 50 and the oldest is gone (AC 7)
    - a long excerpt is cut with the `more failures` line
+   - a fake command that sleeps, sent SIGTERM: the path was printed first, the log ends `# exit: killed (SIGTERM)`, and the child is gone
 6. **`test-walls.sh`:** add wrapped variants. The dev agent's wrapped `mvn test` is allowed; the spec agent's wrapped `mvn test` is denied. All existing cases still pass (AC 8, AC 10).
 7. **Real `mvn test`:** run once through `runlog.py` in the repo. The excerpt is 5 lines or fewer and the log is complete.
 8. **One cheap live check** (`claude -p --model haiku`, dev-agent settings, scratch clone):
@@ -122,7 +126,7 @@ Matching PreToolUse hooks run in parallel. The docs do not say which input each 
 
 ## Related ADRs
 
-- None. The hook pattern follows `role-guard.sh`; no new architectural decision.
+- [ADR-0004: Command output goes to a log; the context gets an excerpt](../../adr/0004-command-output-log-and-excerpt.md)
 
 ## Agentic instructions
 
