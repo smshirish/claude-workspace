@@ -31,18 +31,6 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
             SnapshotAwareAccountRepository accountRepository,
             IbkrSnapshotRepository ibkrSnapshotRepository,
             FxRateConfigRepository fxRateConfigRepository,
-            TradeRepository tradeRepository) {
-        this.tradeRepository = tradeRepository;
-        this.accountRepository = accountRepository;
-        this.ibkrSnapshotRepository = ibkrSnapshotRepository;
-        this.fxRateConfigRepository = fxRateConfigRepository;
-        this.ibkrFxRateRepository = null;
-    }
-
-    public PortfolioApplicationService(
-            SnapshotAwareAccountRepository accountRepository,
-            IbkrSnapshotRepository ibkrSnapshotRepository,
-            FxRateConfigRepository fxRateConfigRepository,
             TradeRepository tradeRepository,
             IbkrFxRateRepository ibkrFxRateRepository) {
         this.tradeRepository = tradeRepository;
@@ -56,7 +44,7 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
     public PortfolioView getPortfolio() {
         List<BankAccount> accounts = accountRepository.findLatestPerAccount();
         Optional<IbkrSnapshot> ibkrSnapshot = ibkrSnapshotRepository.findLatest();
-        FxRates fxRates = fxRateConfigRepository.load();
+        FxRates fxRates = fxRateConfigRepository.load().withIbkrRates(ibkrFxRateRepository.findAll());
 
         List<PortfolioView.AccountRow> accountRows = new ArrayList<>();
         BigDecimal accountsSubtotal = BigDecimal.ZERO;
@@ -86,7 +74,7 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
                         position.symbol(), position.description(), position.assetClass(),
                         position.currency(), position.quantity(), position.costBasis(),
                         position.markPrice(), position.positionValue(), position.unrealisedPnl(),
-                        unrealisedPnlChf, position.reportDate(), rate.value(), rate.isFallback()
+                        unrealisedPnlChf, position.reportDate(), rate.value(), rate.isFallback(), rate.date()
                 ));
                 ibkrHoldingsSubtotal = ibkrHoldingsSubtotal.add(positionValueChf);
             }
@@ -98,7 +86,7 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
             pnlRows.add(new PortfolioView.RealisedPnlRow(
                     trade.symbol(), trade.dateTime(), trade.quantity(), trade.tradePrice(),
                     trade.proceeds(), trade.commission(), trade.realisedPnl(),
-                    realisedPnlChf, trade.currency(), rate.value(), rate.isFallback()
+                    realisedPnlChf, trade.currency(), rate.value(), rate.isFallback(), rate.date()
             ));
             realisedPnlSubtotal = realisedPnlSubtotal.add(realisedPnlChf);
         }

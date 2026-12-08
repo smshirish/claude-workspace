@@ -85,8 +85,4 @@ public class PortfolioView {
     public BigDecimal ibkrHoldingsSubtotalChf() { return ibkrHoldingsSubtotalChf; }
     public BigDecimal realisedPnlSubtotalChf() { return realisedPnlSubtotalChf; }
     public BigDecimal grandTotalChf() { return grandTotalChf; }
-
-    public LocalDate fxRateDate() {
-        throw new UnsupportedOperationException("not implemented");
-    }
 }

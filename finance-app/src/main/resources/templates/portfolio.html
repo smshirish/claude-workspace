@@ -88,7 +88,9 @@
                     <td th:text="${row.description()}"></td>
                     <td th:text="${row.assetClass()}"></td>
                     <td th:text="${@fmt.currency(row.currency())}"></td>
-                    <td class="num" th:text="${@fmt.fxRate(row.fxRate())}"></td>
+                    <td class="num">[[${@fmt.fxRate(row.fxRate())}]]<span th:if="${row.fxRateDate() != null}"
+                        class="fx-rate-date" data-testid="portfolio-fx-rate-date"
+                        th:text="${@fmt.date(row.fxRateDate())}"></span></td>
                     <td class="num" th:text="${@fmt.quantity(row.quantity())}"></td>
                     <td class="num" th:text="${@fmt.amount(row.costBasis())}"></td>
                     <td class="num" th:text="${@fmt.amount(row.markPrice())}"></td>
@@ -144,7 +146,9 @@
                     <td class="num" th:text="${@fmt.amount(row.realisedPnl())}"></td>
                     <td class="num" th:text="${@fmt.amount(row.realisedPnlChf())}"></td>
                     <td th:text="${@fmt.currency(row.currency())}"></td>
-                    <td class="num" th:text="${@fmt.fxRate(row.fxRate())}"></td>
+                    <td class="num">[[${@fmt.fxRate(row.fxRate())}]]<span th:if="${row.fxRateDate() != null}"
+                        class="fx-rate-date" data-testid="portfolio-fx-rate-date"
+                        th:text="${@fmt.date(row.fxRateDate())}"></span></td>
                 </tr>
             </tbody>
             <tfoot>

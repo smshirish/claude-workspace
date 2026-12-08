@@ -1,5 +1,6 @@
 package com.finance.app.infrastructure.adapter.out.importing;
 
+import com.finance.app.domain.model.IbkrFxRateMerge;
 import com.finance.app.domain.model.IbkrSnapshot;
 import com.finance.app.domain.model.TradeMerge;
 import com.finance.app.domain.model.importing.ImportDataType;
@@ -12,12 +13,6 @@ public class PortfolioImportTarget implements ImportTarget<IbkrSnapshot> {
     private final IbkrSnapshotRepository repository;
     private final TradeRepository tradeRepository;
     private final IbkrFxRateRepository fxRateRepository;
-
-    public PortfolioImportTarget(IbkrSnapshotRepository repository, TradeRepository tradeRepository) {
-        this.repository = repository;
-        this.tradeRepository = tradeRepository;
-        this.fxRateRepository = null;
-    }
 
     public PortfolioImportTarget(IbkrSnapshotRepository repository, TradeRepository tradeRepository, IbkrFxRateRepository fxRateRepository) {
         this.repository = repository;
@@ -32,6 +27,9 @@ public class PortfolioImportTarget implements ImportTarget<IbkrSnapshot> {
         repository.save(payload);
         if (!payload.trades().isEmpty()) {
             tradeRepository.replaceAll(TradeMerge.addMissing(tradeRepository.findAll(), payload.trades()));
+        }
+        if (!payload.fxRates().isEmpty()) {
+            fxRateRepository.replaceAll(IbkrFxRateMerge.merge(fxRateRepository.findAll(), payload.fxRates()));
         }
     }
 }

@@ -7,6 +7,6 @@ import java.time.LocalDate;
 public record IbkrFxRate(String fromCurrency, String toCurrency, LocalDate date, BigDecimal rate) implements Serializable {
 
     public String pair() {
-        throw new UnsupportedOperationException("not implemented");
+        return fromCurrency + "/" + toCurrency;
     }
 }
