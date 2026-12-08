@@ -52,7 +52,11 @@ How `check` works:
 2. **Existence:**
    - A new type whose `src/main/java/<fqn as path>.java` exists is reported as `entry <fqn>: listed as new but src/main/java/... exists`.
    - An existing type with no such file is reported as `entry <fqn>: listed as existing but has no source file`.
-3. **Read errors** from the Maven log. Each error starts with `[ERROR] <path>.java:[<line>,<col>] <message>`, and javac's `symbol:` and `location:` lines follow it. Lines without `.java:[` are Maven summary lines and are ignored. An error in a `src/main/java` file is always unexplained.
+3. **Read errors** from the Maven log. Each error starts with `[ERROR] <path>.java:[<line>,<col>] <message>`, and javac's `symbol:`/`location:` (or `required:`/`found:`) lines follow it.
+   - Maven prints every error twice: in the `COMPILATION ERROR :` block, where the follow-on lines have no prefix, and again after `Failed to execute goal`, where they start with `[ERROR]   `. The parser strips a leading `[ERROR]` from follow-on lines and de-duplicates errors by `file:line:col`.
+   - Lines without `.java:[` that are not follow-on lines are Maven summary lines and are ignored.
+   - An error in a `src/main/java` file is always unexplained.
+   - Format verified with Maven 3 / compiler plugin 3.13.0 on this project (design review).
 4. **Explain each error.** The test is the first message line:
 
    | Message | Explained when |
@@ -60,12 +64,12 @@ How `check` works:
    | `cannot find symbol`, with `symbol: class X` | X is the simple name of a listed new type |
    | `cannot find symbol`, with `symbol: method m(…)`, `variable m` or `static m` | m is a listed member name of an existing type, or a listed new type's simple name (a static call on it) |
    | `package p does not exist` | p is the package of a listed new type, or a prefix of one |
-   | `constructor X in class … cannot be applied …`, `method m in … cannot be applied …`, `no suitable constructor/method found for m(…)` | X or m is a listed member name of an existing type |
+   | `constructor X in class … cannot be applied to given types;`, `method m in … cannot be applied to given types;`, `no suitable constructor/method found for m(…)` | X or m is a listed member name of an existing type |
    | anything else | never |
 
    Each unexplained error is reported as `<file>:<line>: <message>` (the test file relative to the repo, plus javac's first message line).
 5. **Coverage:**
-   - Every listed new type must be matched by at least one `class X` symbol error.
+   - Every listed new type must be matched by at least one `class X` or `variable X` symbol error (`variable X` is how javac reports a static call such as `X.of(…)` on a missing type).
    - Every listed member of an existing type must be matched by at least one error, by name.
    - Members of new types are not matched (FR-3a).
    - Each unmatched entry is reported as `entry <fqn>[.<member>]: no compile error references it (does it already exist?)`.
@@ -118,15 +122,16 @@ check_missing_types() {
 additions_only() {
   local base="$1" bad
   git add -A
-  bad=$( { git diff --cached --name-status --no-renames "$base" | awk -v pi="$PI_REL/" '$1 != "A" && $1 != "M" || ($2 !~ "^src/main/java/" && index($2, pi) != 1)'
-           git diff --cached --numstat "$base" -- src/main/java | awk '$2 != 0 {print "changed or deleted lines: " $3}'; } )
+  local d=(git diff --cached --relative --no-renames --diff-algorithm=histogram "$base")
+  bad=$( { "${d[@]}" --name-status | awk -v pi="$PI/" '($1 != "A" && $1 != "M") || ($2 !~ "^src/main/java/" && index($2, pi) != 1)'
+           "${d[@]}" --numstat -- src/main/java | awk '$2 != 0 {print "changed or deleted lines: " $3}'; } )
   git reset -q
   [[ -z "$bad" ]] || fail_stage "skeleton changed more than additions under src/main/java:"$'\n'"$bad"
 }
 missing_note() { [[ "$(missing_count)" != 0 ]] && echo "Tests also need the types and members listed in $MISSING_TYPES: create them."; }
 ```
 
-- `PI_REL` is `$PI` relative to the repo root. git paths are repo-relative and the app sits in `finance-app/`, so the implementation uses the prefix from `git rev-parse --show-prefix`, as preflight does.
+- `--relative` gives paths relative to the app directory (`finance-app/`), so they compare directly with `src/main/java/` and `$PI/`. It also hides changes outside the app directory; for dev-agent those are already caught by the `stage-check.sh` backstop in `run_agent`.
 - Changes under `$PI` are the stage's own artifacts (COST, result.json and handoff) and are allowed.
 - A file that ends without a newline, then gains lines, shows as one deleted line. Agents create files with a trailing newline, so we accept this case (see Risks).
 
@@ -161,7 +166,9 @@ When the tests do not compile, `mvn test` would fail anyway, so it is not run.
 ```bash
 stage_skeleton() {
   write_state "skeleton"
-  if [[ "$(missing_count)" == 0 ]]; then
+  local n; n=$(missing_count)
+  [[ "$n" == parse-error ]] && fail_stage "skeleton: $MISSING_TYPES does not parse — run: python3 $MT_TOOL count $MISSING_TYPES"
+  if [[ "$n" == 0 ]]; then
     rm -f "$MISSING_TYPES"
     handoff_log "skeleton skipped: no missing types"
     commit_stage "skeleton: nothing missing for $FEATURE"   # no-op unless an empty file was committed
@@ -179,8 +186,6 @@ stage_skeleton() {
   mark_complete "skeleton"
 }
 ```
-
-A parse error at this point (from a hand-edited file) also reaches the agent branch. To avoid that, the first `if` treats `parse-error` as a failure: `fail_stage "skeleton: $MISSING_TYPES does not parse"`.
 
 The skeleton prompt:
 
@@ -259,7 +264,7 @@ Resuming: a state stopped at `completed: unit_test`, written before this change,
 
 ### `tools/ai/tests/test-missing-types.sh` (new, zero-cost)
 
-Fixtures are pairs of a hand-written `.md` file and a Maven log, made from real javac output once and then trimmed. Checks:
+Fixtures are pairs of a hand-written `.md` file and a Maven log, made from real `mvn -q -B test-compile` output once and then trimmed. The logs keep Maven's duplicated second block, so de-duplication is tested. Checks:
 
 1. A valid list (new record, new interface, an existing class's new method, a new package) explains the matching log: exit 0.
 2. The same list with a syntax error added to the log: exit 1, and the output names `file:line` and the message.
@@ -269,8 +274,9 @@ Fixtures are pairs of a hand-written `.md` file and a Maven log, made from real 
 6. A "new" type whose source file exists, using a temporary `--src` tree: exit 1. An "existing" type with no file: exit 1.
 7. `cannot be applied` and `no suitable method` errors are explained by a listed overload.
 8. Parse errors: a member line before any type line, an unknown kind, and an existing type with no members: exit 2. `count` exits 2.
-9. `count` on an absent file, and on a file with only headings, prints 0.
-10. A log with 150 errors is fully read (no cap in the parser; the pom carries `-Xmaxerrs`).
+9. A static call on a missing new type (`symbol: variable X`) explains and covers that type. Each error appears once in the output although Maven logs it twice.
+10. `count` on an absent file, and on a file with only headings, prints 0.
+11. A log with 150 errors is fully read (no cap in the parser; the pom carries `-Xmaxerrs`).
 
 ### `.claude/orchestration/tests/test-orchestrate.sh`
 
@@ -290,7 +296,7 @@ New cases:
 |---|---|---|
 | 27 | FR-1 order | full run: the calls and commits contain skeleton between unit_test and dev; fix run likewise |
 | 28 | FR-4 skip | no `FAKE_MISSING`: no agent call with stage skeleton, handoff "skeleton skipped", state completed=skeleton |
-| 29 | FR-4/5 pass | `FAKE_MISSING`, compile fixture explained, `FAKE_SKELETON` adds a file: the skeleton call uses Haiku, commit `skeleton: compile skeletons for …`, `missing-types.md` absent at HEAD |
+| 29 | FR-4/5 pass | `FAKE_MISSING`, compile fixture explained, `FAKE_SKELETON` adds a file: the skeleton call uses Haiku and the dev call keeps Sonnet, commit `skeleton: compile skeletons for …`, `missing-types.md` absent at HEAD |
 | 30 | FR-3 | `mvn test` passes after unit_test: exit 1, "must fail before dev" |
 | 31 | FR-3 | tests do not compile, no list: exit 1 |
 | 32 | FR-3a | compile fixture with an unlisted syntax error: exit 1, message names the file:line |
@@ -320,12 +326,13 @@ Existing cases:
 - **javac phases:**
   - Syntax errors stop javac before symbol resolution. The checker then sees only the syntax errors and reports them as unexplained. This is correct: the agent must fix them.
   - The reverse case: a correct list with a cascading error that javac words differently would fail the stage. The message names the error, so a human can widen the table in §2.
-- **Additions-only and diff heuristics:** git can show an insertion before a closing `}` as `-}` `+…` `+}` when the context is ambiguous. That would wrongly fail the stage. Mitigation: use `--diff-algorithm=histogram`, plus a test-orchestrate case that adds a method before a class's last brace. If this still fails in practice, compare line multisets instead of numstat.
+- **Additions-only and diff heuristics:** git can show an insertion before a closing `}` as `-}` `+…` `+}` when the context is ambiguous. That would wrongly fail the stage. Mitigation: `additions_only` uses `--diff-algorithm=histogram`, plus a test-orchestrate case that adds a method before a class's last brace. If this still fails in practice, compare line multisets instead of numstat.
 - **Haiku quality:** a skeleton that does not compile fails the stage. No retry loop is added, to keep the scope small; `--from skeleton` reruns it.
 - **pom change:** `-Xmaxerrs` applies to every build. It is harmless, but `pom.xml` changes in a pipeline item.
 
 ## Related ADRs
 
+- [ADR-0006](../../adr/0006-tests-declare-missing-types.md): unit-test-agent writes tests only; production stubs come from a declared list that the orchestrator checks against javac.
 - [ADR-0005](../../adr/0005-pipeline-workflows.md): workflows are stage lists. Skeleton is added to the lists.
 - [ADR-0004](../../adr/0004-command-output-log-and-excerpt.md): command logs. The orchestrator's own `mvn` calls write `$COMPILE_LOG` directly, not through the hook.
 
