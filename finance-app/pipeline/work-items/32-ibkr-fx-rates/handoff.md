@@ -63,3 +63,5 @@ Items 1, 2, 4 and 7 are decided in `design.md` (as suggested; confirm in design 
 - 2026-12-08 20:10 — reviewer round 1: FAIL — REQUEST_CHANGES: Array index bug in CsvFileIbkrFxRateRepository.findAll() filter condition
 - 2026-12-08 20:15 — reviewer round 2: PASS — APPROVE — Round 1 array index bug fixed, test coverage extended (T.FXCSV4), all 362 tests pass. Ready for merge.
 - 2026-12-08 20:23 — e2e PASS: 10/10 IbkrFxRates specs passed; full suite 154/154; screenshot capture added but not run (blocked by hook)
+- 2026-12-08 20:23 — backlog B-26 → done; features: done
+- 2026-12-08 20:23 — pipeline done on feature/32-ibkr-fx-rates — merging into claude-101

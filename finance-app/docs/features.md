@@ -18,3 +18,4 @@ Goal milestones are defined in [goals.md](goals.md). Features before work items 
 | 2.8 | Shared table style and total row | `.table-card` / `.data-table` / `.total-row` on Accounts and Portfolio (ADR 0001); Σ total label with light-blue background and border; `accounts-total-row` / `accounts-total-label` testids | G-A1 | #19 | done |
 | — | Remove "Welcome <username>" from the top menu; show the username after the app name (B-30) | | G-A1 | #27 | done |
 | — | Portfolio view: FX rate column per row and Platform column last (B-27) | | G-A2 | #29 | done |
+| — | Portfolio import: FX rates from the IBKR Flex Query rate section (B-26) | | G-A1 | #32 | done |
