@@ -10,7 +10,7 @@
 - [x] Requirements
 - [x] Requirements review
 - [x] Design
-- [ ] Design review
+- [x] Design review
 - [ ] Implementation
 - [ ] Tests
 - [ ] E2E
@@ -41,7 +41,7 @@ Items 1, 2, 4 and 7 are decided in `design.md` (as suggested; confirm in design 
 
 ## Next
 
-- Design review.
+- Implementation (unit tests, then production code per .claude/rules/dev.md).
 
 ## Notes
 
@@ -55,3 +55,5 @@ Items 1, 2, 4 and 7 are decided in `design.md` (as suggested; confirm in design 
 - 2026-12-08 19:45 — spec PASS: Requirements for IBKR FX rates written; 7 open items recorded in handoff.md
 - 2026-12-08 19:45 — requirements_review PASS: Requirements approved as-is; well-scoped to request with appropriate defensive details and clear acceptance criteria.
 - 2026-12-08 19:48 — design PASS: Design: RATE section parsed in IbkrFlexQueryPlugin for FxRates.yaml pairs, merged into ibkr-fx-rates.csv on confirm, overlaid on fx-rates.json in FxRates with rate date shown in Portfolio
+- 2026-12-08 20:00 — design_review PASS: Design approved as written; comprehensive, correct, and well-aligned with all 13 requirements. Test approach covers all acceptance criteria and edge cases.
+- 2026-12-08 19:50 — design_review PASS: Design approved as written. Comprehensive, correct, and well-aligned with all 13 requirements and acceptance criteria. Test approach covers all edge cases and error paths.
