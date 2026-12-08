@@ -30,7 +30,7 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-25 | Dev container: `postStartCommand` in `.devcontainer/devcontainer.json` installs only `glab`; check whether `gh` (GitHub CLI) is installed at startup and add it to the same check (`command -v gh || apt-get install -y gh`) if missing. Was on deleted local branch `feature/14-devpod-git-clis` (#14) | process | tech-debt | open | |
 | B-29 | Accounts screen still has its own import function; remove it, since the Import menu now handles account import (#22) | G-A1 | tech-debt | open | |
 | B-33 | Move test scripts into dedicated `tests/` folders, like `.claude/orchestration/tests/` (#25): `.claude/hooks/test-runlog.sh` + `fixtures/`, `.claude/orchestration/hooks/test-walls.sh`, `tools/ai/test-status-wiring.sh`; fix their relative paths and the docs that name them | process | tech-debt | done | |
-| B-34 | Check impact of the new skeleton step (#26) on the agentic workflow and its documentation | G-C1 | tech-debt | open | |
+| B-34 | Check impact of the new skeleton step (#26) on the agentic workflow and its documentation | G-C1 | tech-debt | in-progress | |
 | B-15 | Agentic redesign for documentation organization | process | process | in-progress | #8 |
 | B-7 | Extract ADRs from archived work items under `archive/` (agents ignore the archive by default) | process | process | open | |
 | B-13 | Mobile dev loop via Azure | G-B3 | process | open | |
