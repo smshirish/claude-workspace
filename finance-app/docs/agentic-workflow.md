@@ -128,6 +128,7 @@ cd finance-app
 - `--item <issue#>` is required. The request is read from `docs/work-items/<id>/request.md`, or copied there from `pipeline/REQUEST_<Feature>.md`.
 - If `docs/work-items/<id>/design.md` already exists, the Spec stage is skipped and the pipeline starts at Unit Test.
 - Prerequisites for the E2E stage are the same as manual E2E runs: nothing else needs to be running beforehand — the E2E Agent starts the backend itself (`mvn spring-boot:run`, per `rules/e2e.md`).
+- During the `merge` stage, `workflow-state.json` also names the step in progress in `step` (`status-done`, `commit`, `push-branch`, `update-claude-101`, `merge`, `push-claude-101`); a finished run records the `claude-101` merge commit in `merge_commit`. Set `WORKFLOW_STATE_LOG=<file>` to keep every state written.
 - On any halt, `pipeline/work-items/<id>/workflow-state.json` still reflects the last attempted stage, and `pipeline/.last_<role>.json` holds that role's full transcript for debugging.
 
 **Flags** (see `archive/docs/REQUEST_WorkflowImprovements.md`):

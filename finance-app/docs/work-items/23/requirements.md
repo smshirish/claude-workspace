@@ -54,6 +54,12 @@ Out of scope: work-item folder and branch naming (B-22); status for interactive 
 - The run is marked done (workflow state `done`) only after the merge script succeeds.
 - If the merge script fails, the step fails (`fail_stage`), the run is not done, and a re-run resumes at the merge step without repeating E2E.
 
+**FR-10 workflow state shows the merge step's progress**
+- While the merge stage runs, `workflow-state.json` names the step in progress: done status set, "pipeline complete" commit, branch push, `claude-101` update, merge, `claude-101` push.
+- A failed merge stage leaves the state at the step that failed.
+- A finished run's state records the merge commit on `claude-101`.
+- Outside the merge stage the step is empty.
+
 ## Acceptance criteria
 
 1. features.md has a Status column; all current rows are `done`; intro text updated.
@@ -66,6 +72,7 @@ Out of scope: work-item folder and branch naming (B-22); status for interactive 
 8. In the scratch clone, a run that passes E2E ends with `origin/claude-101` holding a `Merge feature/<F> (#<n>) into claude-101` commit whose second parent is the branch tip, including the done status; the checkout is still on the feature branch and workflow state is `done`.
 9. In the scratch clone, with a conflicting commit on `origin/claude-101`, the merge step fails: exit 1, `origin/claude-101` unchanged, checkout still on the feature branch, no leftover worktree, state `failed` at `merge`. After the conflict is removed, a plain re-run (no `--from`) resumes at `merge` and succeeds without running E2E.
 10. Running the merge script again on a merged branch exits 0 and creates no commit.
+11. In the scratch clone, the failed merge of AC 9 leaves state `step` = `merge`; the successful re-run leaves `step` empty and `merge_commit` equal to origin `claude-101`'s merge commit. Every step is written in order during the run (checked with a state-history log).
 
 ## Open items
 

@@ -40,6 +40,7 @@
 - Requirements FR-8/FR-9, AC 8–10; requirements review and design review addenda (APPROVE with changes, applied).
 - New `tools/ai/merge_branch.sh` (temporary worktree, ff-only update of `claude-101`, `--no-ff` merge, idempotent); new `merge` stage in `orchestrate.sh`; CLAUDE.md and `docs/agentic-workflow.md` updated (automatic merge replaces "no automatic merge").
 - Verification: `test-status-wiring.sh` PASS, 45 checks (adds conflict → fail at `merge` with origin unchanged, resume without E2E, merge content, re-run no-op). `bash -n` OK; `test-walls.sh` 85 passed, 0 failed.
+- Progress in workflow state (FR-10, AC 11): `step` names the merge sub-step in progress (kept on failure), `merge_commit` records the merge once done; `merge_branch.sh` reports steps with `MERGE_STEPS=1`; optional `WORKFLOW_STATE_LOG`. `test-status-wiring.sh` PASS, 48 checks; `test-walls.sh` 85 passed.
 
 ## Next
 

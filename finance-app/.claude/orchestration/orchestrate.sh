@@ -129,17 +129,24 @@ STATUS_FILES=(docs/backlog.md docs/features.md)
 # --- State ---
 # workflow-state.json: {feature, branch, stage, attempt, max_attempts,
 #   completed (last stage committed as PASS, "" if none), status
-#   (running|failed|escalated|done), head (HEAD sha when written)}
-COMPLETED=""; STATUS=""; CUR_STAGE=""; CUR_ATTEMPT=0
+#   (running|failed|escalated|done), head (HEAD sha when written),
+#   step (merge stage progress, "" elsewhere), merge_commit (claude-101 merge sha once done)}
+# WORKFLOW_STATE_LOG=<file> (optional) appends every state written, one JSON line each.
+COMPLETED=""; STATUS=""; CUR_STAGE=""; CUR_ATTEMPT=0; STEP=""; MERGE_COMMIT=
 
 state_get() { [[ -f "$STATE_FILE" ]] && jq -r ".$1 // empty" "$STATE_FILE" || true; }
 
 write_state() {
+  [[ "$1" == "$CUR_STAGE" ]] || STEP=""
   CUR_STAGE="$1"; CUR_ATTEMPT="${2:-0}"; STATUS="${3:-running}"
   jq -n --arg f "$FEATURE" --arg s "$CUR_STAGE" --argjson a "$CUR_ATTEMPT" --arg b "$BRANCH" \
-    --arg c "$COMPLETED" --arg st "$STATUS" --arg h "$(git rev-parse HEAD)" \
-    '{feature:$f, stage:$s, attempt:$a, max_attempts:'"$MAX_ATTEMPTS"', branch:$b, completed:$c, status:$st, head:$h}' > "$STATE_FILE"
+    --arg c "$COMPLETED" --arg st "$STATUS" --arg h "$(git rev-parse HEAD)" --arg p "$STEP" --arg m "$MERGE_COMMIT" \
+    '{feature:$f, stage:$s, attempt:$a, max_attempts:'"$MAX_ATTEMPTS"', branch:$b, completed:$c, status:$st, head:$h, step:$p, merge_commit:$m}' > "$STATE_FILE"
+  [[ -z "${WORKFLOW_STATE_LOG:-}" ]] || jq -c . "$STATE_FILE" >> "$WORKFLOW_STATE_LOG"
 }
+
+# FR-10: record progress inside a stage (merge only) without changing stage, attempt or status.
+write_step() { STEP="$1"; write_state "$CUR_STAGE" "$CUR_ATTEMPT" "$STATUS"; }
 
 mark_complete() { COMPLETED="$1"; write_state "$1" "$CUR_ATTEMPT" "running"; }
 escalate()      { log "$*"; write_state "$CUR_STAGE" "$CUR_ATTEMPT" "escalated"; handoff_log "$CUR_STAGE ESCALATED: ${1%%$'\n'*}"; exit 2; }
@@ -543,13 +550,24 @@ Write $RESULT_FILE as {\"stage\":\"e2e\",\"result\":\"PASS|FAIL\",\"summary\":\"
 # claude-101 via $MERGE_TOOL. The run is done only once the merge is pushed; on failure a re-run resumes here.
 stage_merge() {
   write_state "merge"
+  write_step status-done
   set_item_status done
   handoff_log "pipeline done on $BRANCH — merging into claude-101"
+  write_step commit
   commit_stage "docs: pipeline complete for $FEATURE (#$ITEM)"
-  local out
-  out=$("$MERGE_TOOL" "$BRANCH" "$ITEM" 2>&1) || fail_stage "merge into claude-101 failed: $out
+  # The script prints "step: <name>" before each of its steps (FR-10); its exit code arrives as "rc:<n>".
+  local line out="" rc=1
+  while IFS= read -r line; do
+    case "$line" in
+      "step: "*) write_step "${line#step: }" ;;
+      rc:*)      rc="${line#rc:}" ;;
+      *)         out+="${out:+$'\n'}$line" ;;
+    esac
+  done < <(MERGE_STEPS=1 "$MERGE_TOOL" "$BRANCH" "$ITEM" 2>&1; echo "rc:$?")
+  (( rc == 0 )) || fail_stage "merge into claude-101 failed: $out
 Fix it (e.g. merge claude-101 into $BRANCH, resolve, commit), then re-run: $0 $FEATURE --item $ITEM"
   log "$out"
+  MERGE_COMMIT=$(git rev-parse claude-101)
   write_state "done" 0 "done"
 }
 

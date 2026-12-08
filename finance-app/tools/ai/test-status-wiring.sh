@@ -91,17 +91,20 @@ git -C "$C2" config user.name test; git -C "$C2" config user.email test@example.
 sed -i 's/| Test feature 99 |/| Test feature 99 (edited) |/' "$C2/docs/backlog.md"
 git -C "$C2" commit -qam "conflicting edit"; git -C "$C2" push -q origin claude-101
 ORIGIN_C=$(git -C "$TMP/origin.git" rev-parse claude-101)
-set +e; out=$($ORCH T99 --item 99 --from e2e --force 2>&1); rc=$?; set -e
+SL="$TMP/state.log"
+set +e; out=$(WORKFLOW_STATE_LOG="$SL" $ORCH T99 --item 99 --from e2e --force 2>&1); rc=$?; set -e
 [[ $rc == 1 ]] || fail "merge conflict exits 1 (got $rc): $out"; ok
 grep -q 'conflicts' <<<"$out" || fail "message names the conflict: $out"; ok
 [[ $(git -C "$TMP/origin.git" rev-parse claude-101) == "$ORIGIN_C" ]] || fail "origin claude-101 unchanged on conflict"; ok
 [[ $(git branch --show-current) == feature/T99 ]] || fail "still on feature/T99 after conflict"; ok
 [[ $(git worktree list | wc -l) == 1 ]] || fail "no leftover worktree"; ok
 [[ $(jq -r '.stage + "/" + .status' pipeline/work-items/99/workflow-state.json) == merge/failed ]] || fail "state failed at merge"; ok
+[[ $(jq -r .step pipeline/work-items/99/workflow-state.json) == merge ]] || fail "AC 11: failed state names step merge"; ok
 
 git -C "$C2" revert --no-edit HEAD >/dev/null; git -C "$C2" push -q origin claude-101
 calls=$(wc -l < "$STUB_CALLS")
-out=$($ORCH T99 --item 99 2>&1) || fail "resume at merge: $out"
+: > "$SL"
+out=$(WORKFLOW_STATE_LOG="$SL" $ORCH T99 --item 99 2>&1) || fail "resume at merge: $out"
 [[ $(wc -l < "$STUB_CALLS") == "$calls" ]] || fail "resume runs no agent (no E2E repeat)"; ok
 grep -q "starting at stage 'merge'" <<<"$out" || fail "plain re-run starts at merge: $out"; ok
 [[ $(git branch --show-current) == feature/T99 ]] || fail "still on feature/T99 after merge"; ok
@@ -112,6 +115,10 @@ O=$(git -C "$TMP/origin.git" rev-parse claude-101)
 [[ $(git -C "$TMP/origin.git" rev-parse "$O^2") == $(git rev-parse feature/T99) ]] || fail "merge 2nd parent is branch tip"; ok
 [[ $(git -C "$TMP/origin.git" rev-parse feature/T99) == $(git rev-parse feature/T99) ]] || fail "branch pushed before merge"; ok
 git -C "$TMP/origin.git" show "$O:$APP/docs/features.md" | grep -qxF '| — | Test feature 99 | | G-T | #99 | done |' || fail "merge carries done status"; ok
+# AC 11: progress recorded step by step; done state names the merge commit
+steps=$(jq -r 'select(.stage == "merge" and .step != "") | .step' "$SL" | uniq | tr '\n' ' ')
+[[ $steps == "status-done commit push-branch update-claude-101 merge push-claude-101 " ]] || fail "AC 11: step order: $steps"; ok
+[[ $(jq -r '.step + "/" + .merge_commit' pipeline/work-items/99/workflow-state.json) == "/$O" ]] || fail "AC 11: done state has merge_commit, no step"; ok
 
 # AC 10: re-running the merge script is a no-op
 out=$(tools/ai/merge_branch.sh feature/T99 99 2>&1) || fail "merge script re-run: $out"

@@ -120,6 +120,22 @@ Fix it (e.g. merge claude-101 into $BRANCH and resolve the conflict, then commit
 - After a successful merge the tree is clean: handoff was committed before the merge and workflow-state is gitignored.
 - The final log line says the branch is merged instead of "merge yourself".
 
+### Merge-step progress in workflow state (FR-10)
+
+`workflow-state.json` gains two fields, written by every `write_state`:
+
+| Field | Value |
+|---|---|
+| `step` | merge stage only: `status-done`, `commit`, `push-branch`, `update-claude-101`, `merge`, `push-claude-101`; `""` elsewhere |
+| `merge_commit` | sha of the merge commit on `claude-101` once the run is done; `""` before |
+
+- `write_state` clears `step` when the stage changes; `write_step <name>` sets it and rewrites the state with the current stage, attempt and status. `fail_stage` keeps it, so a failed state names the failing step.
+- `stage_merge` calls `write_step status-done` and `write_step commit` before its own two actions.
+- The script's steps happen inside `merge_branch.sh`. With `MERGE_STEPS=1` it prints `step: <name>` on stdout before each of `push-branch`, `update-claude-101`, `merge` (skipped when already merged) and `push-claude-101`. The orchestrator reads its output line by line: a `step:` line calls `write_step`, other lines are collected for the log or the failure message, and a final `rc:<n>` line carries the exit code. Without `MERGE_STEPS` the script's output is unchanged, so manual use is unaffected.
+- On success: `merge_commit=$(git rev-parse claude-101)` (the script has just pushed it), then `write_state done`.
+- `WORKFLOW_STATE_LOG=<file>` (optional) appends every state written, one JSON line each. Tests use it to check step order; it is also a debugging aid. Unset, nothing changes.
+- `load_state` ignores both fields: resume still uses `completed` and `status`; the merge script is idempotent, so a re-run restarts the stage from `status-done`.
+
 ## Test approach
 
 `tools/ai/test-status-wiring.sh` is self-contained. It exits non-zero on the first failure and prints `PASS: <n> checks`. It does not touch the real repo.
@@ -156,6 +172,7 @@ Fix it (e.g. merge claude-101 into $BRANCH and resolve the conflict, then commit
    - Before the end path, a second clone of the scratch origin pushes a commit to `claude-101` that edits the `#99` backlog row, so the merge conflicts. Step 6's run then fails at `merge` (AC 9): exit 1, origin `claude-101` unchanged, still on `feature/T99`, one worktree, state `failed`/`merge`.
    - The second clone pushes `git revert` of that commit. A plain re-run resumes at `merge` (the stub `claude` counts its calls; the count must not change) and merges; local `claude-101` is fast-forwarded first. Step 6's assertions then run against the first "pipeline complete" commit, plus AC 8 on origin `claude-101`.
    - `merge_branch.sh feature/T99 99` again: exit 0, origin `claude-101` unchanged (AC 10).
+9. **Progress (AC 11):** the merge runs set `WORKFLOW_STATE_LOG`. The failed run's state has `step=merge`. The re-run's state has `step=""` and `merge_commit` = origin `claude-101`; the log's merge-stage steps read `status-done commit push-branch update-claude-101 merge push-claude-101` in that order.
 
 Risk: the e2e stage's wall check (`stage-check.sh`) runs against the stub's writes. The stub writes only `result.json` under `pipeline/work-items/99/`, which the orchestrator expects. If the walls reject it, the test writes the result file from the stub through the same path the real agent uses. This is verified during implementation.
 

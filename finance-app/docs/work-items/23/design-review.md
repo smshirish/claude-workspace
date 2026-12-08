@@ -33,3 +33,15 @@ Checked, no change:
 - **Idempotency:** the ancestor check skips the merge; status scripts and `commit_stage` already no-op on a re-run.
 - **Agent deny rules** (`git merge*`, `git push*`) unchanged: only the orchestrator process runs the script.
 - **No ADR:** this reverses the "no automatic merge" default in `docs/agentic-workflow.md` §4/§7, which is updated in place; the decision and its reason are recorded in the requirements review.
+
+## Addendum: merge-step progress (2026-12-08)
+
+**Verdict:** APPROVE with changes (applied to `design.md`)
+
+1. **Script reports its own steps:** the orchestrator cannot see inside `merge_branch.sh`. The first draft set the state to `merge` only before calling it, so a rejected push and a conflict looked the same. The script now prints `step:` lines (opt-in with `MERGE_STEPS=1`, so manual output is unchanged), read as they arrive.
+2. **Exit code through the read loop:** reading the output in a `while read` loses the script's exit status; it is passed as a final `rc:` line instead of relying on `PIPESTATUS` in a process substitution.
+3. **Testing intermediate states:** the end state alone cannot show order. `WORKFLOW_STATE_LOG` records each write; it is off by default.
+
+Checked, no change:
+- **Resume** still keys on `completed`/`status`; `step` is display only.
+- **`bin/status.sh`** reads committed handoff files, not the gitignored state; unchanged.

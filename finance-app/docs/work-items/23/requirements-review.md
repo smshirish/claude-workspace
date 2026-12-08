@@ -32,3 +32,13 @@ Request: the last step before the change is marked done pushes the branch and me
 Considered, not changed:
 - **Pull request instead of a direct merge:** `gh` is not authenticated and earlier items were merged directly into `claude-101`; out of scope.
 - **Squash merge:** existing history uses `--no-ff` merges; kept.
+
+## Addendum: merge-step progress in workflow state (2026-12-08)
+
+Request: the new merge steps are recorded in the workflow state, so it is visible where the workflow is. Added FR-10 and AC 11.
+
+**Verdict:** APPROVE with changes (applied).
+
+1. **One `step` field, not new stages:** the push and merge sub-steps are one resumable unit (the script is idempotent), so they stay inside the `merge` stage; a `step` field shows progress without changing resume or `--from`.
+2. **Failure keeps the step:** the reason a merge failed (conflict vs rejected push) is visible from the state alone, without reading the log.
+3. **Record the result:** a done state names the merge commit, so the state alone says where the work landed.
