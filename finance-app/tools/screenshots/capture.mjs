@@ -429,6 +429,26 @@ async function captureFeatureL(page) {
   await shot(page, dir, '03_accounts_empty_state.png');
 }
 
+async function captureFeatureM(page) {
+  const dir = path.join(OUT_DIR, 'M_portfolio_fx_platform_columns');
+  ensureDir(dir);
+  console.log('\n[M] Portfolio FX rate and Platform columns');
+
+  const { file, cleanup } = writeTempCsv([
+    '"Open Positions","Header","Symbol","Description","Asset Class","Currency","Quantity","Cost Basis","Mark Price","Position Value","FIFO Unrealized P&L","Report Date"',
+    '"Open Positions","Data","AAPL","Apple Inc","STK","USD","10","1400.00","150.00","1500.00","100.00","2026-11-30"',
+    '"Trades","Header","Symbol","Date/Time","Quantity","T. Price","Proceeds","Comm/Fee","FIFO Realized P&L","Currency"',
+    '"Trades","Data","AAPL","2026-11-15 10:30:00","-5","155.00","775.00","-1.00","74.00","USD"',
+  ].join('\n'));
+  await page.goto(`${BASE_URL}/import`);
+  await page.setInputFiles('[data-testid="import-file-input"]', file);
+  await page.click('[data-testid="import-upload-button"]');
+  await page.click('[data-testid="import-confirm-button"]');
+  await page.waitForURL(/\/portfolio/);
+  cleanup();
+  await shot(page, dir, '01_portfolio_fx_rate_and_platform.png');
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 const browser = await chromium.launch({ headless: true });
@@ -454,6 +474,7 @@ await captureFeatureI(page);
 await captureAccountImport(page);
 await captureFeatureK(page);
 await captureFeatureL(page);
+await captureFeatureM(page);
 
 await browser.close();
 console.log(`\nDone. Screenshots saved to: ${OUT_DIR}`);
