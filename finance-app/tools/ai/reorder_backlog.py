@@ -9,7 +9,10 @@
       (lowest priority). Prints the new ID.
   reorder_backlog.py status (B-<n> | --issue N) STATUS [--set-issue N]
       Set Status. done/dropped rows move to the Done / dropped table;
-      open/in-progress rows move back to Open. Prints the row ID.
+      open/in-progress rows move back to Open; a row that stays in its table
+      keeps its position. Prints the row ID.
+  reorder_backlog.py show --issue N
+      Print "<ID> <type> <status>" of the one row for issue N (read-only).
 
 Cells are read from the right-hand end of a row, since item text may contain '|'.
 Global option --file PATH (default: docs/backlog.md next to this repo's tools/).
@@ -91,24 +94,34 @@ def cmd_add(args):
     print(row.id)
 
 
+def find_one(rows, row_id=None, issue=None):
+    """The single row with this ID or issue number; exit 1 on 0 or >1 matches."""
+    match = (lambda r: r.id == row_id) if row_id else (lambda r: r.issue == f"#{issue}")
+    hits = [r for r in rows if match(r)]
+    if len(hits) != 1:
+        sys.exit(f"Expected 1 row for {row_id or '#' + str(issue)}, found {len(hits)}")
+    return hits[0]
+
+
 def cmd_status(args):
     lines, open_rows, done_rows = load(args.file)
-    if args.id:
-        match = lambda r: r.id == args.id
-    else:
-        match = lambda r: r.issue == f"#{args.issue}"
-    hits = [r for r in open_rows + done_rows if match(r)]
-    if len(hits) != 1:
-        sys.exit(f"Expected 1 row for {args.id or '#' + str(args.issue)}, found {len(hits)}")
-    row = hits[0]
+    row = find_one(open_rows + done_rows, args.id, args.issue)
+    in_done = any(r is row for r in done_rows)
     row.status = args.new_status
     if args.set_issue:
         row.issue = f"#{args.set_issue}"
-    open_rows = [r for r in open_rows if r is not row]
-    done_rows = [r for r in done_rows if r is not row]
-    (done_rows if row.status in CLOSED else open_rows).append(row)
+    if (row.status in CLOSED) != in_done:  # belongs in the other table: move it
+        open_rows = [r for r in open_rows if r is not row]
+        done_rows = [r for r in done_rows if r is not row]
+        (done_rows if row.status in CLOSED else open_rows).append(row)
     save(args.file, lines, open_rows, done_rows)
     print(row.id)
+
+
+def cmd_show(args):
+    _, open_rows, done_rows = load(args.file)
+    row = find_one(open_rows + done_rows, issue=args.issue)
+    print(row.id, row.type, row.status)
 
 
 def main():
@@ -133,6 +146,10 @@ def main():
     s.add_argument("new_status", choices=STATUSES)
     s.add_argument("--set-issue", type=int, help="also set the Issue cell")
     s.set_defaults(fn=cmd_status)
+
+    sh = sub.add_parser("show")
+    sh.add_argument("--issue", type=int, required=True)
+    sh.set_defaults(fn=cmd_show)
 
     args = ap.parse_args()
     (getattr(args, "fn", None) or cmd_reorder)(args)

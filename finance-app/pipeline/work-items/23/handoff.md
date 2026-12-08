@@ -11,8 +11,8 @@
 - [x] Requirements review
 - [x] Design
 - [x] Design review
-- [ ] Implementation
-- [ ] Verification
+- [x] Implementation
+- [x] Verification
 - [ ] Done (merged into claude-101)
 
 ## Open items
@@ -27,7 +27,13 @@
 - `requirements.md` FR-1..FR-7, acceptance criteria 1–7.
 - Requirements review APPROVE with 4 changes applied (`requirements-review.md`).
 
+## Verification (2026-12-08)
+
+- `tools/ai/test-status-wiring.sh`: PASS, 28 checks (AC 2–6; scratch clone, stub claude/mvn, scratch origin).
+- `bash -n orchestrate.sh`: OK. `test-walls.sh`: 85 passed, 0 failed (AC 7).
+- Found during implementation: `reorder_backlog.py status` moved a row that stayed in its table (fixed; position now kept); importing `reorder_backlog` wrote `tools/ai/__pycache__`, which `git add -A` would commit (fixed: `sys.dont_write_bytecode`).
+
 ## Next
 
-- Implementation per `docs/work-items/23/design.md`, in order: `reorder_backlog.py` (position fix, `show`), `features.md` Status column, `features_status.py`, `orchestrate.sh` wiring, `tools/ai/test-status-wiring.sh`.
-- Verification: run the test script, `bash -n orchestrate.sh`, `test-walls.sh`. Then merge into claude-101.
+- Merge into claude-101; set B-32 to `done` (`python3 tools/ai/reorder_backlog.py status B-32 done`).
+- Create GitHub issue #23 once `gh` is authenticated.

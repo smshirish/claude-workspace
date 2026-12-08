@@ -119,6 +119,9 @@ STATE_FILE="$PI/workflow-state.json"
 RESULT_FILE="$PI/result.json"
 SPEC_DOCS="$REQ_FILE and $DESIGN_FILE (plus any ADRs linked from $DESIGN_FILE under docs/adr/)"
 BRANCH="feature/${FEATURE}"
+BACKLOG_TOOL="tools/ai/reorder_backlog.py"     # backlog row status (looked up by issue number)
+FEATURES_TOOL="tools/ai/features_status.py"    # features.md row status (feature/bug items only)
+STATUS_FILES=(docs/backlog.md docs/features.md)
 
 # --- State ---
 # workflow-state.json: {feature, branch, stage, attempt, max_attempts,
@@ -178,7 +181,7 @@ resolve_request() {
 
 preflight() {
   local errs=() t
-  for t in claude jq mvn git; do command -v "$t" >/dev/null || errs+=("'$t' not on PATH"); done
+  for t in claude jq mvn git python3; do command -v "$t" >/dev/null || errs+=("'$t' not on PATH"); done
   git config user.name  >/dev/null || errs+=("git user.name not set — run: git config user.name \"<name>\"")
   git config user.email >/dev/null || errs+=("git user.email not set — run: git config user.email \"<email>\"")
   # This item's artifacts ($PI/) and top-level pipeline/ debris are orchestrator-owned; anything else,
@@ -199,6 +202,9 @@ preflight() {
     [[ "${REVIEW_MODEL[$r]}" != "${PRODUCER_MODEL[$r]}" ]] || \
       errs+=("$r would review on the model that produced the artifact (${REVIEW_MODEL[$r]}) — set a different REVIEW_MODEL[$r]")
   done
+  local row
+  row=$(python3 "$BACKLOG_TOOL" show --issue "$ITEM" 2>&1) || \
+    errs+=("docs/backlog.md needs exactly one row with Issue #$ITEM ($row) — add it: python3 $BACKLOG_TOOL add ... --issue $ITEM")
   if [[ "$1" == "spec" ]] && ! resolve_request; then
     errs+=("no request file — write $REQUEST_DOC or $PIPELINE/REQUEST_${FEATURE}.md (e.g. via requirements-agent)")
   fi
@@ -241,16 +247,32 @@ handoff_log() {
   printf -- '- %s — %s\n' "$(date '+%Y-%m-%d %H:%M')" "$*" >> "$HANDOFF_FILE"
 }
 
+# Backlog row + features.md row for this item: in-progress (start) or done (after E2E).
+# One handoff line per change (FR-7). On error both files are restored and the stage fails (no partial commit).
+set_item_status() {
+  local b="" f="" fs; fs=$([[ "$1" == done ]] && echo done || echo start)
+  if b=$(python3 "$BACKLOG_TOOL" status --issue "$ITEM" "$1" 2>&1) && f=$(python3 "$FEATURES_TOOL" "$fs" "$ITEM" 2>&1); then
+    handoff_log "backlog $b → $1; features: $f"
+  else
+    git checkout -q -- "${STATUS_FILES[@]}"
+    fail_stage "status update ($1) failed: ${f:-$b}${2:+
+$2}"
+  fi
+}
+
 # Commit the item's start files (spec start only) and push, so the branch is visible to bin/status.sh
-# before any paid stage. Only these two paths are committed; pre-flight already rejected other dirt.
+# before any paid stage. Only request, handoff, backlog and features are committed; pre-flight already rejected other dirt.
 start_publish() {
   if [[ "$START" == spec ]]; then
     [[ -n "$REQUEST_FILE" ]] || resolve_request
     [[ "$REQUEST_FILE" == "$REQUEST_DOC" ]] || { cp "$REQUEST_FILE" "$REQUEST_DOC"; REQUEST_FILE="$REQUEST_DOC"; }
     handoff_log "work item started on $BRANCH"
-    git add -- "$REQUEST_DOC" "$HANDOFF_FILE"
-    if ! git diff --cached --quiet -- "$REQUEST_DOC" "$HANDOFF_FILE"; then
-      git commit -q -m "docs: start $FEATURE (#$ITEM)" -- "$REQUEST_DOC" "$HANDOFF_FILE"
+    CUR_STAGE="spec"
+    set_item_status in-progress
+    local files=("$REQUEST_DOC" "$HANDOFF_FILE" "${STATUS_FILES[@]}")
+    git add -- "${files[@]}"
+    if ! git diff --cached --quiet -- "${files[@]}"; then
+      git commit -q -m "docs: start $FEATURE (#$ITEM)" -- "${files[@]}"
       log "committed start files"
     fi
   fi
@@ -566,6 +588,9 @@ for (( i = $(stage_index "$START"); i < ${#STAGES[@]}; i++ )); do
   [[ -n "$ONLY" ]] && { log "stage '$ONLY' complete"; exit 0; }
 done
 
+CUR_STAGE="e2e"
+set_item_status done "E2E passed; set the status by hand (no need to re-run the paid E2E stage):
+  python3 $BACKLOG_TOOL status --issue $ITEM done && python3 $FEATURES_TOOL done $ITEM && git commit -am \"docs: pipeline complete for $FEATURE (#$ITEM)\""
 write_state "done" 0 "done"
 handoff_log "pipeline done on $BRANCH — ready for human merge"
 commit_stage "docs: pipeline complete for $FEATURE (#$ITEM)"
