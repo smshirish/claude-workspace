@@ -39,7 +39,7 @@
 
 ## Notes
 
-None.
+- E2E runs in a sandbox: the app is on port 8090 (local, uncommitted `app.env` override), with an empty data folder. Port 8080 is another instance: do not use or stop it.
 
 ## Pipeline log
 
@@ -56,3 +56,4 @@ None.
 - 2026-12-25 20:44 — skeleton PASS (finished by hand): the two changed lines in AccountApplicationService and IbkrTrade rewritten as additions; stage checks rerun
 - 2026-12-25 21:00 — dev PASS (attempt 1): mvn test: 434 tests, 0 failures; no skeleton stubs remain in src/main/java
 - 2026-12-25 21:04 — reviewer round 1: PASS — APPROVE — All requirements met, design followed precisely, edge cases handled, production-ready.
+- 2026-12-25 21:12 — e2e PASS: 7/7 passed (E2E-9 legacy fixture covered by unit/MockMvc tests)
