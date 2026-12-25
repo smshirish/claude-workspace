@@ -1,9 +1,13 @@
 package com.finance.app.domain.model;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 public class PortfolioView {
 
@@ -27,6 +31,10 @@ public class PortfolioView {
         ) {
             this(symbol, description, assetClass, currency, quantity, costBasis, markPrice,
                     positionValue, unrealisedPnl, unrealisedPnlChf, reportDate, fxRate, fxFallback, null);
+        }
+
+        public BigDecimal positionValueChf() {
+            return positionValue.multiply(fxRate).setScale(2, RoundingMode.HALF_UP);
         }
     }
 
@@ -80,6 +88,12 @@ public class PortfolioView {
 
     public List<AccountRow> accountRows() { return accountRows; }
     public List<IbkrHoldingRow> ibkrHoldingRows() { return ibkrHoldingRows; }
+    /** Latest report date among the IBKR holdings; empty when there are none. */
+    public Optional<LocalDate> holdingsAsOf() {
+        return ibkrHoldingRows.stream().map(IbkrHoldingRow::reportDate)
+                .filter(Objects::nonNull).max(Comparator.naturalOrder());
+    }
+
     public List<RealisedPnlRow> realisedPnlRows() { return realisedPnlRows; }
     public BigDecimal accountsSubtotalChf() { return accountsSubtotalChf; }
     public BigDecimal ibkrHoldingsSubtotalChf() { return ibkrHoldingsSubtotalChf; }

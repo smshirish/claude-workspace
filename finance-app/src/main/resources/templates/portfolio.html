@@ -61,27 +61,57 @@
         <div th:if="${portfolioView.ibkrHoldingRows().isEmpty()}" data-testid="portfolio-holdings-empty">
             <p>No IBKR snapshot uploaded yet.</p>
         </div>
-        <div class="table-card" th:unless="${portfolioView.ibkrHoldingRows().isEmpty()}">
+        <th:block th:unless="${portfolioView.ibkrHoldingRows().isEmpty()}">
+        <div th:if="${holdingsStale}" class="alert-banner alert-banner--warning" data-testid="portfolio-stale-warning">
+            <p th:text="|Stale data: the latest IBKR report is from ${@fmt.date(holdingsAsOf)}, more than 14 days ago.|"></p>
+        </div>
+        <form method="get" th:action="@{/portfolio}" class="filter-form" data-testid="portfolio-filter-form">
+            <input th:if="${activeSortField}" type="hidden" name="sortField" th:value="${activeSortField}"/>
+            <input th:if="${activeSortField}" type="hidden" name="sortDir" th:value="${activeSortDir}"/>
+            <input type="text" name="symbol" th:value="${filterSymbol}" placeholder="Symbol"
+                   aria-label="Symbol" data-testid="portfolio-filter-symbol-input"/>
+            <input type="text" name="assetClass" th:value="${filterAssetClass}" placeholder="Asset Class"
+                   aria-label="Asset Class" data-testid="portfolio-filter-assetClass-input"/>
+            <button type="submit" data-testid="portfolio-filter-submit-button">Filter</button>
+            <a th:href="${activeSortField} ? @{/portfolio(sortField=${activeSortField},sortDir=${activeSortDir})} : @{/portfolio}"
+               data-testid="portfolio-filter-clear-link">Clear</a>
+        </form>
+        <div th:if="${holdings.isEmpty()}" class="empty-state" data-testid="portfolio-holdings-no-match">
+            <p>No holdings match the current filter.</p>
+        </div>
+        <div class="table-card" th:unless="${holdings.isEmpty()}">
         <table class="data-table" data-testid="portfolio-holdings-table">
             <thead>
                 <tr>
-                    <th>Symbol</th>
+                    <th><a class="sort-link" data-testid="sort-symbol"
+                           th:href="@{/portfolio(sortField='symbol',sortDir=${activeSortField == 'symbol' and activeSortDir == 'asc' ? 'desc' : 'asc'},symbol=${filterSymbol},assetClass=${filterAssetClass})}">Symbol<span
+                            th:if="${activeSortField == 'symbol'}"
+                            th:text="${activeSortDir == 'asc' ? ' ↑' : ' ↓'}"></span></a></th>
                     <th>Description</th>
-                    <th>Asset Class</th>
+                    <th><a class="sort-link" data-testid="sort-assetClass"
+                           th:href="@{/portfolio(sortField='assetClass',sortDir=${activeSortField == 'assetClass' and activeSortDir == 'asc' ? 'desc' : 'asc'},symbol=${filterSymbol},assetClass=${filterAssetClass})}">Asset Class<span
+                            th:if="${activeSortField == 'assetClass'}"
+                            th:text="${activeSortDir == 'asc' ? ' ↑' : ' ↓'}"></span></a></th>
                     <th>Currency</th>
                     <th class="num">FX Rate</th>
                     <th class="num">Quantity</th>
                     <th class="num">Cost Basis</th>
                     <th class="num">Mark Price</th>
-                    <th class="num">Position Value</th>
+                    <th class="num" title="Sorts by value in CHF"><a class="sort-link" data-testid="sort-positionValue"
+                           th:href="@{/portfolio(sortField='positionValue',sortDir=${activeSortField == 'positionValue' and activeSortDir == 'asc' ? 'desc' : 'asc'},symbol=${filterSymbol},assetClass=${filterAssetClass})}">Position Value<span
+                            th:if="${activeSortField == 'positionValue'}"
+                            th:text="${activeSortDir == 'asc' ? ' ↑' : ' ↓'}"></span></a></th>
                     <th class="num">Unrealised PnL</th>
-                    <th class="num">Unrealised PnL (CHF)</th>
+                    <th class="num"><a class="sort-link" data-testid="sort-unrealisedPnl"
+                           th:href="@{/portfolio(sortField='unrealisedPnl',sortDir=${activeSortField == 'unrealisedPnl' and activeSortDir == 'asc' ? 'desc' : 'asc'},symbol=${filterSymbol},assetClass=${filterAssetClass})}">Unrealised PnL (CHF)<span
+                            th:if="${activeSortField == 'unrealisedPnl'}"
+                            th:text="${activeSortDir == 'asc' ? ' ↑' : ' ↓'}"></span></a></th>
                     <th>Report Date</th>
                     <th>Platform</th>
                 </tr>
             </thead>
             <tbody>
-                <tr th:each="row : ${portfolioView.ibkrHoldingRows()}"
+                <tr th:each="row : ${holdings}"
                     th:classappend="${row.fxFallback()} ? 'fx-fallback'"
                     th:attr="data-testid=${row.fxFallback()} ? 'portfolio-row-fx-fallback' : 'portfolio-holding-row'">
                     <td th:text="${row.symbol()}"></td>
@@ -103,12 +133,13 @@
             </tbody>
             <tfoot>
                 <tr class="total-row" data-testid="portfolio-holdings-subtotal">
-                    <td colspan="12"><span aria-hidden="true">Σ</span> Subtotal (CHF)</td>
-                    <td class="num" th:text="${@fmt.amount(portfolioView.ibkrHoldingsSubtotalChf())}"></td>
+                    <td colspan="12"><span aria-hidden="true">Σ</span> [[${holdingsFiltered} ? 'Subtotal of filtered holdings (CHF)' : 'Subtotal (CHF)']]</td>
+                    <td class="num" th:text="${@fmt.amount(holdingsSubtotal)}"></td>
                 </tr>
             </tfoot>
         </table>
         </div>
+        </th:block>
     </section>
 
     <!-- Realised PnL section -->

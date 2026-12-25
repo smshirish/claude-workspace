@@ -120,6 +120,7 @@ Classes in `domain/model/` (value objects such as `AccountId`, `UserId`, `Userna
 | `IbkrPosition` | `symbol`, `description`, `assetClass`, `currency`, `quantity`, `costBasis`, `markPrice`, `positionValue`, `unrealisedPnl`, `reportDate` |
 | `IbkrTrade` | `symbol`, `dateTime`, `quantity`, `tradePrice`, `proceeds`, `commission`, `realisedPnl`, `currency` |
 | `PortfolioView` | Account, IBKR holding and realised-PnL rows; subtotals and grand total in CHF |
+| `HoldingsQuery` | Symbol and asset class filter, sort field and direction for the IBKR holdings table; money fields sort by CHF value |
 | `FxRates` | Currency → CHF rate map |
 
 ### Enumerations
@@ -128,6 +129,7 @@ Classes in `domain/model/` (value objects such as `AccountId`, `UserId`, `Userna
 - `Role`: `OWNER`
 - `SortDirection`: `ASC`, `DESC`
 - `AccountSortField`: `BANK_NAME`, `ACCOUNT_TYPE`, `BALANCE`
+- `HoldingSortField`: `SYMBOL`, `ASSET_CLASS`, `POSITION_VALUE`, `UNREALISED_PNL`
 
 ## CSV Import Format (Accounts)
 
