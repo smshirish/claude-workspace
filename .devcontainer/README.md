@@ -69,7 +69,7 @@ docker build -t localhost/my-custom-devcontainer .devcontainer/
 podman build -t localhost/my-custom-devcontainer .devcontainer/
 ```
 
-What this does: pulls `mcr.microsoft.com/devcontainers/javascript-node:20`, then `apt-get install`s OpenJDK 21 and Maven on top (roughly 1-5 minutes on first run, needs internet). Nothing on the host except the engine is used.
+What this does: pulls `mcr.microsoft.com/devcontainers/javascript-node:20`, then `apt-get install`s OpenJDK 21, Maven and the GitHub CLI (`gh`) on top (roughly 1-5 minutes on first run, needs internet). Nothing on the host except the engine is used.
 
 Check it exists:
 ```bash
@@ -196,7 +196,7 @@ Java, Maven, Node.js, npm, Playwright and the Claude Code CLI are all provided *
 | File | Purpose |
 |------|---------|
 | `devcontainer.json` | Dev container definition: image, features, extensions, user, ports, env, post-create command. [Reference](https://containers.dev/implementors/json_reference/) |
-| `Dockerfile` | Builds the custom base image (adds JDK 21 + Maven). |
+| `Dockerfile` | Builds the custom base image (adds JDK 21 + Maven + GitHub CLI). |
 | `devcontainer-lock.json` | Pins the exact versions/digests of the devcontainer features for reproducible builds. Commit it. |
 | `dockerfilereadme.md` | Author's personal notes on publishing the image to GHCR. Contains a token placeholder; **never commit a real PAT**. |
 | `README.md` | This file. |
@@ -207,7 +207,7 @@ Java, Maven, Node.js, npm, Playwright and the Claude Code CLI are all provided *
 
 ```
  1. Base image   mcr.microsoft.com/devcontainers/javascript-node:20   (Debian 13 "trixie", image v4.0.11)
- 2. Dockerfile   + OpenJDK 21 headless, + Maven, JAVA_HOME             -> localhost/my-custom-devcontainer
+ 2. Dockerfile   + OpenJDK 21 headless, + Maven, + gh, JAVA_HOME       -> localhost/my-custom-devcontainer
  3. Features     + Node 24 (nvm, pinned `"version": "24"`) via devcontainers/features/node:1
                  + Claude Code CLI via anthropics/devcontainer-features/claude-code:1
  4. VS Code      + extension anthropic.claude-code
@@ -223,11 +223,12 @@ FROM mcr.microsoft.com/devcontainers/javascript-node:20
 USER root
 RUN apt-get update && apt-get install -y --no-install-recommends openjdk-21-jdk-headless maven \
     && rm -rf /var/lib/apt/lists/*
+# + GitHub CLI (gh) from https://cli.github.com/packages, see Dockerfile
 ENV JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 ENV PATH="$JAVA_HOME/bin:$PATH"
 USER node
 ```
-Purpose: bake slow installs (JDK, Maven) into the image so container creation is fast.
+Purpose: bake slow installs (JDK, Maven, `gh`) into the image so container creation is fast.
 
 ### 4.3 Dev container features
 [Features](https://containers.dev/features) are installable units applied on top of the image at container creation. Versions are pinned in `devcontainer-lock.json`:
@@ -272,6 +273,7 @@ Verified by inspecting the running container.
 | npm / pnpm / corepack | 11.13.0 / 11.5.0 / 0.35.0 | node feature |
 | Claude Code CLI | 2.1.159 | claude-code feature (global npm) |
 | Playwright + Chromium | 1.60.0 (exact pin in `finance-app/e2e/package.json` + `package-lock.json`) | **postCreateCommand** (`finance-app/e2e`) |
+| GitHub CLI (`gh`) | Latest at image build | **Dockerfile** (GitHub apt repository); log in with `gh auth login` |
 | GitLab CLI (`glab`) | Debian repository version | **postStartCommand** (apt, only if missing) |
 | VS Code extension `anthropic.claude-code` | latest | devcontainer.json |
 
