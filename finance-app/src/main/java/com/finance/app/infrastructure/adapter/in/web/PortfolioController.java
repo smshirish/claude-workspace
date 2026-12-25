@@ -2,6 +2,8 @@ package com.finance.app.infrastructure.adapter.in.web;
 
 import com.finance.app.domain.model.HoldingSortField;
 import com.finance.app.domain.model.HoldingsQuery;
+import com.finance.app.domain.model.ImportRecord;
+import com.finance.app.domain.model.ImportSelection;
 import com.finance.app.domain.model.PortfolioView;
 import com.finance.app.domain.model.SortDirection;
 import com.finance.app.domain.port.in.GetPortfolioUseCase;
@@ -44,13 +46,17 @@ public class PortfolioController {
             @RequestParam(required = false) String sortDir,
             @RequestParam(required = false, defaultValue = "") String symbol,
             @RequestParam(required = false, defaultValue = "") String assetClass,
+            @RequestParam(required = false) String importId,
             Model model) {
 
         HoldingSortField field = sortField != null ? SORT_FIELD_MAP.get(sortField) : null;
         SortDirection direction = "desc".equalsIgnoreCase(sortDir) ? SortDirection.DESC : SortDirection.ASC;
         HoldingsQuery query = new HoldingsQuery(symbol, assetClass, field, direction);
 
-        PortfolioView portfolio = getPortfolioUseCase.getPortfolio();
+        List<ImportRecord> imports = getPortfolioUseCase.getPortfolioImports();
+        ImportSelection selection = ImportSelection.resolve(imports, importId, null);
+        ImportRecord selected = selection.selected();
+        PortfolioView portfolio = getPortfolioUseCase.getPortfolio(selected == null ? null : selected.id());
         List<PortfolioView.IbkrHoldingRow> holdings = query.apply(portfolio.ibkrHoldingRows());
         LocalDate staleBefore = LocalDate.now(clock).minusDays(STALE_AFTER_DAYS);
 
@@ -63,7 +69,12 @@ public class PortfolioController {
                         .reduce(BigDecimal.ZERO, BigDecimal::add));
         model.addAttribute("holdingsFiltered", query.isFiltered());
         model.addAttribute("holdingsAsOf", portfolio.holdingsAsOf().orElse(null));
-        model.addAttribute("holdingsStale", portfolio.holdingsAsOf().filter(d -> d.isBefore(staleBefore)).isPresent());
+        model.addAttribute("importIdParam", selected == null ? List.of() : List.of(selected.id()));  // empty list omits the link param
+        model.addAttribute("holdingsStale", (selected == null || selection.isDefault())
+                && portfolio.holdingsAsOf().filter(d -> d.isBefore(staleBefore)).isPresent());
+        model.addAttribute("portfolioImports", imports);
+        model.addAttribute("selectedImportId", selected == null ? null : selected.id());
+        model.addAttribute("selectedImport", selected);
         model.addAttribute("activeSortField", field != null ? sortField : null);
         model.addAttribute("activeSortDir", direction == SortDirection.DESC ? "desc" : "asc");
         model.addAttribute("filterSymbol", symbol);

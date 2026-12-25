@@ -64,7 +64,7 @@ class PortfolioFxRateDateWebTest {
     @Test
     void portfolio_fxRateCell_showsDateOnlyForIbkrRate() throws Exception {
         BigDecimal zero = BigDecimal.ZERO;
-        given(getPortfolioUseCase.getPortfolio()).willReturn(new PortfolioView(
+        given(getPortfolioUseCase.getPortfolio(org.mockito.ArgumentMatchers.any())).willReturn(new PortfolioView(
                 List.of(),
                 List.of(holding("IBKR", DATE), holding("JSON", null)),
                 List.of(pnl("IBKR", DATE), pnl("JSON", null)),

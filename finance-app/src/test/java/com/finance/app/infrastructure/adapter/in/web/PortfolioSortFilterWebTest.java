@@ -103,14 +103,14 @@ class PortfolioSortFilterWebTest {
 
     @Test
     void noHoldings_showsNeitherFilterNorWarning() throws Exception {
-        given(getPortfolioUseCase.getPortfolio()).willReturn(PortfolioView.empty());
+        given(getPortfolioUseCase.getPortfolio(org.mockito.ArgumentMatchers.any())).willReturn(PortfolioView.empty());
 
         assertThat(render("/portfolio?symbol=x")).contains("portfolio-holdings-empty")
                 .doesNotContain("portfolio-filter-form", STALE);
     }
 
     private void givenHoldings(LocalDate reportDate) {
-        given(getPortfolioUseCase.getPortfolio()).willReturn(new PortfolioView(List.of(),
+        given(getPortfolioUseCase.getPortfolio(org.mockito.ArgumentMatchers.any())).willReturn(new PortfolioView(List.of(),
                 List.of(row("AAPL", "100", reportDate), row("MSFT", "200", reportDate)), List.of(),
                 BigDecimal.ZERO, new BigDecimal("270.00"), BigDecimal.ZERO, new BigDecimal("270.00")));
     }

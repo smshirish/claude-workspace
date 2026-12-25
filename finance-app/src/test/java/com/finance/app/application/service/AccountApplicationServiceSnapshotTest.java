@@ -82,4 +82,40 @@ class AccountApplicationServiceSnapshotTest {
 
         assertThat(result).containsExactly(SEP_30, AUG_31);
     }
+
+    // T.AAS34-1 (feature 34, R5, R8): getAllAccountsForImport reads findByImportId, applies sort
+    @Test
+    void getAllAccountsForImport_readsByImportId_sorted() {
+        var a1 = BankAccount.create("Chase", "000111222", AccountType.SAVINGS, new BigDecimal("200.00"), "USD");
+        var a2 = BankAccount.create("Ally", "666777888", AccountType.SAVINGS, new BigDecimal("100.00"), "USD");
+        given(snapshotRepository.findByImportId("imp-1")).willReturn(List.of(a1, a2));
+
+        var result = sut.getAllAccountsForImport(AccountSortCriteria.DEFAULT, "imp-1");
+
+        assertThat(result).extracting(BankAccount::balance)
+                .containsExactly(new BigDecimal("100.00"), new BigDecimal("200.00"));
+    }
+
+    // T.AAS34-2: filterAccountsForImport reads findByImportId, applies filter
+    @Test
+    void filterAccountsForImport_readsByImportId_filtered() {
+        var chase = BankAccount.create("Chase", "000111222", AccountType.SAVINGS, new BigDecimal("500.00"), "USD");
+        var ally = BankAccount.create("Ally", "666777888", AccountType.SAVINGS, new BigDecimal("800.00"), "USD");
+        given(snapshotRepository.findByImportId("imp-1")).willReturn(List.of(chase, ally));
+
+        var result = sut.filterAccountsForImport(new AccountFilterCriteria("Chase", null, null), "imp-1");
+
+        assertThat(result).extracting(BankAccount::bankName).containsExactly("Chase");
+    }
+
+    // T.AAS34-3 (R5): getAccountImports delegates to findAllImports
+    @Test
+    void getAccountImports_delegatesToRepository() {
+        var r = new com.finance.app.domain.model.ImportRecord("imp-1", AUG_31, java.time.LocalDateTime.of(2026, 9, 1, 10, 0));
+        given(snapshotRepository.findAllImports()).willReturn(List.of(r));
+
+        var result = ((com.finance.app.domain.port.in.GetAccountImportsUseCase) sut).getAccountImports();
+
+        assertThat(result).containsExactly(r);
+    }
 }

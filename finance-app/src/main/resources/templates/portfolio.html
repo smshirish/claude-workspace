@@ -58,6 +58,23 @@
     <!-- IBKR Holdings section -->
     <section data-testid="portfolio-holdings-section">
         <h3>IBKR Holdings</h3>
+        <form th:if="${portfolioImports != null and !portfolioImports.isEmpty()}" method="get" th:action="@{/portfolio}"
+              data-testid="portfolio-import-form">
+            <label for="portfolio-import-select">Import</label>
+            <select id="portfolio-import-select" name="importId" data-testid="portfolio-import-select"
+                    onchange="this.form.submit()">
+                <option th:each="r : ${portfolioImports}" th:value="${r.id()}"
+                        th:text="|Imported ${r.importedAt() != null ? @fmt.dateTime(r.importedAt()) : 'unknown'} · report ${@fmt.date(r.date())}|"
+                        th:attr="data-testid='portfolio-import-option-' + ${r.id()}"
+                        th:selected="${r.id() == selectedImportId}"></option>
+            </select>
+            <input th:if="${activeSortField}" type="hidden" name="sortField" th:value="${activeSortField}"/>
+            <input th:if="${activeSortField}" type="hidden" name="sortDir" th:value="${activeSortDir}"/>
+            <input type="hidden" name="symbol" th:value="${filterSymbol}"/>
+            <input type="hidden" name="assetClass" th:value="${filterAssetClass}"/>
+        </form>
+        <p th:if="${selectedImport != null}" data-testid="portfolio-imported-at"
+           th:text="|Imported: ${selectedImport.importedAt() != null ? @fmt.dateTime(selectedImport.importedAt()) : 'unknown'}|"></p>
         <div th:if="${portfolioView.ibkrHoldingRows().isEmpty()}" data-testid="portfolio-holdings-empty">
             <p>No IBKR snapshot uploaded yet.</p>
         </div>
@@ -68,12 +85,13 @@
         <form method="get" th:action="@{/portfolio}" class="filter-form" data-testid="portfolio-filter-form">
             <input th:if="${activeSortField}" type="hidden" name="sortField" th:value="${activeSortField}"/>
             <input th:if="${activeSortField}" type="hidden" name="sortDir" th:value="${activeSortDir}"/>
+            <input th:if="${selectedImportId != null}" type="hidden" name="importId" th:value="${selectedImportId}"/>
             <input type="text" name="symbol" th:value="${filterSymbol}" placeholder="Symbol"
                    aria-label="Symbol" data-testid="portfolio-filter-symbol-input"/>
             <input type="text" name="assetClass" th:value="${filterAssetClass}" placeholder="Asset Class"
                    aria-label="Asset Class" data-testid="portfolio-filter-assetClass-input"/>
             <button type="submit" data-testid="portfolio-filter-submit-button">Filter</button>
-            <a th:href="${activeSortField} ? @{/portfolio(sortField=${activeSortField},sortDir=${activeSortDir})} : @{/portfolio}"
+            <a th:href="${activeSortField} ? @{/portfolio(sortField=${activeSortField},sortDir=${activeSortDir},importId=${importIdParam})} : @{/portfolio(importId=${importIdParam})}"
                data-testid="portfolio-filter-clear-link">Clear</a>
         </form>
         <div th:if="${holdings.isEmpty()}" class="empty-state" data-testid="portfolio-holdings-no-match">
@@ -84,12 +102,12 @@
             <thead>
                 <tr>
                     <th><a class="sort-link" data-testid="sort-symbol"
-                           th:href="@{/portfolio(sortField='symbol',sortDir=${activeSortField == 'symbol' and activeSortDir == 'asc' ? 'desc' : 'asc'},symbol=${filterSymbol},assetClass=${filterAssetClass})}">Symbol<span
+                           th:href="@{/portfolio(sortField='symbol',sortDir=${activeSortField == 'symbol' and activeSortDir == 'asc' ? 'desc' : 'asc'},symbol=${filterSymbol},assetClass=${filterAssetClass},importId=${importIdParam})}">Symbol<span
                             th:if="${activeSortField == 'symbol'}"
                             th:text="${activeSortDir == 'asc' ? ' ↑' : ' ↓'}"></span></a></th>
                     <th>Description</th>
                     <th><a class="sort-link" data-testid="sort-assetClass"
-                           th:href="@{/portfolio(sortField='assetClass',sortDir=${activeSortField == 'assetClass' and activeSortDir == 'asc' ? 'desc' : 'asc'},symbol=${filterSymbol},assetClass=${filterAssetClass})}">Asset Class<span
+                           th:href="@{/portfolio(sortField='assetClass',sortDir=${activeSortField == 'assetClass' and activeSortDir == 'asc' ? 'desc' : 'asc'},symbol=${filterSymbol},assetClass=${filterAssetClass},importId=${importIdParam})}">Asset Class<span
                             th:if="${activeSortField == 'assetClass'}"
                             th:text="${activeSortDir == 'asc' ? ' ↑' : ' ↓'}"></span></a></th>
                     <th>Currency</th>
@@ -98,12 +116,12 @@
                     <th class="num">Cost Basis</th>
                     <th class="num">Mark Price</th>
                     <th class="num" title="Sorts by value in CHF"><a class="sort-link" data-testid="sort-positionValue"
-                           th:href="@{/portfolio(sortField='positionValue',sortDir=${activeSortField == 'positionValue' and activeSortDir == 'asc' ? 'desc' : 'asc'},symbol=${filterSymbol},assetClass=${filterAssetClass})}">Position Value<span
+                           th:href="@{/portfolio(sortField='positionValue',sortDir=${activeSortField == 'positionValue' and activeSortDir == 'asc' ? 'desc' : 'asc'},symbol=${filterSymbol},assetClass=${filterAssetClass},importId=${importIdParam})}">Position Value<span
                             th:if="${activeSortField == 'positionValue'}"
                             th:text="${activeSortDir == 'asc' ? ' ↑' : ' ↓'}"></span></a></th>
                     <th class="num">Unrealised PnL</th>
                     <th class="num"><a class="sort-link" data-testid="sort-unrealisedPnl"
-                           th:href="@{/portfolio(sortField='unrealisedPnl',sortDir=${activeSortField == 'unrealisedPnl' and activeSortDir == 'asc' ? 'desc' : 'asc'},symbol=${filterSymbol},assetClass=${filterAssetClass})}">Unrealised PnL (CHF)<span
+                           th:href="@{/portfolio(sortField='unrealisedPnl',sortDir=${activeSortField == 'unrealisedPnl' and activeSortDir == 'asc' ? 'desc' : 'asc'},symbol=${filterSymbol},assetClass=${filterAssetClass},importId=${importIdParam})}">Unrealised PnL (CHF)<span
                             th:if="${activeSortField == 'unrealisedPnl'}"
                             th:text="${activeSortDir == 'asc' ? ' ↑' : ' ↓'}"></span></a></th>
                     <th>Report Date</th>

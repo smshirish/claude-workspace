@@ -17,7 +17,10 @@ const DATA_DIR = path.join(os.homedir(), '.finance-app', 'data');
 const q = (id: string) => '[data-testid="' + id + '"]';
 const TEST_DATES = ['2026-10-10', '2026-09-30'];
 
-const snapshotFile = (d: string) => path.join(DATA_DIR, 'accounts_' + d + '.csv');
+// Every import gets its own file: accounts_<asOfDate>_<imported-at stamp>.csv (#34).
+const snapshotFiles = (d: string): string[] => !fs.existsSync(DATA_DIR) ? [] : fs.readdirSync(DATA_DIR)
+  .filter(f => f.startsWith('accounts_' + d) && f.endsWith('.csv')).map(f => path.join(DATA_DIR, f));
+const removeSnapshots = () => TEST_DATES.flatMap(snapshotFiles).forEach(f => fs.rmSync(f, { force: true }));
 const readMapping = (): Record<string, string> => JSON.parse(fs.readFileSync(MAPPING, 'utf-8'));
 
 const restoreMapping = () => {
@@ -41,12 +44,12 @@ test.describe('Account import (#22)', () => {
 
   test.beforeEach(async ({ page }) => {
     fs.rmSync(MAPPING, { force: true });
-    TEST_DATES.forEach(d => fs.rmSync(snapshotFile(d), { force: true }));
+    removeSnapshots();
     await login(page);
   });
 
   // Later specs read the latest snapshot: do not leave newer-dated ones behind.
-  test.afterAll(() => TEST_DATES.forEach(d => fs.rmSync(snapshotFile(d), { force: true })));
+  test.afterAll(removeSnapshots);
 
   test('1-2 raw sample preview then confirm anonymises', async ({ page }) => {
     await uploadAccounts(page, SAMPLE);
@@ -68,7 +71,9 @@ test.describe('Account import (#22)', () => {
     const keys = Object.keys(map);
     expect(keys).toHaveLength(19);
     keys.forEach(k => expect(k).toMatch(/^ANON-\d{4}$/));
-    const snap = fs.readFileSync(snapshotFile('2026-10-10'), 'utf-8');
+    const files = snapshotFiles('2026-10-10');
+    expect(files).toHaveLength(1);
+    const snap = fs.readFileSync(files[0], 'utf-8');
     expect(snap).not.toContain('1037 201 1');
     expect(snap).toMatch(/ANON-\d{4}/);
   });
@@ -141,7 +146,7 @@ test.describe('Account import (#22)', () => {
     await uploadAccounts(page, SAMPLE);
     await page.click(q('import-confirm-button'));
     await expect(page.locator(q('import-confirm-error'))).toBeVisible();
-    expect(fs.existsSync(snapshotFile('2026-10-10'))).toBe(false);
+    expect(snapshotFiles('2026-10-10')).toHaveLength(0);
     expect(fs.readFileSync(MAPPING, 'utf-8')).toBe('{"BAD": "x"}');
 
     fs.rmSync(MAPPING);

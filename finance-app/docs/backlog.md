@@ -55,5 +55,6 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-5 | `AuthenticationApplicationService`: wire into the Spring Security filter chain, or remove it (login is driven by `DaoAuthenticationProvider`) | process | tech-debt | done | #30 |
 | B-20 | Screen formatting rules: page headers, tables, cell formatting by data type (amounts, currencies, percentages, dates), date format; recorded as a convention (ADR) and applied to existing pages | process | tech-debt | done | #31 |
 | B-26 | Portfolio import: take FX rates from the IBKR Flex Query "Conversion Rates" section, falling back to `fx-rates.json` when a currency is missing (today only the manual `fx-rates.json` is used). Design notes: [I-12](ideas.md#i-12-fx-rates-from-ibkr-conversion-rates-2026-12-06) | G-A1 | feature | done | #32 |
+| B-39 | Imported-at date on all imports: keep every import as its own record, and switch the Portfolio and Accounts screens to an earlier import by its imported-at date | G-A1, G-A2 | feature | done | #34 |
 
 Shipped product features are listed in [features.md](features.md).

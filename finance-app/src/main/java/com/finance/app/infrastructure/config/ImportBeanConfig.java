@@ -54,20 +54,22 @@ public class ImportBeanConfig {
 
     @Bean
     public AccountsImportTarget accountsImportTarget(@Lazy SnapshotAwareAccountRepository repository,
-                                                     AnonymisationMappingRepository mappingRepository) {
-        return new AccountsImportTarget(repository, mappingRepository);
+                                                     AnonymisationMappingRepository mappingRepository,
+                                                     Clock clock) {
+        return new AccountsImportTarget(repository, mappingRepository, clock);
     }
 
     @Bean
     public PortfolioImportTarget portfolioImportTarget(IbkrSnapshotRepository repository,
                                                        TradeRepository tradeRepository,
-                                                       IbkrFxRateRepository fxRateRepository) {
-        return new PortfolioImportTarget(repository, tradeRepository, fxRateRepository);
+                                                       IbkrFxRateRepository fxRateRepository,
+                                                       Clock clock) {
+        return new PortfolioImportTarget(repository, tradeRepository, fxRateRepository, clock);
     }
 
     @Bean
-    public TradesImportTarget tradesImportTarget(TradeRepository tradeRepository) {
-        return new TradesImportTarget(tradeRepository);
+    public TradesImportTarget tradesImportTarget(TradeRepository tradeRepository, Clock clock) {
+        return new TradesImportTarget(tradeRepository, clock);
     }
 
     // One instance implements both PreviewImportUseCase and ConfirmImportUseCase.

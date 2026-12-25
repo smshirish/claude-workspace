@@ -5,6 +5,7 @@ import com.finance.app.domain.model.FxRates;
 import com.finance.app.domain.model.IbkrPosition;
 import com.finance.app.domain.model.IbkrSnapshot;
 import com.finance.app.domain.model.IbkrTrade;
+import com.finance.app.domain.model.ImportRecord;
 import com.finance.app.domain.model.PortfolioView;
 import com.finance.app.domain.port.in.GetPortfolioUseCase;
 import com.finance.app.domain.port.out.FxRateConfigRepository;
@@ -42,8 +43,11 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
 
     @Override
     public PortfolioView getPortfolio() {
+        return getPortfolio(null);
+    }
+
+    private PortfolioView build(Optional<IbkrSnapshot> ibkrSnapshot) {
         List<BankAccount> accounts = accountRepository.findLatestPerAccount();
-        Optional<IbkrSnapshot> ibkrSnapshot = ibkrSnapshotRepository.findLatest();
         FxRates fxRates = fxRateConfigRepository.load().withIbkrRates(ibkrFxRateRepository.findAll());
 
         List<PortfolioView.AccountRow> accountRows = new ArrayList<>();
@@ -94,5 +98,18 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
         BigDecimal grandTotal = accountsSubtotal.add(ibkrHoldingsSubtotal).add(realisedPnlSubtotal);
         return new PortfolioView(accountRows, holdingRows, pnlRows,
                 accountsSubtotal, ibkrHoldingsSubtotal, realisedPnlSubtotal, grandTotal);
+    }
+
+    @Override
+    public PortfolioView getPortfolio(String importId) {
+        return build(importId == null
+                ? ibkrSnapshotRepository.findLatest()
+                : ibkrSnapshotRepository.findByImportId(importId)
+                        .or(ibkrSnapshotRepository::findLatest));
+    }
+
+    @Override
+    public List<ImportRecord> getPortfolioImports() {
+        return ibkrSnapshotRepository.findAllImports();
     }
 }

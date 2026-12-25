@@ -53,6 +53,11 @@ public class BankAccount {
                 accountType, balance, currency, importedAt, asOfDate);
     }
 
+    public BankAccount withImportedAt(LocalDateTime importedAt) {
+        return new BankAccount(accountId, bankName, accountNumber,
+                accountType, balance, currency, importedAt, asOfDate);
+    }
+
     public AccountId accountId() { return accountId; }
     public String bankName() { return bankName; }
     public String accountNumber() { return accountNumber; }

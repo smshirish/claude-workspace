@@ -540,6 +540,55 @@ async function captureFeatureP(page) {
   }
 }
 
+async function captureFeatureQ(page) {
+  const dir = path.join(OUT_DIR, 'Q_imported_at_snapshots');
+  ensureDir(dir);
+  console.log('\n[Q] Imported-at snapshots');
+  const dataDir = path.join(os.homedir(), '.finance-app', 'data');
+  const d = new Date(); d.setDate(d.getDate() - 1);
+  const date = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  const ibkr = (aapl, vt) => [
+    '"Open Positions","Header","Symbol","Description","Asset Class","Currency","Quantity","Cost Basis","Mark Price","Position Value","FIFO Unrealized P&L","Report Date"',
+    `"Open Positions","Data","AAPL","Apple Inc","STK","USD","${aapl}","1400","150","1500","100","${date}"`,
+    `"Open Positions","Data","VT","World ETF","ETF","USD","${vt}","2500","100","2000","-500","${date}"`,
+  ].join('\n');
+  const accounts = (a, b) => [
+    'bankName,accountNumber,accountType,balance,currency,asOfDate',
+    `Chase,000111222,CHECKING,${a},USD,2026-08-31`,
+    `Wells Fargo,333444555,SAVINGS,${b},USD,2026-08-31`,
+  ].join('\n');
+  const importPortfolio = async (csv) => {
+    await page.goto(`${BASE_URL}/import`);
+    await page.setInputFiles('[data-testid="import-file-input"]',
+      { name: 'ibkr.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
+    await page.click('[data-testid="import-upload-button"]');
+    await page.click('[data-testid="import-confirm-button"]');
+    await page.waitForURL(/\/portfolio/);
+  };
+  const optionValues = (sel) => page.locator(`${sel} option`)
+    .evaluateAll(os => os.map(o => o.value));
+
+  fs.readdirSync(dataDir).filter(f => /^ibkr-(positions|trades)-.*\.csv$/.test(f))
+    .forEach(f => fs.unlinkSync(path.join(dataDir, f)));
+  await importPortfolio(ibkr('10', '20'));
+  await page.waitForTimeout(100);
+  await importPortfolio(ibkr('30', '40'));
+  await page.goto(`${BASE_URL}/portfolio`);
+  await shot(page, dir, '01_portfolio_import_selector_open.png');
+  const pv = await optionValues('[data-testid="portfolio-import-select"]');
+  await page.goto(`${BASE_URL}/portfolio?importId=${encodeURIComponent(pv[1])}`);
+  await shot(page, dir, '02_portfolio_earlier_import.png');
+
+  await importCsv(page, accounts('100.00', '200.00'));
+  await page.waitForTimeout(100);
+  await importCsv(page, accounts('111.00', '222.00'));
+  await page.goto(`${BASE_URL}/accounts`);
+  await shot(page, dir, '03_accounts_import_selector.png');
+  const av = await optionValues('[data-testid="snapshot-date-select"]');
+  await page.goto(`${BASE_URL}/accounts?importId=${encodeURIComponent(av[1])}&bankName=Chase&sortField=balance&sortDir=desc`);
+  await shot(page, dir, '04_accounts_earlier_import_filtered.png');
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 const browser = await chromium.launch({ headless: true });
@@ -569,6 +618,7 @@ await captureFeatureM(page);
 await captureFeatureN(page);
 await captureFeatureO(page);
 await captureFeatureP(page);
+await captureFeatureQ(page);
 
 await browser.close();
 console.log(`\nDone. Screenshots saved to: ${OUT_DIR}`);

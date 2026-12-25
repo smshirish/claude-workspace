@@ -1,6 +1,7 @@
 package com.finance.app.infrastructure.config;
 
 import com.finance.app.application.service.AccountApplicationService;
+import com.finance.app.domain.port.in.GetAccountImportsUseCase;
 import com.finance.app.domain.port.in.GetSnapshotDatesUseCase;
 import com.finance.app.domain.port.in.SnapshotAwareFilterAccountsUseCase;
 import com.finance.app.domain.port.in.SnapshotAwareGetAllAccountsUseCase;
@@ -38,6 +39,14 @@ public class AccountBeanConfig {
 
     @Bean
     public SnapshotAwareFilterAccountsUseCase filterAccountsUseCase(
+                                                        @Lazy SnapshotAwareAccountRepository repository) {
+        return new AccountApplicationService(repository);
+    }
+
+    // @Primary: the other two beans' runtime type also implements this port.
+    @Bean
+    @org.springframework.context.annotation.Primary
+    public GetAccountImportsUseCase getAccountImportsUseCase(
                                                         @Lazy SnapshotAwareAccountRepository repository) {
         return new AccountApplicationService(repository);
     }

@@ -18,7 +18,7 @@ import java.util.List;
 public class CsvFileTradeRepository implements TradeRepository {
 
     private static final String[] HEADER = {"symbol", "dateTime", "quantity", "tradePrice", "proceeds",
-            "commission", "realisedPnl", "currency", "tradeId"};
+            "commission", "realisedPnl", "currency", "tradeId", "importedAt"};
 
     private final Path file;
 
@@ -40,7 +40,8 @@ public class CsvFileTradeRepository implements TradeRepository {
                             t.quantity().toPlainString(), t.tradePrice().toPlainString(),
                             t.proceeds().toPlainString(), t.commission().toPlainString(),
                             t.realisedPnl().toPlainString(), t.currency(),
-                            t.tradeId() == null ? "" : t.tradeId()
+                            t.tradeId() == null ? "" : t.tradeId(),
+                            t.importedAt() == null ? "" : t.importedAt().toString()
                     });
                 }
             }
@@ -69,6 +70,7 @@ public class CsvFileTradeRepository implements TradeRepository {
         String tradeId = p.length > 8 && !p[8].isEmpty() ? p[8] : null;
         return new IbkrTrade(p[0], LocalDateTime.parse(p[1]),
                 new BigDecimal(p[2]), new BigDecimal(p[3]), new BigDecimal(p[4]),
-                new BigDecimal(p[5]), new BigDecimal(p[6]), p[7], tradeId);
+                new BigDecimal(p[5]), new BigDecimal(p[6]), p[7], tradeId,
+                p.length > 9 && !p[9].isEmpty() ? LocalDateTime.parse(p[9]) : null);
     }
 }

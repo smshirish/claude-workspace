@@ -20,3 +20,4 @@ Goal milestones are defined in [goals.md](goals.md). Features before work items 
 | — | Portfolio view: FX rate column per row and Platform column last (B-27) | | G-A2 | #29 | done |
 | — | Portfolio import: FX rates from the IBKR Flex Query rate section (B-26) | | G-A1 | #32 | done |
 | — | Portfolio view: sort, filter and stale-data warning for IBKR holdings (B-37) | Filter changes the holdings subtotal only, not the grand total; money columns sort by CHF value | G-A2 | — | work started |
+| — | Imported-at date on all imports, and switching views to an earlier import | | G-A1, G-A2 | #34 | done |

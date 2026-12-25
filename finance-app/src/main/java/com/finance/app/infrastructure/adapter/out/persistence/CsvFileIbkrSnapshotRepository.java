@@ -4,6 +4,8 @@ import com.finance.app.domain.exception.IbkrImportException;
 import com.finance.app.domain.model.IbkrPosition;
 import com.finance.app.domain.model.IbkrSnapshot;
 import com.finance.app.domain.model.IbkrTrade;
+import com.finance.app.domain.model.ImportRecord;
+import com.finance.app.domain.model.ImportSelection;
 import com.finance.app.domain.port.out.IbkrSnapshotRepository;
 import com.opencsv.CSVReader;
 import com.opencsv.CSVWriter;
@@ -25,6 +27,9 @@ public class CsvFileIbkrSnapshotRepository implements IbkrSnapshotRepository {
     private static final String[] POSITIONS_HEADER = {"symbol","description","assetClass","currency","quantity","costBasis","markPrice","positionValue","unrealisedPnl","reportDate"};
     private static final String[] TRADES_HEADER = {"symbol","dateTime","quantity","tradePrice","proceeds","commission","realisedPnl","currency"};
 
+    private static final String POSITIONS_PREFIX = "ibkr-positions-";
+    private static final String TRADES_PREFIX = "ibkr-trades-";
+
     private final Path dataDir;
 
     public CsvFileIbkrSnapshotRepository(Path dataDir) {
@@ -45,35 +50,13 @@ public class CsvFileIbkrSnapshotRepository implements IbkrSnapshotRepository {
 
     @Override
     public Optional<IbkrSnapshot> findLatest() {
-        List<LocalDate> dates = findAllReportDates();
-        if (dates.isEmpty()) return Optional.empty();
-        LocalDate latest = dates.get(0);
-        return Optional.of(loadSnapshot(latest));
+        return ImportSelection.defaultOf(findAllImports()).map(r -> loadImport(r.id(), r.date()));
     }
 
     @Override
     public List<LocalDate> findAllReportDates() {
-        if (!Files.exists(dataDir)) return Collections.emptyList();
-        try (var stream = Files.list(dataDir)) {
-            List<LocalDate> dates = new ArrayList<>();
-            stream.map(p -> p.getFileName().toString())
-                    .filter(name -> name.startsWith("ibkr-positions-") && name.endsWith(".csv"))
-                    .forEach(name -> {
-                        String datePart = name.substring("ibkr-positions-".length(), name.length() - ".csv".length());
-                        try { dates.add(LocalDate.parse(datePart)); } catch (Exception ignored) {}
-                    });
-            dates.sort(Collections.reverseOrder());
-            return dates;
-        } catch (IOException e) {
-            throw new IbkrImportException("Failed to list IBKR snapshot files in: " + dataDir, e);
-        }
-    }
-
-    private IbkrSnapshot loadSnapshot(LocalDate date) {
-        String d = date.toString();
-        List<IbkrPosition> positions = readPositions(dataDir.resolve("ibkr-positions-" + d + ".csv"), date);
-        List<IbkrTrade> trades = readTrades(dataDir.resolve("ibkr-trades-" + d + ".csv"));
-        return new IbkrSnapshot(date, positions, trades);
+        return findAllImports().stream().map(ImportRecord::date).distinct()
+                .sorted(Collections.reverseOrder()).toList();
     }
 
     private void writePositions(Path path, List<IbkrPosition> positions) throws IOException {
@@ -145,5 +128,46 @@ public class CsvFileIbkrSnapshotRepository implements IbkrSnapshotRepository {
                 new BigDecimal(p[2]), new BigDecimal(p[3]),
                 new BigDecimal(p[4]), new BigDecimal(p[5]),
                 new BigDecimal(p[6]), p[7]);
+    }
+
+    @Override
+    public void save(IbkrSnapshot snapshot, LocalDateTime importedAt) {
+        try {
+            Files.createDirectories(dataDir);
+            String id = ImportFileNames.newId(dataDir, snapshot.reportDate(), importedAt,
+                    POSITIONS_PREFIX, TRADES_PREFIX);
+            writePositions(dataDir.resolve(POSITIONS_PREFIX + id + ".csv"), snapshot.positions());
+            writeTrades(dataDir.resolve(TRADES_PREFIX + id + ".csv"), snapshot.trades());
+        } catch (IOException e) {
+            throw new IbkrImportException("Failed to save IBKR snapshot", e);
+        }
+    }
+
+    @Override
+    public List<ImportRecord> findAllImports() {
+        if (!Files.exists(dataDir)) return Collections.emptyList();
+        try (var stream = Files.list(dataDir)) {
+            List<ImportRecord> records = new ArrayList<>();
+            stream.forEach(p -> ImportFileNames.parse(p.getFileName().toString(), POSITIONS_PREFIX)
+                    .ifPresent(parsed -> records.add(new ImportRecord(parsed.id(), parsed.date(), parsed.stamp()))));
+            return ImportSelection.order(records);
+        } catch (IOException e) {
+            throw new IbkrImportException("Failed to list IBKR snapshot files in: " + dataDir, e);
+        }
+    }
+
+    @Override
+    public Optional<IbkrSnapshot> findByImportId(String importId) {
+        if (importId == null) return Optional.empty();
+        return findAllImports().stream()
+                .filter(r -> r.id().equals(importId))
+                .findFirst()
+                .map(r -> loadImport(r.id(), r.date()));
+    }
+
+    private IbkrSnapshot loadImport(String id, LocalDate date) {
+        List<IbkrPosition> positions = readPositions(dataDir.resolve(POSITIONS_PREFIX + id + ".csv"), date);
+        List<IbkrTrade> trades = readTrades(dataDir.resolve(TRADES_PREFIX + id + ".csv"));
+        return new IbkrSnapshot(date, positions, trades);
     }
 }
