@@ -54,3 +54,4 @@ None.
 - 2026-12-25 20:35 — unit_test PASS: Tests written for #34 (T.IS1-14, T.CAI1-8, T.CII1-7, T.CTR6-7, T.AIT10-11, T.PIT7, T.TIT2, T.SVC34-1..4, T.AAS34-1..3, web AS1-11, PS1-9); existing tests adapted; test-compile errors are only the symbols in missing-types.md
 - 2026-12-25 20:41 — skeleton FAILED: skeleton changed more than additions under src/main/java:
 - 2026-12-25 20:44 — skeleton PASS (finished by hand): the two changed lines in AccountApplicationService and IbkrTrade rewritten as additions; stage checks rerun
+- 2026-12-25 21:00 — dev PASS (attempt 1): mvn test: 434 tests, 0 failures; no skeleton stubs remain in src/main/java
