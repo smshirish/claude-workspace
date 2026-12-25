@@ -50,3 +50,4 @@ None.
 - 2026-12-25 20:16 — spec PASS: Requirements (13 numbered, testable criteria) and handoff written for #34 imported-at snapshots
 - 2026-12-25 20:17 — requirements_review PASS: Approved as-is. All requirements justified and aligned with request; R13 is reasonable implementation detail for edge cases.
 - 2026-12-25 20:22 — design PASS: Design for #34: per-import snapshot files with ImportRecord/ImportSelection, Portfolio and Accounts import selectors, trades importedAt column, unit/MockMvc/E2E tests and Q screenshots
+- 2026-12-25 20:23 — design_review PASS: Design approved with ADR-0008 extracted for per-import snapshot file naming; all requirements and acceptance criteria covered by comprehensive test plan.

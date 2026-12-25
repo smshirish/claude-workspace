@@ -163,7 +163,7 @@ Fixtures are imported through the GUI import flow (`/import`).
 - [ADR-0003: In-app anonymisation on confirm](../../adr/0003-anonymisation-on-confirm.md) — accounts save path and compensation unchanged.
 - [ADR-0006: Tests declare missing types](../../adr/0006-tests-declare-missing-types.md) — new types/members above go through `missing-types.md`.
 - [ADR-0007: Screen formatting rules](../../adr/0007-screen-formatting.md) — date and date-time formats in labels.
-- Candidate ADR for design review: per-import snapshot files with id = `<date>_<stamp>`, legacy id = bare date.
+- [ADR-0008: Per-import snapshot files with timestamped identifiers](../../adr/0008-per-import-snapshot-files.md) — snapshots named `<entity>_<date>_<stamp>.csv`; legacy files id'd by bare date.
 
 ## Agentic instructions
 
