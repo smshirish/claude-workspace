@@ -14,6 +14,7 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 |---|---|---|---|---|---|
 | B-1 | Portfolio MVP | G-A2 | feature | in-progress | #13 |
 | B-3 | Total row visual styling on Accounts (bold, distinct colour, total icon) | G-A1 | feature | done | #19 |
+| B-37 | Portfolio view: sort and filter the IBKR holdings, and warn when the latest IBKR report is more than 14 days old. Ported from the unmerged branch `feature/PortfolioView` | G-A2 | feature | in-progress | |
 | B-8 | Pension fund and pillar 3a holdings | G-A3 | feature | open | |
 | B-9 | Allocation views | G-A4 | feature | open | |
 | B-10 | Custom labels | G-A5 | feature | open | |

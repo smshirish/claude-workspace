@@ -231,6 +231,12 @@ body {
     color: #c53030;
 }
 
+.alert-banner--warning {
+    background: #fffbeb;
+    border: 1px solid #f6ad55;
+    color: #975a16;
+}
+
 .alert-banner ul {
     padding-left: 18px;
 }
@@ -313,6 +319,10 @@ body {
 .data-table th.num,
 .data-table td.num {
     text-align: right;
+}
+
+.sort-link {
+    color: inherit;
 }
 
 .fx-rate-date {

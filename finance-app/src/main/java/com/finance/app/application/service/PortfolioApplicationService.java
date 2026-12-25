@@ -69,14 +69,14 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
             for (IbkrPosition position : snapshot.positions()) {
                 FxRates.RateResult rate = fxRates.rate(position.currency());
                 BigDecimal unrealisedPnlChf = position.unrealisedPnl().multiply(rate.value()).setScale(2, RoundingMode.HALF_UP);
-                BigDecimal positionValueChf = position.positionValue().multiply(rate.value()).setScale(2, RoundingMode.HALF_UP);
-                holdingRows.add(new PortfolioView.IbkrHoldingRow(
+                var holdingRow = new PortfolioView.IbkrHoldingRow(
                         position.symbol(), position.description(), position.assetClass(),
                         position.currency(), position.quantity(), position.costBasis(),
                         position.markPrice(), position.positionValue(), position.unrealisedPnl(),
                         unrealisedPnlChf, position.reportDate(), rate.value(), rate.isFallback(), rate.date()
-                ));
-                ibkrHoldingsSubtotal = ibkrHoldingsSubtotal.add(positionValueChf);
+                );
+                holdingRows.add(holdingRow);
+                ibkrHoldingsSubtotal = ibkrHoldingsSubtotal.add(holdingRow.positionValueChf());
             }
         }
 
