@@ -4,6 +4,7 @@ import com.finance.app.domain.exception.AccountImportException;
 import com.finance.app.domain.model.AccountId;
 import com.finance.app.domain.model.AccountType;
 import com.finance.app.domain.model.BankAccount;
+import com.finance.app.domain.model.ImportRecord;
 import com.finance.app.domain.port.out.SnapshotAwareAccountRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
@@ -156,5 +157,20 @@ public class CsvFileAccountRepository implements SnapshotAwareAccountRepository 
                 a.importedAt().toString(),
                 a.asOfDate() != null ? a.asOfDate().toString() : ""
         );
+    }
+
+    @Override
+    public void saveSnapshot(List<BankAccount> accounts, LocalDate asOfDate, LocalDateTime importedAt) {
+        throw new UnsupportedOperationException("not implemented");
+    }
+
+    @Override
+    public List<ImportRecord> findAllImports() {
+        throw new UnsupportedOperationException("not implemented");
+    }
+
+    @Override
+    public List<BankAccount> findByImportId(String importId) {
+        throw new UnsupportedOperationException("not implemented");
     }
 }

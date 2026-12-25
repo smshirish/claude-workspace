@@ -8,4 +8,5 @@ import java.util.List;
 
 public interface SnapshotAwareFilterAccountsUseCase extends FilterAccountsUseCase {
     List<BankAccount> filterAccounts(AccountFilterCriteria criteria, LocalDate asOfDate);
+    List<BankAccount> filterAccountsForImport(AccountFilterCriteria criteria, String importId);
 }

@@ -4,6 +4,7 @@ import com.finance.app.domain.exception.IbkrImportException;
 import com.finance.app.domain.model.IbkrPosition;
 import com.finance.app.domain.model.IbkrSnapshot;
 import com.finance.app.domain.model.IbkrTrade;
+import com.finance.app.domain.model.ImportRecord;
 import com.finance.app.domain.port.out.IbkrSnapshotRepository;
 import com.opencsv.CSVReader;
 import com.opencsv.CSVWriter;
@@ -145,5 +146,20 @@ public class CsvFileIbkrSnapshotRepository implements IbkrSnapshotRepository {
                 new BigDecimal(p[2]), new BigDecimal(p[3]),
                 new BigDecimal(p[4]), new BigDecimal(p[5]),
                 new BigDecimal(p[6]), p[7]);
+    }
+
+    @Override
+    public void save(IbkrSnapshot snapshot, LocalDateTime importedAt) {
+        throw new UnsupportedOperationException("not implemented");
+    }
+
+    @Override
+    public List<ImportRecord> findAllImports() {
+        throw new UnsupportedOperationException("not implemented");
+    }
+
+    @Override
+    public Optional<IbkrSnapshot> findByImportId(String importId) {
+        throw new UnsupportedOperationException("not implemented");
     }
 }

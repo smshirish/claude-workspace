@@ -3,8 +3,10 @@ package com.finance.app.application.service;
 import com.finance.app.domain.model.AccountFilterCriteria;
 import com.finance.app.domain.model.AccountSortCriteria;
 import com.finance.app.domain.model.BankAccount;
+import com.finance.app.domain.model.ImportRecord;
 import com.finance.app.domain.model.SortDirection;
 import com.finance.app.domain.port.in.FilterAccountsUseCase;
+import com.finance.app.domain.port.in.GetAccountImportsUseCase;
 import com.finance.app.domain.port.in.GetAllAccountsUseCase;
 import com.finance.app.domain.port.in.GetSnapshotDatesUseCase;
 import com.finance.app.domain.port.in.SnapshotAwareFilterAccountsUseCase;
@@ -20,6 +22,7 @@ import java.util.Objects;
 public class AccountApplicationService
         implements GetAllAccountsUseCase, FilterAccountsUseCase,
                    SnapshotAwareGetAllAccountsUseCase, SnapshotAwareFilterAccountsUseCase,
+                   GetAccountImportsUseCase,
                    GetSnapshotDatesUseCase {
 
     private final AccountRepository repository;
@@ -86,5 +89,20 @@ public class AccountApplicationService
     private boolean matches(String value, String filter) {
         return filter == null || filter.isBlank() ||
                 value.toLowerCase().contains(filter.toLowerCase());
+    }
+
+    @Override
+    public List<BankAccount> getAllAccountsForImport(AccountSortCriteria sort, String importId) {
+        throw new UnsupportedOperationException("not implemented");
+    }
+
+    @Override
+    public List<BankAccount> filterAccountsForImport(AccountFilterCriteria criteria, String importId) {
+        throw new UnsupportedOperationException("not implemented");
+    }
+
+    @Override
+    public List<ImportRecord> getAccountImports() {
+        throw new UnsupportedOperationException("not implemented");
     }
 }

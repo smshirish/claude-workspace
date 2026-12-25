@@ -5,6 +5,7 @@ import com.finance.app.domain.model.FxRates;
 import com.finance.app.domain.model.IbkrPosition;
 import com.finance.app.domain.model.IbkrSnapshot;
 import com.finance.app.domain.model.IbkrTrade;
+import com.finance.app.domain.model.ImportRecord;
 import com.finance.app.domain.model.PortfolioView;
 import com.finance.app.domain.port.in.GetPortfolioUseCase;
 import com.finance.app.domain.port.out.FxRateConfigRepository;
@@ -94,5 +95,15 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
         BigDecimal grandTotal = accountsSubtotal.add(ibkrHoldingsSubtotal).add(realisedPnlSubtotal);
         return new PortfolioView(accountRows, holdingRows, pnlRows,
                 accountsSubtotal, ibkrHoldingsSubtotal, realisedPnlSubtotal, grandTotal);
+    }
+
+    @Override
+    public PortfolioView getPortfolio(String importId) {
+        throw new UnsupportedOperationException("not implemented");
+    }
+
+    @Override
+    public List<ImportRecord> getPortfolioImports() {
+        throw new UnsupportedOperationException("not implemented");
     }
 }

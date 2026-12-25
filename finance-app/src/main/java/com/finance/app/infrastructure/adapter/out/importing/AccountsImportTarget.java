@@ -9,6 +9,7 @@ import com.finance.app.domain.port.out.ImportTarget;
 import com.finance.app.domain.port.out.SnapshotAwareAccountRepository;
 import com.finance.app.domain.service.AccountNumberAnonymiser;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 
@@ -20,6 +21,13 @@ public class AccountsImportTarget implements ImportTarget<AccountImport> {
 
     public AccountsImportTarget(SnapshotAwareAccountRepository snapshotRepo,
                                 AnonymisationMappingRepository mappingRepo) {
+        this.snapshotRepo = snapshotRepo;
+        this.mappingRepo = mappingRepo;
+    }
+
+    public AccountsImportTarget(SnapshotAwareAccountRepository snapshotRepo,
+                                AnonymisationMappingRepository mappingRepo,
+                                Clock clock) {
         this.snapshotRepo = snapshotRepo;
         this.mappingRepo = mappingRepo;
     }

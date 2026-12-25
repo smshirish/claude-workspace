@@ -9,12 +9,20 @@ import com.finance.app.domain.port.out.IbkrSnapshotRepository;
 import com.finance.app.domain.port.out.ImportTarget;
 import com.finance.app.domain.port.out.TradeRepository;
 
+import java.time.Clock;
+
 public class PortfolioImportTarget implements ImportTarget<IbkrSnapshot> {
     private final IbkrSnapshotRepository repository;
     private final TradeRepository tradeRepository;
     private final IbkrFxRateRepository fxRateRepository;
 
     public PortfolioImportTarget(IbkrSnapshotRepository repository, TradeRepository tradeRepository, IbkrFxRateRepository fxRateRepository) {
+        this.repository = repository;
+        this.tradeRepository = tradeRepository;
+        this.fxRateRepository = fxRateRepository;
+    }
+
+    public PortfolioImportTarget(IbkrSnapshotRepository repository, TradeRepository tradeRepository, IbkrFxRateRepository fxRateRepository, Clock clock) {
         this.repository = repository;
         this.tradeRepository = tradeRepository;
         this.fxRateRepository = fxRateRepository;
