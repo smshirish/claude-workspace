@@ -9,7 +9,6 @@ const q = (id: string) => '[data-testid="' + id + '"]';
 // Finance App CSV format: stored as given, so the anonymisation mapping file is never written.
 const FIXTURE = path.join(__dirname, '..', 'data', 'accounts_financeapp_valid.csv');
 const DATA_DIR = path.join(os.homedir(), '.finance-app', 'data');
-const SNAPSHOT = path.join(DATA_DIR, 'accounts_2026-09-30.csv');
 const SHOTS = path.join(__dirname, '..', '..', 'tools', 'screenshots', 'output', 'L_remove_accounts_import_link');
 const BACKUP = '.e2e-aside';
 
@@ -19,7 +18,9 @@ test.describe.configure({ mode: 'serial' });
 
 test.describe('Remove Accounts import link (#28)', () => {
   test.beforeEach(async ({ page }) => login(page));
-  test.afterAll(() => fs.rmSync(SNAPSHOT, { force: true }));
+  // Every import gets its own file: accounts_<asOfDate>_<imported-at stamp>.csv (#34).
+  test.afterAll(() => fs.readdirSync(DATA_DIR).filter(f => /^accounts_2026-09-30.*\.csv$/.test(f))
+    .forEach(f => fs.rmSync(path.join(DATA_DIR, f), { force: true })));
 
   test('success banner shown and no own import link above the table', async ({ page }) => {
     await importAccounts(page, FIXTURE);

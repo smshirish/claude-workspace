@@ -57,6 +57,14 @@ const MIXED_DATE_CSV = [
 
 const rows = (page: Page) => page.locator('[data-testid="accounts-table"] tbody tr');
 const select = (page: Page) => page.locator('[data-testid="snapshot-date-select"]');
+// Option values are import ids: <asOfDate>_<imported-at stamp> (#34). Newest import of a date comes first.
+const importOf = (date: string) => new RegExp('^' + date + '_');
+const optionsOf = (page: Page, date: string) => select(page).locator(`option[value^="${date}_"]`);
+async function selectImport(page: Page, date: string, nth = 0): Promise<void> {
+  const id = await optionsOf(page, date).nth(nth).getAttribute('value');
+  await select(page).selectOption(id!);
+  await page.waitForURL(url => url.searchParams.get('importId') === id);
+}
 
 async function importV1andV2(page: Page): Promise<void> {
   await importCsv(page, SNAPSHOT_V1_CSV);
@@ -83,17 +91,20 @@ test.describe('Snapshot import', () => {
     await importV1andV2(page);
     await expect(page.locator('[data-testid="import-success-banner"]')).toContainText('2 accounts for 2026-09-30');
     await expect(select(page)).toBeVisible();
-    await expect(select(page)).toHaveValue('2026-09-30');
+    await expect(select(page)).toHaveValue(importOf('2026-09-30'));
     await expect(rows(page)).toHaveCount(2);
   });
 
-  test('E2E-3: Re-import of an existing date replaces that snapshot', async ({ page }) => {
+  test('E2E-3: Re-import of an existing date keeps both imports', async ({ page }) => {
     await importV1andV2(page);
     await importCsv(page, REIMPORT_V1_CSV);
     await expect(page.locator('[data-testid="import-success-banner"]')).toContainText('2 accounts for 2026-08-31');
-    await select(page).selectOption('2026-08-31');
+    await selectImport(page, '2026-08-31');
     await page.waitForLoadState('networkidle');
     await expect(rows(page)).toHaveCount(2);
+    await expect(optionsOf(page, '2026-08-31')).toHaveCount(2);
+    await selectImport(page, '2026-08-31', 1);
+    await expect(rows(page)).toHaveCount(3);
   });
 
   test('E2E-4: Mixed asOfDates are rejected and no snapshot is written', async ({ page }) => {
@@ -115,62 +126,63 @@ test.describe('Snapshot selection', () => {
   test('E2E-6: Latest snapshot is shown by default', async ({ page }) => {
     await importV1andV2(page);
     await page.goto('/accounts');
-    await expect(select(page)).toHaveValue('2026-09-30');
+    await expect(select(page)).toHaveValue(importOf('2026-09-30'));
     await expect(rows(page)).toHaveCount(2);
   });
 
   test('E2E-7: Selecting an older snapshot shows its accounts', async ({ page }) => {
     await importV1andV2(page);
     await page.goto('/accounts');
-    await select(page).selectOption('2026-08-31');
+    await selectImport(page, '2026-08-31');
     await page.waitForLoadState('networkidle');
     await expect(rows(page)).toHaveCount(3);
-    await expect(select(page)).toHaveValue('2026-08-31');
+    await expect(select(page)).toHaveValue(importOf('2026-08-31'));
   });
 
   test('E2E-8: asOfDate URL param selects the snapshot', async ({ page }) => {
     await importV1andV2(page);
     await page.goto('/accounts?asOfDate=2026-08-31');
-    await expect(select(page)).toHaveValue('2026-08-31');
+    await expect(select(page)).toHaveValue(importOf('2026-08-31'));
     await expect(rows(page)).toHaveCount(3);
   });
 
   test('E2E-9: Invalid asOfDate URL param falls back to latest', async ({ page }) => {
     await importCsv(page, SNAPSHOT_V2_CSV);
     await page.goto('/accounts?asOfDate=not-a-date');
-    await expect(select(page)).toHaveValue('2026-09-30');
+    await expect(select(page)).toHaveValue(importOf('2026-09-30'));
     await expect(rows(page)).toHaveCount(2);
     await expect(page.locator('[data-testid="accounts-import-error"]')).toHaveCount(0);
   });
 
-  test('E2E-10: Switching snapshot clears the active filter', async ({ page }) => {
+  test('E2E-10: Switching import keeps the active filter', async ({ page }) => {
     await importV1andV2(page);
     await page.goto('/accounts?bankName=Chase');
     await expect(rows(page)).toHaveCount(1);
-    await select(page).selectOption('2026-08-31');
+    await selectImport(page, '2026-08-31');
     await page.waitForLoadState('networkidle');
-    await expect(page.locator('[data-testid="filter-bankName-input"]')).toHaveValue('');
-    await expect(rows(page)).toHaveCount(3);
+    await expect(page.locator('[data-testid="filter-bankName-input"]')).toHaveValue('Chase');
+    await expect(rows(page)).toHaveCount(1);
+    await expect(rows(page).first()).toContainText('100.00'); // Chase in the 2026-08-31 import; 150.00 in the later one
   });
 
-  test('E2E-11: Sort link preserves asOfDate', async ({ page }) => {
+  test('E2E-11: Sort link preserves the import', async ({ page }) => {
     await importV1andV2(page);
     await page.goto('/accounts?asOfDate=2026-08-31');
     await page.click('[data-testid="sort-bankName"]');
     await page.waitForLoadState('networkidle');
-    expect(page.url()).toContain('asOfDate=2026-08-31');
-    await expect(select(page)).toHaveValue('2026-08-31');
+    expect(page.url()).toContain('importId=2026-08-31_');
+    await expect(select(page)).toHaveValue(importOf('2026-08-31'));
     const banks = await page.locator('[data-testid="accounts-table"] tbody tr td:first-child').allTextContents();
     expect(banks.map(b => b.trim())).toEqual(['Chase', 'Citi', 'Wells Fargo']);
   });
 
-  test('E2E-12: Clear filter link preserves asOfDate', async ({ page }) => {
+  test('E2E-12: Clear filter link preserves the import', async ({ page }) => {
     await importV1andV2(page);
     await page.goto('/accounts?asOfDate=2026-08-31&bankName=Chase');
     await expect(rows(page)).toHaveCount(1);
     await page.click('[data-testid="filter-clear-link"]');
     await page.waitForLoadState('networkidle');
-    expect(page.url()).toContain('asOfDate=2026-08-31');
+    expect(page.url()).toContain('importId=2026-08-31_');
     await expect(rows(page)).toHaveCount(3);
   });
 });
