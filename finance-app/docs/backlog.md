@@ -22,7 +22,7 @@ A row gets an issue number when it becomes a work item (`docs/work-items/<id>/`)
 | B-12 | Run the E2E suite against the Azure deployment | G-B2 | feature | open | |
 | B-21 | End-to-end import in the web GUI for accounts and portfolio: clean, transform (column mapping) and import in the app, replacing the offline `tools/csv-converter` step (I-11) | G-A1, G-A2 | feature | in-progress | #20 |
 | B-38 | Accounts screen: additional column with a logical name per account, from an account ID → logical name mapping kept in the existing anonymisation mapping file; empty when there is no mapping. Details: [I-16](ideas.md#i-16-logical-name-column-on-the-accounts-screen-2026-12-25) | G-A1 | feature | open | |
-| B-39 | Imported-at date on all imports: keep every import as its own record, and switch the Portfolio and Accounts screens to an earlier import by its imported-at date | G-A1, G-A2 | feature | open | #34 |
+| B-39 | Imported-at date on all imports: keep every import as its own record, and switch the Portfolio and Accounts screens to an earlier import by its imported-at date | G-A1, G-A2 | feature | in-progress | #34 |
 | B-4 | `data-testid` on the Accounts total label cell | G-A1 | tech-debt | done | #19 |
 | B-6 | Automate Playwright/Chromium installation in the dev container (now comments in `devcontainer.json`) | process | tech-debt | open | |
 | B-25 | Dev container: `postStartCommand` in `.devcontainer/devcontainer.json` installs only `glab`; check whether `gh` (GitHub CLI) is installed at startup and add it to the same check (`command -v gh || apt-get install -y gh`) if missing. Was on deleted local branch `feature/14-devpod-git-clis` (#14) | process | tech-debt | open | |
