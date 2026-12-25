@@ -36,7 +36,7 @@ Design is straightforward:
 
 ## Accepted changes applied to design.md
 
-- Extracted file-naming decision to [ADR-0008: Per-import snapshot files with timestamped identifiers](../../adr/0008-per-import-snapshot-files.md) and linked it under "Related ADRs".
+- Extracted file-naming decision to [ADR-008: Per-import snapshot files with timestamped identifiers](../../adrs/008-per-import-snapshot-files.md) and linked it under "Related ADRs".
 
 ## Verdict
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Maintain docs/backlog.md: reorder, add rows, set status.
+"""Maintain docs/project/backlog.md: reorder, add rows, set status.
 
   backlog.py [reorder]
       Group the Open table by Type (feature, bug, tech-debt, process); stable,
@@ -15,7 +15,7 @@
       Print "<ID> <type> <status>" of the one row for issue N (read-only).
 
 Cells are read from the right-hand end of a row, since item text may contain '|'.
-Global option --file PATH (default: docs/backlog.md next to this repo's tools/).
+Global option --file PATH (default: docs/project/backlog.md next to this repo's tools/).
 """
 import argparse
 import re
@@ -27,7 +27,7 @@ STATUSES = ["open", "in-progress", "done", "dropped"]
 CLOSED = {"done", "dropped"}
 OPEN_SECTION = "## Open / in progress"
 DONE_SECTION = "## Done / dropped"
-DEFAULT_FILE = Path(__file__).resolve().parents[2] / "docs/backlog.md"
+DEFAULT_FILE = Path(__file__).resolve().parents[2] / "docs/project/backlog.md"
 
 
 class Row:

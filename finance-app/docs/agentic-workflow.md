@@ -1,6 +1,6 @@
 # Agentic Pipeline (Spec → Requirements review → Design → Design review → Test → Skeleton → Dev → Code review → E2E)
 
-> **Note:** Feature documentation now lives under `docs/work-items/<id>/` (see `docs/work-items.md`). Live documents are `requirements.md` and `design.md`. Status and open items are in `pipeline/work-items/<id>/handoff.md`. This document still describes the automated pipeline mechanics; the document layout has moved.
+> **Note:** Feature documentation now lives under `docs/work-items/<id>/` (see `docs/document_map.md`). Live documents are `request.md`, `plan.md` and `test-plan.md`. Status and open items are in `pipeline/work-items/<id>/handoff.md`. This document still describes the automated pipeline mechanics; the document layout has moved.
 
 This document describes the **automated** multi-agent pipeline that implements a feature end-to-end with no human in the loop until the final merge decision. It complements [`ai-workflow.md`](./ai-workflow.md), which describes the manual/interactive style of working with Claude Code one class at a time. Use this doc when reviewing, debugging, or changing the automated setup itself.
 
@@ -20,10 +20,10 @@ Each pipeline role is instead a **fully separate `claude` CLI process**, launche
 
 | Role | Settings file | Rule file (prompt/contract) | Can write | Cannot write | Retry behavior |
 |---|---|---|---|---|---|
-| **Spec Agent** | `orchestration/settings/spec-agent.settings.json` | `rules/spec.md`, `rules/doc-review.md` | `docs/work-items/<id>/requirements.md`, `requirements-review.md`, `design.md`, `design-review.md`; `pipeline/work-items/<id>/handoff.md`, `result.json`; `docs/adr/` | `src/**`, `e2e/**` | Runs four stages: spec (requirements), requirements_review, design, design_review. Each runs once; a review FAIL escalates to a human |
-| **Unit Test Agent** | `orchestration/settings/unit-test-agent.settings.json` | `rules/testing.md` | `src/test/**`; `pipeline/work-items/<id>/missing-types.md` | `src/main/**`, `e2e/**` | Runs once; writes failing tests and lists the production types/members they need but that do not exist in `missing-types.md` (ADR-0006) |
+| **Spec Agent** | `orchestration/settings/spec-agent.settings.json` | `rules/spec.md`, `rules/doc-review.md` | `docs/work-items/<id>/request.md`, `plan.md`, `test-plan.md`, `reviews/request-review.md`, `reviews/plan-review.md`, `reviews/test-plan-review.md`; `pipeline/work-items/<id>/handoff.md`, `result.json`; `docs/adrs/` | `src/**`, `e2e/**` | Runs four stages: spec (requirements), requirements_review, design, design_review. Each runs once; a review FAIL escalates to a human |
+| **Unit Test Agent** | `orchestration/settings/unit-test-agent.settings.json` | `rules/testing.md` | `src/test/**`; `pipeline/work-items/<id>/missing-types.md` | `src/main/**`, `e2e/**` | Runs once; writes failing tests and lists the production types/members they need but that do not exist in `missing-types.md` (ADR-006) |
 | **Dev Agent** | `orchestration/settings/dev-agent.settings.json` | `rules/dev.md` | `src/main/**` | `src/test/**`, `e2e/**` | Skeleton stage (on Haiku, once): compile skeletons for `missing-types.md`. Dev stage: up to 3 attempts against failing tests, then 3 more rounds if the Reviewer requests changes |
-| **Reviewer Agent** | `orchestration/settings/reviewer-agent.settings.json` | `rules/reviewer.md` | `docs/work-items/<id>/code-review.md` only | `src/**`, `e2e/**` | Up to 3 approve/request-changes rounds |
+| **Reviewer Agent** | `orchestration/settings/reviewer-agent.settings.json` | `rules/reviewer.md` | `docs/work-items/<id>/reviews/code-review.md` only | `src/**`, `e2e/**` | Up to 3 approve/request-changes rounds |
 | **E2E Agent** | `orchestration/settings/e2e-agent.settings.json` | `rules/e2e.md` | `e2e/**` | `src/main/**`, `src/test/**` | Runs once; failure halts the pipeline (routed back manually) |
 
 (All paths above are relative to `finance-app/`.)
@@ -48,23 +48,23 @@ Every `*.settings.json` follows the same shape:
 - **`.claude/**` is a hardcoded-protected path — no `allow` entry can open it.** After the Bash fix, `mvn test` ran fine but `unit-test-agent` still couldn't produce `RESULT.json`: every `Write` to `.claude/context/RESULT.json`, plus every `Bash`-based workaround (heredoc, `printf`, `python3 -c`), was denied. Isolated testing (running `claude -p` by hand with the exact same settings/flags) proved this has nothing to do with `defaultMode` or `permissions.allow` at all — even an `allow` entry naming the file explicitly didn't help. Any `Write` under `.claude/context/` is blocked by a "sensitive path" policy baked into Claude Code itself, protecting its own config directory from being rewritten by an agent it's supervising. A plain, non-`.claude` directory (e.g. `pipeline/`) is completely unaffected — same settings file, same `acceptEdits` mode, write succeeds immediately. **The fix is architectural, not a settings tweak**: agent-writable coordination output was moved out of `.claude/` entirely (see §3) — `.claude/` stays fully protected, exactly as it should be.
 - The `deny` array is the actual guardrail and always wins over `allow`/`defaultMode`. A rule like `Edit(src/test/**)` blocks the Dev Agent from ever modifying test files, regardless of what its prompt says, what the model decides mid-task, or what's in its `allow` list.
 - `Bash(git commit*)` / `push*` / `merge*` are denied identically across every role — git history is the orchestrator's exclusive responsibility (see §4).
-- **Command output goes to a log (ADR-0004).** Each settings file sets `env.BASH_MAX_OUTPUT_LENGTH=2000` and adds a second PreToolUse `Bash` hook, `.claude/hooks/runlog-hook.sh`, after `role-guard.sh`. It rewrites covered commands (`mvn` builds/tests, `git log|diff|show`, `npx playwright test`, `npm install|ci|run build`) to run through `.claude/hooks/runlog.py`, which writes the full output to `pipeline/work-items/<id>/logs/` (newest 50 kept, gitignored) and prints `log: <path>` plus an excerpt. The wrapped command no longer matches the `allow` list; it runs because `role-guard.sh` returns `allow` on the original (verified live, design test 8). `role-guard.sh` strips the runner prefix before checking, and the hook mirrors the stage's `deny` rules (`RUNLOG_SETTINGS`, exported by `orchestrate.sh` with `RUNLOG_WORK_ITEM`) so a denied command is never wrapped. Tests: `.claude/hooks/tests/test-runlog.sh`.
+- **Command output goes to a log (ADR-004).** Each settings file sets `env.BASH_MAX_OUTPUT_LENGTH=2000` and adds a second PreToolUse `Bash` hook, `.claude/hooks/runlog-hook.sh`, after `role-guard.sh`. It rewrites covered commands (`mvn` builds/tests, `git log|diff|show`, `npx playwright test`, `npm install|ci|run build`) to run through `.claude/hooks/runlog.py`, which writes the full output to `pipeline/work-items/<id>/logs/` (newest 50 kept, gitignored) and prints `log: <path>` plus an excerpt. The wrapped command no longer matches the `allow` list; it runs because `role-guard.sh` returns `allow` on the original (verified live, design test 8). `role-guard.sh` strips the runner prefix before checking, and the hook mirrors the stage's `deny` rules (`RUNLOG_SETTINGS`, exported by `orchestrate.sh` with `RUNLOG_WORK_ITEM`) so a denied command is never wrapped. Tests: `.claude/hooks/tests/test-runlog.sh`.
 - Reviewer additionally has no path carved out for its own output: `pipeline/REVIEW_<X>.md` is *not* matched by any `deny(src/**|e2e/**)` rule, so it remains writable under `acceptEdits` — this is intentional, not an oversight. "Read-only" means read-only over the codebase, not literally zero bytes written anywhere. Reviewer's `allow` list (`git diff*`, `git log*`, `git show*`) is read-only at the git level too — nothing in it can mutate history.
 
 ---
 
 ## 3. Coordination contract (how stateless processes hand off work)
 
-Since each role is a fresh process with no memory of the others, everything they need to communicate is a file. Feature documents live in `docs/work-items/<id>/`; agent artifacts (handoff, cost, result, state) live in `pipeline/work-items/<id>/` (layout: `docs/work-items.md`). The rest of `pipeline/` keeps gitignored run debris and `REQUEST_<Feature>.md`. Neither is under `.claude/`, so headless agents can write there directly:
+Since each role is a fresh process with no memory of the others, everything they need to communicate is a file. Feature documents live in `docs/work-items/<id>/`; agent artifacts (handoff, cost, result, state) live in `pipeline/work-items/<id>/` (layout: `docs/document_map.md`). The rest of `pipeline/` keeps gitignored run debris and `REQUEST_<Feature>.md`. Neither is under `.claude/`, so headless agents can write there directly:
 
 | File | Written by | Read by | Committed to git? |
 |---|---|---|---|
-| `docs/work-items/<id>/request.md` | orchestrator (copied from `pipeline/REQUEST_<Feature>.md`, written by requirements-agent) | Spec Agent | Yes |
-| `docs/work-items/<id>/requirements.md`, `design.md` | Spec Agent (updated by the review stages) | every downstream role (live documents) | Yes |
-| `docs/work-items/<id>/requirements-review.md`, `design-review.md` | Spec Agent in the review stages | humans | Yes — review records |
-| `docs/adr/NNNN-*.md` | Spec Agent in design_review | design and implementation roles | Yes |
+| `docs/work-items/<id>/request.md` | orchestrator (copied from `pipeline/REQUEST_<Feature>.md`, written by requirements-agent); the spec stage rewrites it as the spec and the orchestrator appends the raw request as `## Original request` | every downstream role (live document) | Yes |
+| `docs/work-items/<id>/plan.md`, `test-plan.md` | Spec Agent in design (updated by design_review) | every downstream role (live documents) | Yes |
+| `docs/work-items/<id>/reviews/{request,plan,test-plan}-review.md` | Spec Agent in the review stages | humans | Yes — review records |
+| `docs/adrs/NNN-*.md` | Spec Agent in design_review | design and implementation roles | Yes |
 | `pipeline/work-items/<id>/handoff.md` | Spec Agent (status, open items); orchestrator appends to `## Pipeline log` | humans, agents | Yes |
-| `docs/work-items/<id>/code-review.md` | Reviewer Agent (one `## Round N` section per round) | orchestrator, Unit Test + Dev Agents on request-changes | Yes — review record |
+| `docs/work-items/<id>/reviews/code-review.md` | Reviewer Agent (one `## Round N` section per round) | orchestrator, Unit Test + Dev Agents on request-changes | Yes — review record |
 | `pipeline/work-items/<id>/cost.md` | orchestrator | humans, budget check | Yes |
 | `pipeline/work-items/<id>/missing-types.md` | Unit Test Agent (also in test-defect and review rounds) | orchestrator (checks it against the compile errors), Dev Agent in skeleton and dev | Yes — removed by skeleton, or by dev once the tests compile |
 | `pipeline/work-items/<id>/result.json` | whichever role just ran | orchestrator only | No (gitignored, overwritten every stage) |
@@ -89,7 +89,7 @@ The orchestrator only reads this file to decide pass/fail — never the role's f
 checkout feature/<id>
   │
   ▼
-[Spec Agent]  — skipped if docs/work-items/<id>/design.md already exists
+[Spec Agent]  — skipped if plan.md and test-plan.md already exist in docs/work-items/<id>/
   │  commit: "spec: requirements and design for <Feature> (#<id>)"
   ▼
 [Unit Test Agent] — writes tests; lists missing production types in missing-types.md
@@ -131,21 +131,21 @@ DONE — workflow state "done" only after the merge is pushed
 
 ```bash
 cd finance-app
-.claude/orchestration/orchestrate.sh Portfolio --item 13   # 13 = GitHub issue = docs/work-items/13/
+.claude/orchestration/orchestrate.sh Portfolio --item 13   # 13 = GitHub issue → docs/work-items/013-portfolio/
 ```
 
-- `--item <issue#>` is required. The work-item `<id>` is `<issue#>-<slug>`, the slug being `<FeatureName>` in kebab-case (at most 30 characters; a leading `<issue#>-` is not doubled): `GuiImport --item 20` uses `docs/work-items/20-gui-import/`, `pipeline/work-items/20-gui-import/` and branch `feature/20-gui-import`. An item already started keeps its folder name; items started before B-22 keep `<issue#>/` and `feature/<FeatureName>`. The request is read from `docs/work-items/<id>/request.md`, or copied there from `pipeline/REQUEST_<Feature>.md`.
-- `full` only: if `docs/work-items/<id>/design.md` already exists, the Spec stage is skipped and the pipeline starts at Unit Test.
+- `--item <issue#>` is required. The work-item `<id>` is `<NNN>-<slug>`: the issue number padded to 3 digits, and the slug being `<FeatureName>` in kebab-case (at most 30 characters; a leading issue number is not doubled): `GuiImport --item 20` uses `docs/work-items/020-gui-import/`, `pipeline/work-items/020-gui-import/` and branch `feature/020-gui-import`. An item already started keeps its folder name. The request is read from `docs/work-items/<id>/request.md`, or copied there from `pipeline/REQUEST_<Feature>.md`.
+- `full` only, when there is no run state: if `plan.md` and `test-plan.md` exist, the run resumes after design; else if `request.md` has an `## Original request` section, it resumes after spec.
 - Prerequisites for the E2E stage are the same as manual E2E runs: nothing else needs to be running beforehand — the E2E Agent starts the backend itself (`mvn spring-boot:run`, per `rules/e2e.md`).
 - During the `merge` stage, `workflow-state.json` also names the step in progress in `step` (`status-done`, `commit`, `push-branch`, `update-claude-101`, `merge`, `push-claude-101`); a finished run records the `claude-101` merge commit in `merge_commit`. Set `WORKFLOW_STATE_LOG=<file>` to keep every state written.
 - On any halt, `pipeline/work-items/<id>/workflow-state.json` still reflects the last attempted stage, and `pipeline/.last_<role>.json` holds that role's full transcript for debugging.
 
-**Workflows** (ADR-0005, `--workflow`, default `full`):
+**Workflows** (ADR-005, `--workflow`, default `full`):
 
 | Workflow | Stages | Spec the agents read |
 |---|---|---|
-| `full` | spec → requirements_review → design → design_review → unit_test → skeleton → dev → reviewer → e2e → merge | `requirements.md`, `design.md` (+ linked ADRs) |
-| `fix` | unit_test → skeleton → dev → e2e → merge | `request.md`: its `## Acceptance criteria` list (pre-flight requires at least one `- ` line) |
+| `full` | spec → requirements_review → design → design_review → unit_test → skeleton → dev → reviewer → e2e → merge | `request.md`, `plan.md`, `test-plan.md` (+ linked ADRs) |
+| `fix` | unit_test → skeleton → dev → e2e → merge | `request.md`: its "Acceptance Criteria" list (pre-flight requires at least one `- ` line) |
 
 - `fix` is for small, well-understood changes: no documents are written, and there is no code review. After a manual Dev fix, a `fix` run continues at E2E.
 - The workflow is stored in `workflow-state.json` (`workflow`; a state file without it is `full`).
@@ -162,7 +162,7 @@ cd finance-app
 | `orchestrate.sh F --item N --workflow fix` | Run the `fix` workflow (below). A resumed run keeps its stored workflow; a different `--workflow` on an unfinished run exits 3 unless `--force`. |
 | `orchestrate.sh F --item N --stage reviewer --no-loop` | One review pass, no test/dev fix rounds. |
 | `--force` | Skip the prerequisite check (earlier stages completed) and archive an active foreign state file. |
-| `MAX_COST_USD=15 orchestrate.sh F --item N` | Per-feature budget (default 10), summed over `pipeline/work-items/N/cost.md`; checked before and after each agent call. |
+| `MAX_COST_USD=15 orchestrate.sh F --item N` | Per-feature budget (default 10), summed over `pipeline/work-items/<id>/cost.md`; checked before and after each agent call. |
 
 **Exit codes:** 0 pass · 1 stage failed · 2 escalated (retry cap or budget) · 3 checkpoint/state refused · 4 pre-flight failed · 64 usage.
 
@@ -184,7 +184,7 @@ This section exists so future changes are made in the right file, not by re-deri
 | Change the git strategy (e.g. squash instead of per-stage commits) | `commit_stage()` in `orchestration/orchestrate.sh`. |
 | Add a human approval gate mid-pipeline (not just at the end) | Insert an `exit` (or a wait/prompt) between the relevant stages in `orchestrate.sh` — today the only built-in human gate is after E2E passes. |
 | Add a new role (e.g. a security-review stage) | 1) new `orchestration/settings/<role>.settings.json` with its own `deny` list, 2) new `rules/<role>.md` contract ending in a `result.json` write instruction, 3) a new stage block in `orchestrate.sh` wired into the sequence. |
-| Change the document format all roles read | `templates/requirements.md`, `templates/design.md` — stage prompts refer to sections by name ("Acceptance criteria", "Test approach"), so renaming those headings means updating the prompts in `orchestrate.sh`. |
+| Change the document format all roles read | `docs/work-items/_template/` — `orchestrate.sh` refers to sections by name ("Acceptance Criteria", "Original request", "Related ADRs"), so renaming those headings means updating the prompts in `orchestrate.sh`. |
 
 **Sanity checks after any change:**
 ```bash
@@ -198,6 +198,6 @@ For behaviour changes, run the script in a throwaway git repo with fake `claude`
 ## 7. Known limitations
 
 - **Cost/latency.** Every stage is a cold process that reloads `CLAUDE.md`, the relevant `rules/*.md`, and the plan file from scratch. A 5-stage feature pays that fixed overhead 5 times (more with retries) — slower wall-clock than one continuous interactive session, traded for the enforcement guarantee in §1.
-- **Spec Kit is process-only.** `rules/spec.md` borrows Spec Kit's specify → clarify → plan discipline, but does not use the actual Spec Kit CLI (it requires installing `uv` and produces `spec.md`/`plan.md` in a different shape than the project templates). The Spec Agent's deliverables are `requirements.md` and `design.md` from `templates/`.
+- **Spec Kit is process-only.** `rules/spec.md` borrows Spec Kit's specify → clarify → plan discipline, but does not use the actual Spec Kit CLI (it requires installing `uv` and produces `spec.md`/`plan.md` in a different shape than the project templates). The Spec Agent's deliverables are `request.md`, `plan.md` and `test-plan.md` from `docs/work-items/_template/`.
 - **E2E failure routing is manual.** The orchestrator halts rather than guessing whether an E2E failure is a production bug (→ Dev) or a bad fixture/assertion (→ Unit Test Agent).
 - **Automatic merge into `claude-101`.** A fully green pipeline merges without human review of the final diff (see §4; changed from manual merge in #23). Review happens in the Reviewer stage; to keep a human gate, run with `--stage e2e` and merge yourself, or run `--stage merge` when ready.

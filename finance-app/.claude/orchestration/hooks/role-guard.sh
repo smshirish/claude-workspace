@@ -77,7 +77,7 @@ check_bash() {
   while IFS= read -r seg; do
     seg=$(sed -E 's/^[[:space:]]+|[[:space:]]+$//g' <<<"$seg")
     [ -z "$seg" ] && continue
-    seg="${seg#"$ROOT/.claude/hooks/runlog.py -- "}"   # runlog wrapper (ADR-0004): check the wrapped command
+    seg="${seg#"$ROOT/.claude/hooks/runlog.py -- "}"   # runlog wrapper (ADR-004): check the wrapped command
     if matches_any "$seg" "$SHARED"; then
       [[ "$seg" =~ (^sed .*-i|-exec|-delete) ]] && decide deny "mutating flag in '$seg'"
       continue
