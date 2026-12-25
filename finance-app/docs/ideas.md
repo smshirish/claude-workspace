@@ -23,6 +23,8 @@ States: `new` · `accepted → G-xn` · `unconfirmed` · `rejected (reason)`.
 | I-14 | 2026-12-07 | Reduce context use from CLI command output: cap Bash output size and rewrite noisy commands with a hook (details below) | user | accepted → process (B-28) |
 | I-15 | 2026-12-08 | Keep the agentic development workflow, but make it deterministic: each lifecycle stage runs reliably and is traceable | user | accepted → G-C1, G-C2, G-C3 (B-22, B-23, B-31) |
 | I-16 | 2026-12-25 | Logical name column on the Accounts screen (details below) | user | accepted → G-A1 (B-38) |
+| I-17 | 2026-12-25 | Fetch a named IBKR Flex report from a drop-down (details below) | user | accepted → G-A2 (B-40) |
+| I-18 | 2026-12-25 | P&L for a period (details below) | user | accepted → G-A2 (B-41) |
 
 Note on I-10: the unrealised and realised PnL delivered by the Portfolio MVP (#13) is not part of this unconfirmed idea.
 
@@ -95,3 +97,26 @@ Command output (Maven/Gradle builds, test runs, git) fills the context; the toke
 - **Unchanged:** the account number column; an anonymised ID that maps to a real account number still shows the real number.
 - **For design:** the file is a flat `ANON-NNNN` → real number map today, so its format must be extended. Existing files must keep working, and an accounts import, which rewrites the file, must not lose the logical names. The offline `tools/csv-converter` uses the same file and must keep working too.
 - Acceptance: an account with a logical name shows it in the new column; one without shows an empty cell; account numbers display as before; logical names survive an accounts import.
+
+## I-17 Fetch a named IBKR Flex report (2026-12-25)
+
+- **Drop-down:** the Import page lists the configured reports by name; the user picks one and fetches it. File upload stays available.
+- **Generic:** reports are configuration, not code: name, Flex query ID and data type (Portfolio, Trades, IBKR FX rates). Adding a report of a supported type needs only a new entry. The user looks up each query ID in IBKR Client Portal.
+- **Same path as an upload:** the fetched content goes through the existing preview, validation and confirm. Nothing is stored before confirm.
+- **Dates:** optional from/to dates; without them the period saved in the Flex query applies. The service accepts a date range of at most 365 days (`fd`/`td`).
+- **Protocol:** Flex Web Service version 3: `SendRequest` (token, query ID) returns a reference code, `GetStatement` returns the report once it is generated. Wait and retry while generation is in progress (error 1019), up to a limit; stay within 1 request per second and 10 per minute per token.
+- **Token:** kept in the local secrets file, never in Git, logs, error messages or the browser.
+- **Errors:** expired or invalid token, unknown query, rate limit and timeout each give a clear message on the Import page; existing data stays unchanged.
+- **To check first:** output format of the user's queries (the import expects CSV with the current columns), how far back Open Positions can be fetched, and the token's lifetime.
+- **Not included:** scheduled fetching; prices from Yahoo or other sources (IBKR's `MarkPrice` covers open positions).
+- Acceptance: choosing a configured report shows the same preview as uploading that report's file, and confirming it stores the same data; a second report is added through configuration only; a failed fetch shows a message and changes nothing.
+
+## I-18 P&L for a period (2026-12-25)
+
+- **Unrealised:** the user picks two portfolio imports, one for the start date and one for the end date. Values come from IBKR's own figures per position (`MarkPrice` and unrealised P&L on the report date). Period change = end minus start.
+- **Start report:** must be an Open Positions report for the start date, so that positions sold since are included.
+- **Realised:** sum of the realised P&L stored per trade, for trades after the start date up to and including the end date.
+- **CHF:** IBKR conversion rates for the matching dates where imported; a missing rate is flagged, not replaced silently.
+- **Not included:** dates without a portfolio import, dividends, interest and separately charged fees. No outside price source and no split detection: IBKR's figures already reflect splits.
+- **Dependencies:** none; works with manually uploaded reports. I-17 makes getting the reports easier.
+- Acceptance: for two chosen imports the unrealised P&L at start and end, the change, and the realised P&L in between are shown per symbol and in total in CHF; a missing rate, or trades data that does not cover the period, is flagged.
