@@ -53,7 +53,7 @@ class PortfolioControllerTest {
     @Test
     @WithMockUser
     void getPortfolio_authenticatedWithNoData_returns200WithPortfolioViewAttribute() throws Exception {
-        given(getPortfolioUseCase.getPortfolio()).willReturn(PortfolioView.empty());
+        given(getPortfolioUseCase.getPortfolio(org.mockito.ArgumentMatchers.any())).willReturn(PortfolioView.empty());
 
         mockMvc.perform(get("/portfolio"))
                 .andExpect(status().isOk())
@@ -65,7 +65,7 @@ class PortfolioControllerTest {
     @Test
     @WithMockUser
     void getPortfolio_authenticatedWithData_returns200WithPopulatedModel() throws Exception {
-        given(getPortfolioUseCase.getPortfolio()).willReturn(PortfolioView.empty());
+        given(getPortfolioUseCase.getPortfolio(org.mockito.ArgumentMatchers.any())).willReturn(PortfolioView.empty());
 
         mockMvc.perform(get("/portfolio"))
                 .andExpect(status().isOk())

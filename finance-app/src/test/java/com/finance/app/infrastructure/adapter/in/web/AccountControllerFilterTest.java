@@ -5,7 +5,8 @@ import com.finance.app.domain.model.AccountType;
 import com.finance.app.domain.model.BankAccount;
 import com.finance.app.domain.model.AccountFilterCriteria;
 import com.finance.app.domain.port.in.SnapshotAwareFilterAccountsUseCase;
-import com.finance.app.domain.port.in.GetSnapshotDatesUseCase;
+import com.finance.app.domain.model.ImportRecord;
+import com.finance.app.domain.port.in.GetAccountImportsUseCase;
 import com.finance.app.domain.port.in.SnapshotAwareGetAllAccountsUseCase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -56,11 +57,12 @@ class AccountControllerFilterTest {
     @Autowired MockMvc mockMvc;
     @MockBean SnapshotAwareGetAllAccountsUseCase getAllAccountsUseCase;
     @MockBean SnapshotAwareFilterAccountsUseCase filterAccountsUseCase;
-    @MockBean GetSnapshotDatesUseCase getSnapshotDatesUseCase;
+    @MockBean GetAccountImportsUseCase getAccountImportsUseCase;
 
     @BeforeEach
     void stubSnapshot() {
-        given(getSnapshotDatesUseCase.getSnapshotDates()).willReturn(List.of(LocalDate.of(2026, 1, 1)));
+        given(getAccountImportsUseCase.getAccountImports()).willReturn(List.of(
+                new ImportRecord("2026-01-01", LocalDate.of(2026, 1, 1), null)));
     }
 
     private static final BankAccount CHASE_SAVINGS  = BankAccount.create("Chase", "000111222", AccountType.SAVINGS,  new BigDecimal("500.00"), "USD");
@@ -72,7 +74,7 @@ class AccountControllerFilterTest {
     @Test
     @WithMockUser
     void getAccounts_filterByBankName_returnsFilteredRowsAndSetsModelAttr() throws Exception {
-        given(filterAccountsUseCase.filterAccounts(any(AccountFilterCriteria.class), any()))
+        given(filterAccountsUseCase.filterAccountsForImport(any(AccountFilterCriteria.class), any()))
                 .willReturn(List.of(CHASE_SAVINGS, CHASE_CHECKING));
 
         mockMvc.perform(get("/accounts").param("bankName", "chase"))
@@ -86,7 +88,7 @@ class AccountControllerFilterTest {
     @Test
     @WithMockUser
     void getAccounts_blankBankNameAndAccountTypeFilter_filtersOnlyByType() throws Exception {
-        given(getAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class), any()))
+        given(getAllAccountsUseCase.getAllAccountsForImport(any(AccountSortCriteria.class), any()))
                 .willReturn(List.of(CHASE_SAVINGS, CHASE_CHECKING, ALLY_SAVINGS, BOFA_CHECKING));
 
         mockMvc.perform(get("/accounts").param("bankName", "").param("accountType", "SAVINGS"))
@@ -99,7 +101,7 @@ class AccountControllerFilterTest {
     @Test
     @WithMockUser
     void getAccounts_noMatchingBankName_rendersEmptyState() throws Exception {
-        given(getAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class), any()))
+        given(getAllAccountsUseCase.getAllAccountsForImport(any(AccountSortCriteria.class), any()))
                 .willReturn(List.of(CHASE_SAVINGS, CHASE_CHECKING, ALLY_SAVINGS, BOFA_CHECKING));
 
         mockMvc.perform(get("/accounts").param("bankName", "NOMATCHING"))
@@ -112,7 +114,7 @@ class AccountControllerFilterTest {
     @Test
     @WithMockUser
     void getAccounts_filterAndSort_appliesFilterThenSort() throws Exception {
-        given(filterAccountsUseCase.filterAccounts(any(AccountFilterCriteria.class), any()))
+        given(filterAccountsUseCase.filterAccountsForImport(any(AccountFilterCriteria.class), any()))
                 .willReturn(List.of(CHASE_CHECKING, CHASE_SAVINGS));
 
         mockMvc.perform(get("/accounts")
@@ -128,7 +130,7 @@ class AccountControllerFilterTest {
     @Test
     @WithMockUser
     void getAccounts_noParams_allAccountsReturnedAndFilterAttrsAreEmpty() throws Exception {
-        given(getAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class), any()))
+        given(getAllAccountsUseCase.getAllAccountsForImport(any(AccountSortCriteria.class), any()))
                 .willReturn(List.of(CHASE_SAVINGS, CHASE_CHECKING, ALLY_SAVINGS, BOFA_CHECKING));
 
         mockMvc.perform(get("/accounts"))
@@ -143,9 +145,9 @@ class AccountControllerFilterTest {
     @Test
     @WithMockUser
     void getAccounts_withBankNameFilter_delegatesToFilterAccountsUseCase() throws Exception {
-        given(getAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class), any()))
+        given(getAllAccountsUseCase.getAllAccountsForImport(any(AccountSortCriteria.class), any()))
                 .willReturn(List.of(CHASE_SAVINGS, CHASE_CHECKING, ALLY_SAVINGS, BOFA_CHECKING));
-        given(filterAccountsUseCase.filterAccounts(any(AccountFilterCriteria.class), any()))
+        given(filterAccountsUseCase.filterAccountsForImport(any(AccountFilterCriteria.class), any()))
                 .willReturn(List.of(CHASE_SAVINGS, CHASE_CHECKING));
 
         mockMvc.perform(get("/accounts").param("bankName", "chase"))

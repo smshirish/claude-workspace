@@ -38,7 +38,12 @@ class AccountsImportTargetTest {
     private AccountsImportTarget sut;
 
     @BeforeEach
-    void setUp() { sut = new AccountsImportTarget(snapshotRepo, mappingRepo); }
+    void setUp() { sut = new AccountsImportTarget(snapshotRepo, mappingRepo, CLOCK); }
+
+    private static final java.time.Clock CLOCK = java.time.Clock.fixed(
+            java.time.Instant.parse("2026-12-25T14:30:12.345678900Z"), java.time.ZoneOffset.UTC);
+    private static final java.time.LocalDateTime NOW =
+            java.time.LocalDateTime.of(2026, 12, 25, 14, 30, 12, 345_000_000);
 
     private static AccountImport raw(int n) {
         List<BankAccount> accounts = new ArrayList<>();
@@ -51,7 +56,7 @@ class AccountsImportTargetTest {
     @SuppressWarnings("unchecked")
     private List<BankAccount> savedSnapshot() {
         ArgumentCaptor<List<BankAccount>> c = ArgumentCaptor.forClass(List.class);
-        verify(snapshotRepo).saveSnapshot(c.capture(), eq(DATE));
+        verify(snapshotRepo).saveSnapshot(c.capture(), eq(DATE), eq(NOW));
         return c.getValue();
     }
 
@@ -72,7 +77,7 @@ class AccountsImportTargetTest {
         ArgumentCaptor<Map<String, String>> m = ArgumentCaptor.forClass(Map.class);
         InOrder order = inOrder(mappingRepo, snapshotRepo);
         order.verify(mappingRepo).save(m.capture());
-        order.verify(snapshotRepo).saveSnapshot(any(), eq(DATE));
+        order.verify(snapshotRepo).saveSnapshot(any(), eq(DATE), eq(NOW));
         assertThat(m.getValue()).hasSize(19);
         assertThat(savedSnapshot()).hasSize(19)
                 .allSatisfy(a -> assertThat(a.accountNumber()).matches("ANON-\\d{4}"));
@@ -142,7 +147,7 @@ class AccountsImportTargetTest {
     void raw_snapshotSaveThrows_restoresPreviousMapping() {
         Map<String, String> before = Map.of("ANON-0001", "REAL-1");
         given(mappingRepo.load()).willReturn(before);
-        doThrow(new RuntimeException("io")).when(snapshotRepo).saveSnapshot(any(), any());
+        doThrow(new RuntimeException("io")).when(snapshotRepo).saveSnapshot(any(), any(), any());
 
         assertThatThrownBy(() -> sut.save(raw(2))).isInstanceOf(AccountImportException.class)
                 .hasMessageContaining("Could not save account snapshot");
@@ -159,5 +164,25 @@ class AccountsImportTargetTest {
 
         assertThat(savedSnapshot()).extracting(BankAccount::accountNumber).containsExactly("NL91");
         verifyNoInteractions(mappingRepo);
+    }
+
+    // T.AIT10 (feature 34, R1): rows stamped with the clock time, anonymised path
+    @Test
+    void raw_rowsStampedWithClockTime() {
+        given(mappingRepo.load()).willReturn(Map.of());
+
+        sut.save(raw(2));
+
+        assertThat(savedSnapshot()).extracting(BankAccount::importedAt).containsOnly(NOW);
+    }
+
+    // T.AIT11 (feature 34, R1): rows stamped with the clock time, plain path
+    @Test
+    void financeAppFormat_rowsStampedWithClockTime() {
+        var accounts = List.of(BankAccount.create("B", "NL91", AccountType.SAVINGS, BigDecimal.ONE, "CHF", DATE));
+
+        sut.save(new AccountImport(DATE, accounts, false));
+
+        assertThat(savedSnapshot()).extracting(BankAccount::importedAt).containsOnly(NOW);
     }
 }

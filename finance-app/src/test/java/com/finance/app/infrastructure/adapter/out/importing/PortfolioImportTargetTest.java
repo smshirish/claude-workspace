@@ -28,8 +28,12 @@ class PortfolioImportTargetTest {
     private final IbkrFxRateRepository fxRateRepo = mock(IbkrFxRateRepository.class);
 
     private PortfolioImportTarget sut() {
-        return new PortfolioImportTarget(snapshots, tradeRepo, fxRateRepo);
+        return new PortfolioImportTarget(snapshots, tradeRepo, fxRateRepo, CLOCK);
     }
+
+    private static final java.time.Clock CLOCK = java.time.Clock.fixed(
+            java.time.Instant.parse("2026-12-25T14:30:12.345678900Z"), java.time.ZoneOffset.UTC);
+    private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 25, 14, 30, 12, 345_000_000);
 
     // T.PIT4
     @Test
@@ -43,7 +47,7 @@ class PortfolioImportTargetTest {
         sut().save(snapshot);
 
         InOrder order = inOrder(snapshots, fxRateRepo);
-        order.verify(snapshots).save(snapshot);
+        order.verify(snapshots).save(snapshot, NOW);
         order.verify(fxRateRepo).replaceAll(IbkrFxRateMerge.merge(List.of(stored), List.of(incoming)));
     }
 
@@ -58,7 +62,7 @@ class PortfolioImportTargetTest {
     // T.PIT6
     @Test
     void constructor_acceptsRateRepository() {
-        org.assertj.core.api.Assertions.assertThat(new PortfolioImportTarget(null, null, null)).isNotNull();
+        org.assertj.core.api.Assertions.assertThat(new PortfolioImportTarget(null, null, null, null)).isNotNull();
     }
 
     // T.PIT1
@@ -74,9 +78,32 @@ class PortfolioImportTargetTest {
         sut().save(snapshot);
 
         InOrder order = inOrder(snapshots, tradeRepo);
-        order.verify(snapshots).save(snapshot);
-        List<IbkrTrade> expected = TradeMerge.addMissing(List.of(stored), List.of(dup, fresh));
+        order.verify(snapshots).save(snapshot, NOW);
+        List<IbkrTrade> expected = TradeMerge.addMissing(List.of(stored),
+                List.of(dup.withImportedAt(NOW), fresh.withImportedAt(NOW)));
         order.verify(tradeRepo).replaceAll(expected);
+    }
+
+    // T.PIT7 (feature 34, R1, R3): incoming new trades are stamped; stored trades keep their own importedAt
+    @org.junit.jupiter.api.Test
+    @SuppressWarnings("unchecked")
+    void save_stampsIncomingTrades_storedKeepTheirImportedAt() {
+        LocalDateTime t = LocalDateTime.of(2026, 11, 20, 10, 30);
+        LocalDateTime earlier = LocalDateTime.of(2026, 11, 1, 8, 0);
+        var stored = trade("AAPL", t, "5", "150", "FLEX-1").withImportedAt(earlier);
+        var fresh = trade("MSFT", t, "3", "400", null);
+        given(tradeRepo.findAll()).willReturn(List.of(stored));
+
+        sut().save(new IbkrSnapshot(LocalDate.of(2026, 11, 30), List.of(), List.of(fresh)));
+
+        var captor = org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(tradeRepo).replaceAll(captor.capture());
+        List<IbkrTrade> saved = captor.getValue();
+        org.assertj.core.api.Assertions.assertThat(saved).hasSize(2);
+        org.assertj.core.api.Assertions.assertThat(saved.stream().filter(x -> x.symbol().equals("AAPL")).findFirst()
+                .orElseThrow().importedAt()).isEqualTo(earlier);
+        org.assertj.core.api.Assertions.assertThat(saved.stream().filter(x -> x.symbol().equals("MSFT")).findFirst()
+                .orElseThrow().importedAt()).isEqualTo(NOW);
     }
 
     // T.PIT2
@@ -86,7 +113,7 @@ class PortfolioImportTargetTest {
 
         sut().save(snapshot);
 
-        verify(snapshots).save(snapshot);
+        verify(snapshots).save(snapshot, NOW);
         verifyNoInteractions(tradeRepo);
     }
 

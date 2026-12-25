@@ -51,3 +51,4 @@ None.
 - 2026-12-25 20:17 — requirements_review PASS: Approved as-is. All requirements justified and aligned with request; R13 is reasonable implementation detail for edge cases.
 - 2026-12-25 20:22 — design PASS: Design for #34: per-import snapshot files with ImportRecord/ImportSelection, Portfolio and Accounts import selectors, trades importedAt column, unit/MockMvc/E2E tests and Q screenshots
 - 2026-12-25 20:23 — design_review PASS: Design approved with ADR-0008 extracted for per-import snapshot file naming; all requirements and acceptance criteria covered by comprehensive test plan.
+- 2026-12-25 20:35 — unit_test PASS: Tests written for #34 (T.IS1-14, T.CAI1-8, T.CII1-7, T.CTR6-7, T.AIT10-11, T.PIT7, T.TIT2, T.SVC34-1..4, T.AAS34-1..3, web AS1-11, PS1-9); existing tests adapted; test-compile errors are only the symbols in missing-types.md

@@ -5,7 +5,8 @@ import com.finance.app.domain.model.AccountType;
 import com.finance.app.domain.model.BankAccount;
 import com.finance.app.domain.model.PortfolioView;
 import com.finance.app.domain.port.in.GetPortfolioUseCase;
-import com.finance.app.domain.port.in.GetSnapshotDatesUseCase;
+import com.finance.app.domain.model.ImportRecord;
+import com.finance.app.domain.port.in.GetAccountImportsUseCase;
 import com.finance.app.domain.port.in.SnapshotAwareGetAllAccountsUseCase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -64,17 +65,18 @@ class ScreenFormattingWebTest {
 
     @MockBean GetPortfolioUseCase getPortfolioUseCase;
     @MockBean SnapshotAwareGetAllAccountsUseCase getAllAccountsUseCase;
-    @MockBean GetSnapshotDatesUseCase getSnapshotDatesUseCase;
+    @MockBean GetAccountImportsUseCase getAccountImportsUseCase;
 
     @BeforeEach
     void setUp() {
         var date = LocalDate.of(2026, 12, 5);
-        given(getSnapshotDatesUseCase.getSnapshotDates()).willReturn(List.of(date));
-        given(getAllAccountsUseCase.getAllAccounts(any(AccountSortCriteria.class), any())).willReturn(List.of(
+        given(getAccountImportsUseCase.getAccountImports()).willReturn(List.of(
+                new ImportRecord("2026-12-05_20261206T093000000", date, LocalDateTime.of(2026, 12, 6, 9, 30))));
+        given(getAllAccountsUseCase.getAllAccountsForImport(any(AccountSortCriteria.class), any())).willReturn(List.of(
                 BankAccount.create("Alpha", "111", AccountType.SAVINGS, dec("12345.6"), "chf", date),
                 BankAccount.create("Beta", "222", AccountType.CHECKING, dec("-1234.5"), "USD", date)));
 
-        given(getPortfolioUseCase.getPortfolio()).willReturn(new PortfolioView(
+        given(getPortfolioUseCase.getPortfolio(any())).willReturn(new PortfolioView(
                 List.of(new PortfolioView.AccountRow("Alpha", "111", "SAVINGS", date,
                         dec("12345.6"), "usd", dec("10878.943"), false)),
                 List.of(new PortfolioView.IbkrHoldingRow("AAPL", "Apple Inc", "STK", "usd",

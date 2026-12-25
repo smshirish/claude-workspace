@@ -292,4 +292,70 @@ class PortfolioApplicationServiceTest {
         assertThat(view.realisedPnlSubtotalChf()).isEqualByComparingTo(BigDecimal.ZERO);
     }
 
+    private static IbkrSnapshot snapshotOf(LocalDate date, String symbol) {
+        var position = new IbkrPosition(symbol, symbol, "STK", "USD", BigDecimal.ONE, BigDecimal.ONE,
+                BigDecimal.ONE, new BigDecimal("200"), new BigDecimal("20"), date);
+        return new IbkrSnapshot(date, List.of(position), List.of());
+    }
+
+    // T.SVC34-1 (feature 34, R4, R11): chosen import supplies holdings; accounts/trades/FX stay current
+    @Test
+    void getPortfolio_withImportId_usesFindByImportId_otherDataUnchanged() {
+        var date = LocalDate.of(2026, 12, 4);
+        var account = BankAccount.create("Bank", "1", AccountType.SAVINGS, new BigDecimal("100"), "USD", date);
+        var trade = new IbkrTrade("MSFT", LocalDateTime.of(2026, 12, 4, 10, 0), BigDecimal.ONE,
+                BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ZERO, new BigDecimal("10"), "USD");
+        given(ibkrRepo.findByImportId("earlier")).willReturn(Optional.of(snapshotOf(date.minusDays(30), "OLD")));
+        given(accountRepo.findLatestPerAccount()).willReturn(List.of(account));
+        given(tradeRepo.findAll()).willReturn(List.of(trade));
+        given(fxRepo.load()).willReturn(FxRates.of(Map.of("USD", new BigDecimal("0.90"))));
+
+        PortfolioView view = sut.getPortfolio("earlier");
+
+        assertThat(view.ibkrHoldingRows()).extracting(PortfolioView.IbkrHoldingRow::symbol).containsExactly("OLD");
+        assertThat(view.ibkrHoldingRows().get(0).unrealisedPnlChf()).isEqualByComparingTo("18.00");
+        assertThat(view.accountRows()).hasSize(1);
+        assertThat(view.realisedPnlRows()).hasSize(1);
+        verify(ibkrRepo, never()).findLatest();
+    }
+
+    // T.SVC34-2 (R10): unknown id falls back to findLatest
+    @Test
+    void getPortfolio_unknownImportId_fallsBackToFindLatest() {
+        var date = LocalDate.of(2026, 12, 4);
+        given(ibkrRepo.findByImportId("bogus")).willReturn(Optional.empty());
+        given(ibkrRepo.findLatest()).willReturn(Optional.of(snapshotOf(date, "NEW")));
+        given(accountRepo.findLatestPerAccount()).willReturn(List.of());
+        given(tradeRepo.findAll()).willReturn(List.of());
+        given(fxRepo.load()).willReturn(FxRates.of(Map.of("USD", new BigDecimal("0.90"))));
+
+        PortfolioView view = sut.getPortfolio("bogus");
+
+        assertThat(view.ibkrHoldingRows()).extracting(PortfolioView.IbkrHoldingRow::symbol).containsExactly("NEW");
+    }
+
+    // T.SVC34-3: null id → findLatest, no lookup by id
+    @Test
+    void getPortfolio_nullImportId_usesFindLatest() {
+        var date = LocalDate.of(2026, 12, 4);
+        given(ibkrRepo.findLatest()).willReturn(Optional.of(snapshotOf(date, "NEW")));
+        given(accountRepo.findLatestPerAccount()).willReturn(List.of());
+        given(tradeRepo.findAll()).willReturn(List.of());
+        given(fxRepo.load()).willReturn(FxRates.of(Map.of("USD", new BigDecimal("0.90"))));
+
+        PortfolioView view = sut.getPortfolio((String) null);
+
+        assertThat(view.ibkrHoldingRows()).hasSize(1);
+        verify(ibkrRepo, never()).findByImportId(any());
+    }
+
+    // T.SVC34-4 (R4): imports listed from the repository
+    @Test
+    void getPortfolioImports_delegatesToRepository() {
+        var r = new com.finance.app.domain.model.ImportRecord("id", LocalDate.of(2026, 12, 4), null);
+        given(ibkrRepo.findAllImports()).willReturn(List.of(r));
+
+        assertThat(sut.getPortfolioImports()).containsExactly(r);
+    }
+
 }

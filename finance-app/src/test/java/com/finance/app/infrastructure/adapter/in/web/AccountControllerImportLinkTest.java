@@ -3,7 +3,8 @@ package com.finance.app.infrastructure.adapter.in.web;
 import com.finance.app.domain.model.AccountSortCriteria;
 import com.finance.app.domain.model.AccountType;
 import com.finance.app.domain.model.BankAccount;
-import com.finance.app.domain.port.in.GetSnapshotDatesUseCase;
+import com.finance.app.domain.model.ImportRecord;
+import com.finance.app.domain.port.in.GetAccountImportsUseCase;
 import com.finance.app.domain.port.in.SnapshotAwareGetAllAccountsUseCase;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -47,7 +48,7 @@ class AccountControllerImportLinkTest {
 
     @Autowired MockMvc mockMvc;
     @MockBean SnapshotAwareGetAllAccountsUseCase getAll;
-    @MockBean GetSnapshotDatesUseCase getSnapshotDates;
+    @MockBean GetAccountImportsUseCase getAccountImports;
 
     // T.ACL1
     @Test
@@ -81,7 +82,9 @@ class AccountControllerImportLinkTest {
     @Test
     @WithMockUser
     void getAccounts_afterImport_showsImportedMessage() throws Exception {
-        given(getSnapshotDates.getSnapshotDates()).willReturn(List.of(LocalDate.of(2026, 10, 10)));
+        given(getAccountImports.getAccountImports()).willReturn(List.of(
+                new ImportRecord("2026-10-10_20261011T080000000", LocalDate.of(2026, 10, 10),
+                        java.time.LocalDateTime.of(2026, 10, 11, 8, 0))));
 
         mockMvc.perform(get("/accounts")
                         .param("asOfDate", "2026-10-10")

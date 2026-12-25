@@ -28,6 +28,8 @@ import static org.assertj.core.api.Assertions.*;
  */
 class CsvFileAccountRepositorySnapshotTest {
 
+    private static final java.time.LocalDateTime NOW = java.time.LocalDateTime.of(2026, 12, 25, 14, 30, 12, 345_000_000);
+
     @TempDir
     Path tempDir;
 
@@ -48,16 +50,16 @@ class CsvFileAccountRepositorySnapshotTest {
         );
 
         SnapshotAwareAccountRepository repo = (SnapshotAwareAccountRepository) sut;
-        repo.saveSnapshot(accounts, date);
+        repo.saveSnapshot(accounts, date, NOW);
 
         var loaded = repo.findByAsOfDate(date);
         assertThat(loaded).hasSize(2);
-        assertThat(Files.exists(tempDir.resolve("accounts_2026-08-31.csv"))).isTrue();
+        assertThat(Files.exists(tempDir.resolve("accounts_2026-08-31_20261225T143012345.csv"))).isTrue();
     }
 
-    // P-2: saveSnapshot(3, 2026-08-31) then saveSnapshot(2, 2026-08-31) → findByAsOfDate returns 2 (replaced)
+    // P-2 (feature 34): same date twice → no replace; findByAsOfDate returns the most recent import
     @Test
-    void saveSnapshot_reimportSameDate_replacesExistingSnapshot() {
+    void saveSnapshot_reimportSameDate_findByAsOfDateReturnsNewestImport() {
         var date = LocalDate.of(2026, 8, 31);
         var first = List.of(
                 BankAccount.create("Chase", "000111222", AccountType.SAVINGS, new BigDecimal("500.00"), "USD", date),
@@ -70,8 +72,8 @@ class CsvFileAccountRepositorySnapshotTest {
         );
 
         SnapshotAwareAccountRepository repo = (SnapshotAwareAccountRepository) sut;
-        repo.saveSnapshot(first, date);
-        repo.saveSnapshot(second, date);
+        repo.saveSnapshot(first, date, NOW);
+        repo.saveSnapshot(second, date, NOW.plusHours(1));
 
         assertThat(repo.findByAsOfDate(date)).hasSize(2);
     }
@@ -85,8 +87,8 @@ class CsvFileAccountRepositorySnapshotTest {
         var accountsB = List.of(BankAccount.create("Ally",  "666777888", AccountType.SAVINGS, new BigDecimal("800.00"), "USD", sep30));
 
         SnapshotAwareAccountRepository repo = (SnapshotAwareAccountRepository) sut;
-        repo.saveSnapshot(accountsA, aug31);
-        repo.saveSnapshot(accountsB, sep30);
+        repo.saveSnapshot(accountsA, aug31, NOW);
+        repo.saveSnapshot(accountsB, sep30, NOW.plusHours(1));
 
         var dates = repo.findAllAsOfDates();
         assertThat(dates).containsExactly(sep30, aug31);

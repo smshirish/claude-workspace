@@ -15,6 +15,8 @@ import static org.assertj.core.api.Assertions.*;
 
 class CsvFileIbkrSnapshotRepositoryTest {
 
+    private static final java.time.LocalDateTime NOW = java.time.LocalDateTime.of(2026, 12, 25, 14, 30, 12, 345_000_000);
+
     @TempDir
     Path tempDir;
 
@@ -24,7 +26,7 @@ class CsvFileIbkrSnapshotRepositoryTest {
         var sut = new CsvFileIbkrSnapshotRepository(tempDir);
         var snapshot = aSnapshot(LocalDate.of(2024, 12, 1));
 
-        sut.save(snapshot);
+        sut.save(snapshot, NOW);
         Optional<IbkrSnapshot> result = sut.findLatest();
 
         assertThat(result).isPresent();
@@ -37,8 +39,8 @@ class CsvFileIbkrSnapshotRepositoryTest {
     @Test
     void twoSnapshotsWithDifferentDates_findLatest_returnsLatestByReportDate() {
         var sut = new CsvFileIbkrSnapshotRepository(tempDir);
-        sut.save(aSnapshot(LocalDate.of(2024, 11, 1)));
-        sut.save(aSnapshot(LocalDate.of(2024, 12, 1)));
+        sut.save(aSnapshot(LocalDate.of(2024, 11, 1)), NOW);
+        sut.save(aSnapshot(LocalDate.of(2024, 12, 1)), NOW.plusMinutes(1));
 
         Optional<IbkrSnapshot> result = sut.findLatest();
 
@@ -50,8 +52,8 @@ class CsvFileIbkrSnapshotRepositoryTest {
     @Test
     void reSaveSameReportDate_findAllReportDates_returnsOnlyOneDate() {
         var sut = new CsvFileIbkrSnapshotRepository(tempDir);
-        sut.save(aSnapshot(LocalDate.of(2024, 12, 1)));
-        sut.save(aSnapshot(LocalDate.of(2024, 12, 1)));
+        sut.save(aSnapshot(LocalDate.of(2024, 12, 1)), NOW);
+        sut.save(aSnapshot(LocalDate.of(2024, 12, 1)), NOW.plusMinutes(1));
 
         List<LocalDate> dates = sut.findAllReportDates();
 

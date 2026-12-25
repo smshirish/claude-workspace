@@ -63,6 +63,35 @@ class CsvFileTradeRepositoryTest {
         assertThat(tradeId(read.get(0))).isNull();
     }
 
+    // T.CTR6 (feature 34, R1, R9)
+    @Test
+    void roundTrip_keepsImportedAt_andNullStaysNull() {
+        var repo = new CsvFileTradeRepository(dir.resolve("trades.csv"));
+        LocalDateTime at = LocalDateTime.of(2026, 12, 25, 14, 30, 12, 345_000_000);
+        var stamped = trade("AAPL", T, "1", "1", "T1").withImportedAt(at);
+        var unstamped = trade("MSFT", T, "1", "1", "T2");
+
+        repo.replaceAll(List.of(stamped, unstamped));
+        List<IbkrTrade> read = repo.findAll();
+
+        assertThat(read.get(0).importedAt()).isEqualTo(at);
+        assertThat(read.get(1).importedAt()).isNull();
+    }
+
+    // T.CTR7 (feature 34, R9): legacy 8- and 9-column rows read with null importedAt
+    @Test
+    void findAll_legacyRows_importedAtNull() throws IOException {
+        Path f = dir.resolve("trades.csv");
+        Files.writeString(f, "symbol,dateTime,quantity,tradePrice,proceeds,commission,realisedPnl,currency,tradeId\n"
+                + "AAPL,2026-08-09T19:59,5,150,750,-1,10,USD,T1\n"
+                + "MSFT,2026-08-09T19:59,5,150,750,-1,10,USD,T2,\n");
+
+        List<IbkrTrade> read = new CsvFileTradeRepository(f).findAll();
+
+        assertThat(read).hasSize(2);
+        assertThat(read).allSatisfy(t -> assertThat(t.importedAt()).isNull());
+    }
+
     // T.CTR4
     @Test
     void replaceAll_secondCallReplacesAndDoesNotAppend() {
