@@ -3,5 +3,6 @@
 | Role | Attempt | Model(s) | Duration (ms) | Input Tok | Output Tok | Cache Read Tok | Cache Write Tok | Cost (USD) |
 |---|---|---|---|---|---|---|---|---|
 | spec-agent | 1 | claude-sonnet-5-5 | 26740 | 8 | 3554 | 97228 | 24920 | 0.1449588 |
+| spec-agent | 1 | claude-haiku-4-5-20251001 | 44645 | 42 | 3776 | 146414 | 24408 | 0.08237939999999999 |
 
-**Total cost: $0.144959 USD**
+**Total cost: $0.227338 USD**
