@@ -8,8 +8,8 @@
 
 - [x] Request
 - [x] Requirements
-- [ ] Requirements review
-- [ ] Design
+- [x] Requirements review
+- [x] Design
 - [ ] Design review
 - [ ] Implementation
 - [ ] Tests
@@ -18,14 +18,16 @@
 
 ## Open items
 
-- R13 (tie ordering, legacy-unknown last) is my addition to close a gap; confirm in review.
-- Identifier format for an import in the URL (and uniqueness when two imports share a timestamp) is a design question.
-- Legacy portfolio files have no imported-at: whether file modification time may be shown is not decided; requirements say "unknown, never invented".
-- Request defaults in R11/R12 (merged P&L, current FX, latest account balances, stale warning) are to be challenged in the requirements review.
+- Design review: confirm per-import file naming/id scheme (`<date>_<yyyyMMddTHHmmssSSS>[-n]`, legacy id = bare date) and whether to extract it as an ADR.
+- Design review: trades imported-at is recorded per trade row (`importedAt` column on `trades.csv`); a merge that adds no new trades leaves no trace of that import. Accept, or add an import log?
+- Design review: `?asOfDate=` kept on /accounts as a fallback so existing E2E specs and links keep working; drop if not wanted.
+- E2E scenario 9 (legacy portfolio file in selector) depends on the E2E setup being able to place files in the data dir; otherwise unit/MockMvc only.
+- Closed in design: legacy portfolio imported-at is shown as `unknown`; file modification time is not used (R9). R11/R12 defaults accepted by requirements review.
 
 ## What's done
 
-- requirements.md written from request.md.
+- requirements.md written from request.md; requirements review approved as-is.
+- design.md written (components, data flow, test approach, screenshots `Q_imported_at_snapshots`).
 
 ## What's failing / blocked
 
@@ -33,11 +35,11 @@
 
 ## Next
 
-- Requirements review, then design.
+- Design review.
 
 ## Notes
 
-No design.md written (later stage).
+None.
 
 ## Pipeline log
 
@@ -47,3 +49,4 @@ No design.md written (later stage).
 - 2026-12-25 20:15 — backlog B-39 → in-progress; features: work started
 - 2026-12-25 20:16 — spec PASS: Requirements (13 numbered, testable criteria) and handoff written for #34 imported-at snapshots
 - 2026-12-25 20:17 — requirements_review PASS: Approved as-is. All requirements justified and aligned with request; R13 is reasonable implementation detail for edge cases.
+- 2026-12-25 20:22 — design PASS: Design for #34: per-import snapshot files with ImportRecord/ImportSelection, Portfolio and Accounts import selectors, trades importedAt column, unit/MockMvc/E2E tests and Q screenshots
