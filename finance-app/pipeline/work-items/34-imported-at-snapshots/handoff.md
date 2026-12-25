@@ -57,3 +57,4 @@
 - 2026-12-25 21:00 — dev PASS (attempt 1): mvn test: 434 tests, 0 failures; no skeleton stubs remain in src/main/java
 - 2026-12-25 21:04 — reviewer round 1: PASS — APPROVE — All requirements met, design followed precisely, edge cases handled, production-ready.
 - 2026-12-25 21:12 — e2e PASS: 7/7 passed (E2E-9 legacy fixture covered by unit/MockMvc tests)
+- 2026-12-25 21:27 — full E2E run by hand: existing specs updated for one file per import; trade-import.spec.ts:52 passes only with a longer wait than 5 s on this machine; merging into claude-101 by hand (claude-101 is checked out in the main folder)
