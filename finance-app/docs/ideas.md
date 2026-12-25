@@ -22,6 +22,7 @@ States: `new` · `accepted → G-xn` · `unconfirmed` · `rejected (reason)`.
 | I-13 | 2026-12-05 | Portfolio view: show the FX rate used in each row (positions and realised P&L) and add a Platform column as the last column of the positions table (details below) | work item 9 (never started) | accepted → G-A2 (B-27) |
 | I-14 | 2026-12-07 | Reduce context use from CLI command output: cap Bash output size and rewrite noisy commands with a hook (details below) | user | accepted → process (B-28) |
 | I-15 | 2026-12-08 | Keep the agentic development workflow, but make it deterministic: each lifecycle stage runs reliably and is traceable | user | accepted → G-C1, G-C2, G-C3 (B-22, B-23, B-31) |
+| I-16 | 2026-12-25 | Logical name column on the Accounts screen (details below) | user | accepted → G-A1 (B-38) |
 
 Note on I-10: the unrealised and realised PnL delivered by the Portfolio MVP (#13) is not part of this unconfirmed idea.
 
@@ -85,3 +86,12 @@ Command output (Maven/Gradle builds, test runs, git) fills the context; the toke
 - **Option, not chosen:** third-party filter `rtk` (Rust Token Killer); review its repo before installing.
 - "Caveman mode" skills shorten Claude's replies, not command output, so they do not solve this.
 - Acceptance: the setting is in place; hook covers the noisiest finance-app commands; a successful `mvn test` adds only a few lines to context.
+
+## I-16 Logical name column on the Accounts screen (2026-12-25)
+
+- **Column:** the Accounts table gets an additional column with a logical name for each account (e.g. "Household account").
+- **Mapping:** account ID → logical name, maintained by the user in the existing anonymisation mapping file (`MAPPING_FILE`, default `local/anonym_to_real_id.json`), not in a separate file.
+- **No mapping for an account:** the column is empty for that row; no error.
+- **Unchanged:** the account number column; an anonymised ID that maps to a real account number still shows the real number.
+- **For design:** the file is a flat `ANON-NNNN` → real number map today, so its format must be extended. Existing files must keep working, and an accounts import, which rewrites the file, must not lose the logical names. The offline `tools/csv-converter` uses the same file and must keep working too.
+- Acceptance: an account with a logical name shows it in the new column; one without shows an empty cell; account numbers display as before; logical names survive an accounts import.
