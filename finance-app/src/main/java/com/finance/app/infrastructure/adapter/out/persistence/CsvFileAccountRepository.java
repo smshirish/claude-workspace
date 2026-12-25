@@ -5,6 +5,7 @@ import com.finance.app.domain.model.AccountId;
 import com.finance.app.domain.model.AccountType;
 import com.finance.app.domain.model.BankAccount;
 import com.finance.app.domain.model.ImportRecord;
+import com.finance.app.domain.model.ImportSelection;
 import com.finance.app.domain.port.out.SnapshotAwareAccountRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
@@ -17,6 +18,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
@@ -24,6 +26,8 @@ import java.util.Map;
 public class CsvFileAccountRepository implements SnapshotAwareAccountRepository {
 
     private static final String HEADER = "accountId,bankName,accountNumber,accountType,balance,currency,importedAt,asOfDate";
+
+    private static final String PREFIX = "accounts_";
 
     private final Path filePath;
 
@@ -60,9 +64,11 @@ public class CsvFileAccountRepository implements SnapshotAwareAccountRepository 
 
     @Override
     public List<BankAccount> findByAsOfDate(LocalDate asOfDate) {
-        Path snapshotPath = snapshotPath(asOfDate);
-        if (!Files.exists(snapshotPath)) return Collections.emptyList();
-        return readLines(snapshotPath);
+        return findAllImports().stream()
+                .filter(r -> asOfDate.equals(r.date()))
+                .findFirst()
+                .map(r -> findByImportId(r.id()))
+                .orElse(Collections.emptyList());
     }
 
     @Override
@@ -80,24 +86,8 @@ public class CsvFileAccountRepository implements SnapshotAwareAccountRepository 
 
     @Override
     public List<LocalDate> findAllAsOfDates() {
-        Path dir = filePath.getParent();
-        if (dir == null || !Files.exists(dir)) return Collections.emptyList();
-        try (var stream = Files.list(dir)) {
-            List<LocalDate> dates = new ArrayList<>();
-            stream.map(p -> p.getFileName().toString())
-                    .filter(name -> name.startsWith("accounts_") && name.endsWith(".csv"))
-                    .forEach(name -> {
-                        String datePart = name.substring("accounts_".length(), name.length() - ".csv".length());
-                        try {
-                            dates.add(LocalDate.parse(datePart));
-                        } catch (Exception ignored) {
-                        }
-                    });
-            dates.sort(Collections.reverseOrder());
-            return dates;
-        } catch (IOException e) {
-            throw new AccountImportException("Failed to list snapshot files in: " + dir, e);
-        }
+        return findAllImports().stream().map(ImportRecord::date).distinct()
+                .sorted(Collections.reverseOrder()).toList();
     }
 
     private Path snapshotPath(LocalDate asOfDate) {
@@ -161,16 +151,35 @@ public class CsvFileAccountRepository implements SnapshotAwareAccountRepository 
 
     @Override
     public void saveSnapshot(List<BankAccount> accounts, LocalDate asOfDate, LocalDateTime importedAt) {
-        throw new UnsupportedOperationException("not implemented");
+        Path dir = filePath.getParent();
+        String id = ImportFileNames.newId(dir, asOfDate, importedAt, PREFIX);
+        writeLines(dir.resolve(PREFIX + id + ".csv"),
+                accounts.stream().map(a -> a.withImportedAt(importedAt)).toList());
     }
 
     @Override
     public List<ImportRecord> findAllImports() {
-        throw new UnsupportedOperationException("not implemented");
+        Path dir = filePath.getParent();
+        if (dir == null || !Files.exists(dir)) return Collections.emptyList();
+        try (var stream = Files.list(dir)) {
+            List<ImportRecord> records = new ArrayList<>();
+            stream.forEach(p -> ImportFileNames.parse(p.getFileName().toString(), PREFIX).ifPresent(parsed -> {
+                LocalDateTime importedAt = parsed.stamp() != null ? parsed.stamp()
+                        : readLines(p).stream().map(BankAccount::importedAt).max(Comparator.naturalOrder()).orElse(null);
+                records.add(new ImportRecord(parsed.id(), parsed.date(), importedAt));
+            }));
+            return ImportSelection.order(records);
+        } catch (IOException e) {
+            throw new AccountImportException("Failed to list snapshot files in: " + dir, e);
+        }
     }
 
     @Override
     public List<BankAccount> findByImportId(String importId) {
-        throw new UnsupportedOperationException("not implemented");
+        if (importId == null) return List.of();
+        // Only ids found in the directory listing are used to build a path.
+        boolean known = ImportFileNames.parse(PREFIX + importId + ".csv", PREFIX).isPresent();
+        if (!known) return List.of();
+        return readLines(filePath.getParent().resolve(PREFIX + importId + ".csv"));
     }
 }

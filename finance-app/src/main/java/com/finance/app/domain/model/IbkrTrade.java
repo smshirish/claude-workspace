@@ -26,6 +26,6 @@ public record IbkrTrade(
     }
 
     public IbkrTrade withImportedAt(LocalDateTime importedAt) {
-        throw new UnsupportedOperationException("not implemented");
+        return new IbkrTrade(symbol, dateTime, quantity, tradePrice, proceeds, commission, realisedPnl, currency, tradeId, importedAt);
     }
 }

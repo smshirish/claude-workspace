@@ -153,6 +153,6 @@ class AccountControllerFilterTest {
         mockMvc.perform(get("/accounts").param("bankName", "chase"))
                 .andExpect(status().isOk());
 
-        then(filterAccountsUseCase).should().filterAccounts(any(AccountFilterCriteria.class), any());
+        then(filterAccountsUseCase).should().filterAccountsForImport(any(AccountFilterCriteria.class), any());
     }
 }

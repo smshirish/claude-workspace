@@ -93,16 +93,26 @@ public class AccountApplicationService
 
     @Override
     public List<BankAccount> getAllAccountsForImport(AccountSortCriteria sort, String importId) {
-        throw new UnsupportedOperationException("not implemented");
+        return sortAccounts(accountsOfImport(importId), sort);
     }
 
     @Override
     public List<BankAccount> filterAccountsForImport(AccountFilterCriteria criteria, String importId) {
-        throw new UnsupportedOperationException("not implemented");
+        return applyFilter(accountsOfImport(importId), criteria);
     }
 
     @Override
     public List<ImportRecord> getAccountImports() {
-        throw new UnsupportedOperationException("not implemented");
+        if (repository instanceof SnapshotAwareAccountRepository snapshotRepo) {
+            return snapshotRepo.findAllImports();
+        }
+        return List.of();
+    }
+
+    private List<BankAccount> accountsOfImport(String importId) {
+        if (repository instanceof SnapshotAwareAccountRepository snapshotRepo && importId != null) {
+            return snapshotRepo.findByImportId(importId);
+        }
+        return repository.findAll();
     }
 }

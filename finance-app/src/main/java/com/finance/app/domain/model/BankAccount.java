@@ -54,7 +54,8 @@ public class BankAccount {
     }
 
     public BankAccount withImportedAt(LocalDateTime importedAt) {
-        throw new UnsupportedOperationException("not implemented");
+        return new BankAccount(accountId, bankName, accountNumber,
+                accountType, balance, currency, importedAt, asOfDate);
     }
 
     public AccountId accountId() { return accountId; }

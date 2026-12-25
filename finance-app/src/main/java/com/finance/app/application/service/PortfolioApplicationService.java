@@ -43,8 +43,11 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
 
     @Override
     public PortfolioView getPortfolio() {
+        return getPortfolio(null);
+    }
+
+    private PortfolioView build(Optional<IbkrSnapshot> ibkrSnapshot) {
         List<BankAccount> accounts = accountRepository.findLatestPerAccount();
-        Optional<IbkrSnapshot> ibkrSnapshot = ibkrSnapshotRepository.findLatest();
         FxRates fxRates = fxRateConfigRepository.load().withIbkrRates(ibkrFxRateRepository.findAll());
 
         List<PortfolioView.AccountRow> accountRows = new ArrayList<>();
@@ -99,11 +102,14 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
 
     @Override
     public PortfolioView getPortfolio(String importId) {
-        throw new UnsupportedOperationException("not implemented");
+        return build(importId == null
+                ? ibkrSnapshotRepository.findLatest()
+                : ibkrSnapshotRepository.findByImportId(importId)
+                        .or(ibkrSnapshotRepository::findLatest));
     }
 
     @Override
     public List<ImportRecord> getPortfolioImports() {
-        throw new UnsupportedOperationException("not implemented");
+        return ibkrSnapshotRepository.findAllImports();
     }
 }
