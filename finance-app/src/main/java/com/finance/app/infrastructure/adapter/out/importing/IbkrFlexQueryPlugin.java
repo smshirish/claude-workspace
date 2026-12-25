@@ -12,15 +12,12 @@ import com.finance.app.domain.port.out.FxPairConfigRepository;
 import com.finance.app.domain.port.out.ImportFormatPlugin;
 import com.finance.app.infrastructure.adapter.out.importing.CsvImportSupport.Line;
 
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 public class IbkrFlexQueryPlugin implements ImportFormatPlugin<IbkrSnapshot> {
-
-    private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private static final Map<String, String> COLUMNS = new LinkedHashMap<>();
     static {
@@ -36,13 +33,15 @@ public class IbkrFlexQueryPlugin implements ImportFormatPlugin<IbkrSnapshot> {
         COLUMNS.put("Report Date", "ReportDate");
     }
 
+    private final ImportDateFormats dateFormats;
     private final FxPairConfigRepository fxPairConfigRepository;
 
-    public IbkrFlexQueryPlugin() {
-        this.fxPairConfigRepository = null;
+    public IbkrFlexQueryPlugin(ImportDateFormats dateFormats) {
+        this(dateFormats, null);
     }
 
-    public IbkrFlexQueryPlugin(FxPairConfigRepository fxPairConfigRepository) {
+    public IbkrFlexQueryPlugin(ImportDateFormats dateFormats, FxPairConfigRepository fxPairConfigRepository) {
+        this.dateFormats = dateFormats;
         this.fxPairConfigRepository = fxPairConfigRepository;
     }
 
@@ -74,8 +73,10 @@ public class IbkrFlexQueryPlugin implements ImportFormatPlugin<IbkrSnapshot> {
             }
         }
         List<ImportError> errors = new ArrayList<>();
-        List<IbkrFxRate> rates = IbkrRateSection.parse(rateHeader, rateData, configuredPairs(errors), errors);
-        return CsvImportSupport.positions(header, data, COLUMNS, DATE_FMT, "DD/MM/YYYY", errors, rates);
+        List<IbkrFxRate> rates = IbkrRateSection.parse(rateHeader, rateData, configuredPairs(errors),
+                dateFormats, errors);
+        return CsvImportSupport.positions(header, data, COLUMNS,
+                dateFormats::parseDate, dateFormats.dateHint(), errors, rates);
     }
 
     private List<CurrencyPair> configuredPairs(List<ImportError> errors) {

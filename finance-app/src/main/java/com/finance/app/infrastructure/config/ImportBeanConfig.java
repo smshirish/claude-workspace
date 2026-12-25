@@ -17,6 +17,7 @@ import com.finance.app.domain.port.out.IbkrSnapshotRepository;
 import com.finance.app.domain.port.out.TradeRepository;
 import com.finance.app.infrastructure.adapter.out.importing.IbkrActivityStatementPlugin;
 import com.finance.app.infrastructure.adapter.out.importing.IbkrFlexTradesPlugin;
+import com.finance.app.infrastructure.adapter.out.importing.ImportDateFormats;
 import com.finance.app.infrastructure.adapter.out.importing.TradesImportTarget;
 import com.finance.app.infrastructure.adapter.out.importing.IbkrFlexQueryPlugin;
 import com.finance.app.infrastructure.adapter.out.importing.PortfolioImportTarget;
@@ -28,12 +29,20 @@ import java.util.List;
 @Configuration
 public class ImportBeanConfig {
 
+    @Bean
+    public ImportDateFormats importDateFormats(
+            @Value("${finance.import.ibkr-flex.date-formats}") List<String> dateFormats,
+            @Value("${finance.import.ibkr-flex.date-time-formats}") List<String> dateTimeFormats) {
+        return new ImportDateFormats(dateFormats, dateTimeFormats);
+    }
+
     /** Single registration point for import format plugins. */
     @Bean
-    public ImportPluginRegistry importPluginRegistry(Clock clock, FxPairConfigRepository fxPairConfigRepository) {
-        return new ImportPluginRegistry(List.of(new IbkrFlexQueryPlugin(fxPairConfigRepository),
+    public ImportPluginRegistry importPluginRegistry(Clock clock, FxPairConfigRepository fxPairConfigRepository,
+                                                     ImportDateFormats dateFormats) {
+        return new ImportPluginRegistry(List.of(new IbkrFlexQueryPlugin(dateFormats, fxPairConfigRepository),
                 new IbkrActivityStatementPlugin(),
-                new IbkrFlexTradesPlugin(), new BankAccountsSheetPlugin(clock),
+                new IbkrFlexTradesPlugin(dateFormats), new BankAccountsSheetPlugin(clock),
                 new FinanceAppAccountsCsvPlugin(clock)));
     }
 
