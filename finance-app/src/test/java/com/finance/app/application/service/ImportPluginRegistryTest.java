@@ -7,12 +7,13 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static com.finance.app.testsupport.ImportDateFormatsFixture.dateFormats;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ImportPluginRegistryTest {
 
     private final ImportPluginRegistry sut =
-            new ImportPluginRegistry(List.of(new IbkrFlexQueryPlugin(), new IbkrActivityStatementPlugin()));
+            new ImportPluginRegistry(List.of(new IbkrFlexQueryPlugin(dateFormats()), new IbkrActivityStatementPlugin()));
 
     // T.REG1
     @Test

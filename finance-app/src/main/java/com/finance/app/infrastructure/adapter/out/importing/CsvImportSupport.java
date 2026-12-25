@@ -11,13 +11,13 @@ import java.io.IOException;
 import java.io.StringReader;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /** Shared CSV reading and validation for the Portfolio import plugins. */
 final class CsvImportSupport {
@@ -72,7 +72,7 @@ final class CsvImportSupport {
      * @param domainToFile domain column name to file column name, in domain column order
      */
     static ParseResult positions(Line header, List<Line> data, Map<String, String> domainToFile,
-                                 DateTimeFormatter dateFmt, String dateHint, List<ImportError> errors,
+                                 Function<String, LocalDate> dateParser, String dateHint, List<ImportError> errors,
                                  Object extra) {
         Map<String, Integer> idx = index(header);
         int headerLine = header == null ? 1 : header.number();
@@ -99,7 +99,7 @@ final class CsvImportSupport {
                         }
                     } else if (REPORT_DATE.equals(domain)) {
                         try {
-                            LocalDate d = LocalDate.parse(raw, dateFmt);
+                            LocalDate d = dateParser.apply(raw);
                             value = d.toString();
                             if (first) asOf = d;
                         } catch (DateTimeParseException ex) {

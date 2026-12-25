@@ -113,7 +113,7 @@ test.describe('#32 — IBKR FX rates', () => {
   });
 
   const invalid: [string, string, string, string][] = [
-    ['unparseable date', RATE_HEADER, 'DATA,RATE,2026-12-05,USD,CHF,0.9', 'Date/Time'],
+    ['unparseable date', RATE_HEADER, 'DATA,RATE,2026/12/05,USD,CHF,0.9', 'Date/Time'],
     ['unparseable rate', RATE_HEADER, 'DATA,RATE,05/12/2026,USD,CHF,abc', 'Rate'],
     ['negative rate', RATE_HEADER, 'DATA,RATE,05/12/2026,USD,CHF,-0.5', 'Rate must be > 0'],
     ['missing header column', 'HEADER,RATE,Date/Time,FromCurrency,ToCurrency', 'DATA,RATE,05/12/2026,USD,CHF', 'Missing column'],

@@ -9,6 +9,7 @@ import com.finance.app.domain.port.out.ImportFormatPlugin;
 import com.finance.app.infrastructure.adapter.out.importing.CsvImportSupport.Line;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -68,7 +69,8 @@ public class IbkrActivityStatementPlugin implements ImportFormatPlugin<IbkrSnaps
         }
         List<ImportError> errors = new ArrayList<>();
         List<IbkrTrade> trades = tradeHeader == null ? List.of() : parseTrades(tradeHeader, tradeData, errors);
-        return CsvImportSupport.positions(posHeader, posData, COLUMNS, DATE_FMT, "YYYY-MM-DD", errors, trades);
+        return CsvImportSupport.positions(posHeader, posData, COLUMNS,
+                raw -> LocalDate.parse(raw, DATE_FMT), "YYYY-MM-DD", errors, trades);
     }
 
     private List<IbkrTrade> parseTrades(Line header, List<Line> data, List<ImportError> errors) {

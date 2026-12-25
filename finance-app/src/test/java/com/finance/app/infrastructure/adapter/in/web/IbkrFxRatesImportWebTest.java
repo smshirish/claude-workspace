@@ -133,10 +133,18 @@ class IbkrFxRatesImportWebTest {
                 .doesNotContain("0.81");
     }
 
+    // T.FXIMP3b
+    @Test
+    void importWithIsoDates_savesPositionsAndRate() throws Exception {
+        importFile((positions("AAA") + rates("04/12/2026,USD,CHF,0.85257")).replace("04/12/2026", "2026-12-04"));
+
+        assertThat(portfolio()).contains("AAA", "0.8526");
+    }
+
     // T.FXIMP4
     @ParameterizedTest
     @ValueSource(strings = {"04/12/2026,USD,CHF,0", "04/12/2026,USD,CHF,-1", "04/12/2026,USD,CHF,abc",
-            "2026-12-04,USD,CHF,0.9"})
+            "2026/12/04,USD,CHF,0.9"})
     void preview_invalidRate_showsErrorDisablesConfirmAndSavesNothing(String row) throws Exception {
         importFile(positions("AAA") + rates("03/12/2026,USD,CHF,0.85257"));
         var session = new MockHttpSession();

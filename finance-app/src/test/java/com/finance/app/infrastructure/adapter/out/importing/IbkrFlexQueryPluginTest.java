@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
 
+import static com.finance.app.testsupport.ImportDateFormatsFixture.dateFormats;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class IbkrFlexQueryPluginTest {
@@ -17,7 +18,7 @@ class IbkrFlexQueryPluginTest {
     private static final String HEADER =
             "HEADER,POST,Symbol,Description,AssetClass,CurrencyPrimary,Quantity,CostBasisMoney,MarkPrice,PositionValue,FifoPnlUnrealized,ReportDate\n";
 
-    private final IbkrFlexQueryPlugin sut = new IbkrFlexQueryPlugin();
+    private final IbkrFlexQueryPlugin sut = new IbkrFlexQueryPlugin(dateFormats());
 
     private static String sample() throws Exception {
         return Files.readString(Path.of("e2e/sample_data/OpenPositionsFlexMyFInAppv1_sanitised.csv"));
@@ -100,12 +101,21 @@ class IbkrFlexQueryPluginTest {
 
     // T.FLEX9
     @Test
-    void parse_isoReportDate_dateError() {
+    void parse_isoReportDate_accepted() {
         var r = sut.parse(HEADER + "DATA,POST,A,Desc,STK,USD,1,1,1,1,1,2026-12-04\n");
+
+        assertThat(r.errors()).isEmpty();
+        assertThat(r.asOfDate()).isEqualTo(LocalDate.of(2026, 12, 4));
+    }
+
+    // T.FLEX9b
+    @Test
+    void parse_unsupportedReportDate_dateErrorListsAcceptedFormats() {
+        var r = sut.parse(HEADER + "DATA,POST,A,Desc,STK,USD,1,1,1,1,1,20261204\n");
 
         assertThat(r.errors()).anySatisfy(e -> {
             assertThat(e.column()).isEqualTo("Report Date");
-            assertThat(e.message()).contains("Invalid date").contains("DD/MM/YYYY");
+            assertThat(e.message()).contains("Invalid date").contains("DD/MM/YYYY or YYYY-MM-DD");
         });
     }
 

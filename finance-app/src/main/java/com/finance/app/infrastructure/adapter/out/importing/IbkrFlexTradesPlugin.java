@@ -14,7 +14,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
-import java.time.format.ResolverStyle;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -25,11 +24,15 @@ public class IbkrFlexTradesPlugin implements ImportFormatPlugin<List<IbkrTrade>>
 
     static final String HEADER =
             "Symbol,DateTime,Quantity,TradePrice,Proceeds,IBCommission,FifoPnlRealized,CurrencyPrimary,TradeID";
-    private static final DateTimeFormatter IN =
-            DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm").withResolverStyle(ResolverStyle.STRICT);
     private static final DateTimeFormatter OUT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
     private static final String DATE_TIME = "Date/Time";
     private static final String TRADE_ID = "Trade ID";
+
+    private final ImportDateFormats dateFormats;
+
+    public IbkrFlexTradesPlugin(ImportDateFormats dateFormats) {
+        this.dateFormats = dateFormats;
+    }
 
     @Override public ImportDataType dataType() { return ImportDataType.TRADES; }
 
@@ -80,13 +83,13 @@ public class IbkrFlexTradesPlugin implements ImportFormatPlugin<List<IbkrTrade>>
                     rowOk = false;
                 } else if (col.equals(DATE_TIME)) {
                     try {
-                        dt = LocalDateTime.parse(raw, IN);
+                        dt = dateFormats.parseDateTime(raw);
                         value = dt.format(OUT);
                         if (min == null || dt.isBefore(min)) min = dt;
                         if (max == null || dt.isAfter(max)) max = dt;
                     } catch (DateTimeParseException e) {
                         errors.add(new ImportError(row, col,
-                                "Invalid date/time '" + raw + "', expected DD/MM/YYYY HH:mm"));
+                                "Invalid date/time '" + raw + "', expected " + dateFormats.dateTimeHint()));
                         rowOk = false;
                     }
                 } else if (i >= 2 && i <= 6) {

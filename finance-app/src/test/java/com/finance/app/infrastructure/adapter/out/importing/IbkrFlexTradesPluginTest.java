@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static com.finance.app.testsupport.ImportDateFormatsFixture.dateFormats;
 import static com.finance.app.testsupport.TradeTestSupport.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -19,7 +20,7 @@ class IbkrFlexTradesPluginTest {
             "Symbol,DateTime,Quantity,TradePrice,Proceeds,IBCommission,FifoPnlRealized,CurrencyPrimary,TradeID";
     private static final String FX_HEADER = "Date/Time,FromCurrency,ToCurrency,Rate,,,,,";
 
-    private final IbkrFlexTradesPlugin sut = new IbkrFlexTradesPlugin();
+    private final IbkrFlexTradesPlugin sut = new IbkrFlexTradesPlugin(dateFormats());
 
     private static String file(String... lines) { return String.join("\n", lines) + "\n"; }
 
@@ -134,11 +135,23 @@ class IbkrFlexTradesPluginTest {
     void parse_badDateTime_errorsOnDateTimeColumn() {
         ParseResult r = sut.parse(file(HEADER,
                 "AAPL,31/02/2026 10:00,10,150.5,-1505,-1.2,0,USD,T1",
-                "MSFT,2026-01-05 10:00,5,400,2000,-1,25.5,USD,T2"));
+                "MSFT,2026/01/05 10:00,5,400,2000,-1,25.5,USD,T2"));
 
         assertThat(r.errors()).extracting(ImportError::rowNumber).containsExactly(2, 3);
         assertThat(columns(r.errors())).containsOnly("Date/Time");
         assertThat(r.errors().get(0).message()).contains("Invalid date/time").contains("DD/MM/YYYY HH:mm");
+    }
+
+    // T.FTP8b
+    @Test
+    void parse_isoDateTime_accepted() {
+        ParseResult r = sut.parse(file(HEADER,
+                "AAPL,2026-01-05 10:00,10,150.5,-1505,-1.2,0,USD,T1",
+                "MSFT,2026-01-06 11:30:15,5,400,2000,-1,25.5,USD,T2"));
+
+        assertThat(r.errors()).isEmpty();
+        assertThat(sut.map(r)).extracting(IbkrTrade::dateTime).containsExactly(
+                LocalDateTime.of(2026, 1, 5, 10, 0), LocalDateTime.of(2026, 1, 6, 11, 30, 15));
     }
 
     // T.FTP9
