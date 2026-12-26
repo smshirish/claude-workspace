@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PreToolUse hook (Bash): run covered noisy commands through runlog.py, which logs the full output and
-# prints the log path + an excerpt. See docs/adr/0004-command-output-log-and-excerpt.md.
+# prints the log path + an excerpt. See docs/adrs/004-command-output-log-and-excerpt.md.
 # Any problem → no output, exit 0: the original command runs unchanged.
 # Env: RUNLOG_SETTINGS = the pipeline stage's settings file (deny rules; no allow decision in the pipeline).
 set -f

@@ -4,7 +4,7 @@
 
 ## Overview
 
-Each confirmed accounts or portfolio import is written to its own file whose name carries the report/as-of date and the confirm timestamp. The repositories list these files as `ImportRecord`s (id, date, imported-at). A pure domain helper `ImportSelection` orders the records (R13), picks the default (R6) and resolves a URL `importId` (R10). Both controllers use it; the Portfolio view gains a selector, the Accounts selector switches from dates to imports. Legacy files (`accounts_<date>.csv`, `ibkr-positions-<date>.csv`) are read as imports whose id is the bare date (R9). Trades rows gain an `importedAt` column; the store stays one merged/replaced file (R3, ADR-0002).
+Each confirmed accounts or portfolio import is written to its own file whose name carries the report/as-of date and the confirm timestamp. The repositories list these files as `ImportRecord`s (id, date, imported-at). A pure domain helper `ImportSelection` orders the records (R13), picks the default (R6) and resolves a URL `importId` (R10). Both controllers use it; the Portfolio view gains a selector, the Accounts selector switches from dates to imports. Legacy files (`accounts_<date>.csv`, `ibkr-positions-<date>.csv`) are read as imports whose id is the bare date (R9). Trades rows gain an `importedAt` column; the store stays one merged/replaced file (R3, ADR-002).
 
 The timestamp is taken at confirm time by the import targets from the existing `Clock` bean (not at preview/parse time).
 
@@ -47,9 +47,9 @@ The timestamp is taken at confirm time by the import targets from the existing `
 - `CsvFileAccountRepository` — writes rows with `importedAt` = the given timestamp. Record `importedAt`: from the stamp for new files; for legacy files the max `importedAt` of its rows (R9). Row format unchanged.
 - `CsvFileIbkrSnapshotRepository` — record `importedAt` from the stamp; `null` for legacy files. Positions/trades CSV content unchanged. Never uses file modification time (R9).
 - `CsvFileTradeRepository` — header gains a 9th column `importedAt`; written as ISO date-time or empty; reading accepts 8-column legacy rows and empty values as `null`.
-- `AccountsImportTarget` — gets `Clock`; `now = LocalDateTime.now(clock).truncatedTo(MILLIS)`; stamps rows with a new `BankAccount.withImportedAt(LocalDateTime)` and calls `saveSnapshot(accounts, asOfDate, now)` (both anonymised and plain paths; compensation unchanged, ADR-0003).
+- `AccountsImportTarget` — gets `Clock`; `now = LocalDateTime.now(clock).truncatedTo(MILLIS)`; stamps rows with a new `BankAccount.withImportedAt(LocalDateTime)` and calls `saveSnapshot(accounts, asOfDate, now)` (both anonymised and plain paths; compensation unchanged, ADR-003).
 - `PortfolioImportTarget` — gets `Clock`; calls `repository.save(payload, now)`; incoming trades are stamped with `now` before `TradeMerge.addMissing` (existing rows keep theirs).
-- `TradesImportTarget` — gets `Clock`; stamps every trade with `now`, then `replaceAll` (replace semantics unchanged, ADR-0002).
+- `TradesImportTarget` — gets `Clock`; stamps every trade with `now`, then `replaceAll` (replace semantics unchanged, ADR-002).
 - `ImportBeanConfig` — pass the `Clock` bean to the three targets.
 - `BankAccount` — add `withImportedAt(LocalDateTime)`.
 
@@ -57,7 +57,7 @@ The timestamp is taken at confirm time by the import targets from the existing `
 
 - `PortfolioController` — new `@RequestParam(required=false) String importId`. `imports = getPortfolioImports()`, `sel = ImportSelection.resolve(imports, importId, null)`, `getPortfolio(sel.selected() == null ? null : sel.selected().id())`. Model adds `portfolioImports`, `selectedImportId`, `selectedImport`. `holdingsStale` = existing rule **and** `sel.isDefault()` (R12).
 - `AccountController` — new `importId` param; keeps `asOfDate` param as fallback. `imports = getAccountImports()`, `sel = ImportSelection.resolve(imports, importId, parsed asOfDate or null)`; data via `getAllAccountsForImport` / `filterAccountsForImport`. Model adds `accountImports`, `selectedImportId`, `selectedImport`; `snapshotDates`/`selectedAsOfDate` kept for existing template bits (`selectedAsOfDate` = `selectedImport.date()`). `clearFilterUrl` carries `importId` instead of `asOfDate`.
-- Labels (formatting per ADR-0007, via `@fmt`):
+- Labels (formatting per ADR-007, via `@fmt`):
   - Imported-at text: `@fmt.dateTime(importedAt)` or `unknown` when `null`.
   - Portfolio option: `Imported <imported-at> · report <dd.MM.yyyy>`.
   - Accounts option: `Imported <imported-at> · as of <dd.MM.yyyy>`.
@@ -159,11 +159,11 @@ Fixtures are imported through the GUI import flow (`/import`).
 
 ## Related ADRs
 
-- [ADR-0002: Trades dataset independent from Portfolio snapshots](../../adr/0002-trades-dataset.md) — trades stay one file; replace/merge semantics unchanged.
-- [ADR-0003: In-app anonymisation on confirm](../../adr/0003-anonymisation-on-confirm.md) — accounts save path and compensation unchanged.
-- [ADR-0006: Tests declare missing types](../../adr/0006-tests-declare-missing-types.md) — new types/members above go through `missing-types.md`.
-- [ADR-0007: Screen formatting rules](../../adr/0007-screen-formatting.md) — date and date-time formats in labels.
-- [ADR-0008: Per-import snapshot files with timestamped identifiers](../../adr/0008-per-import-snapshot-files.md) — snapshots named `<entity>_<date>_<stamp>.csv`; legacy files id'd by bare date.
+- [ADR-002: Trades dataset independent from Portfolio snapshots](../../adrs/002-trades-dataset.md) — trades stay one file; replace/merge semantics unchanged.
+- [ADR-003: In-app anonymisation on confirm](../../adrs/003-anonymisation-on-confirm.md) — accounts save path and compensation unchanged.
+- [ADR-006: Tests declare missing types](../../adrs/006-tests-declare-missing-types.md) — new types/members above go through `missing-types.md`.
+- [ADR-007: Screen formatting rules](../../adrs/007-screen-formatting.md) — date and date-time formats in labels.
+- [ADR-008: Per-import snapshot files with timestamped identifiers](../../adrs/008-per-import-snapshot-files.md) — snapshots named `<entity>_<date>_<stamp>.csv`; legacy files id'd by bare date.
 
 ## Agentic instructions
 

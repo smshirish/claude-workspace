@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Parse pipeline/work-items/<id>/missing-types.md and check it against javac errors (#26, ADR-0006).
+"""Parse pipeline/work-items/<id>/missing-types.md and check it against javac errors (#26, ADR-006).
 
   missing_types.py count MD
       Print the number of type entries (0 when MD is absent). Exit 0, or 2 on a parse error.

@@ -6,9 +6,9 @@
 # not by prompt convention.
 #
 # Usage: orchestrate.sh <FeatureName> --item <issue#> [--workflow full|fix] [--from <stage> | --stage <stage> [--no-loop]] [--e2e | --skip-e2e] [--force|-f]
-#   --item <issue#>  work item: documents in docs/work-items/<issue#>-<slug>/, agent artifacts in
-#                    pipeline/work-items/<issue#>-<slug>/, branch feature/<issue#>-<slug> (slug: FeatureName
-#                    in kebab-case, max 30 chars; items begun before B-22 keep <issue#>/ and feature/<FeatureName>)
+#   --item <issue#>  work item: documents in docs/work-items/<id>/, agent artifacts in pipeline/work-items/<id>/,
+#                    branch feature/<id>; <id> = <NNN>-<slug> (NNN: issue number padded to 3 digits; slug:
+#                    FeatureName in kebab-case, max 30 chars)
 #   --workflow <w>   stage list to run (default: the stored one when resuming, else full); see Workflows
 #   (no flag)        resume after the last completed stage (fresh run if none)
 #   --from <stage>   start at <stage>, then continue through the pipeline
@@ -18,10 +18,10 @@
 #   --skip-e2e       go from the last stage before e2e straight to merge, without E2E tests
 #                    neither: asks on a terminal, else stops before e2e with exit 3
 #   --force, -f      skip prerequisite and foreign-state checks
-# Workflows (ADR-0005):
+# Workflows (ADR-005):
 #   full  spec requirements_review design design_review unit_test skeleton dev reviewer e2e merge
-#   fix   unit_test skeleton dev e2e merge — small fixes; request.md with an "## Acceptance criteria" list is the spec
-#   skeleton runs only when unit_test lists missing types in missing-types.md; else unit_test → dev (ADR-0006).
+#   fix   unit_test skeleton dev e2e merge — small fixes; request.md with an "Acceptance Criteria" list is the spec
+#   skeleton runs only when unit_test lists missing types in missing-types.md; else unit_test → dev (ADR-006).
 #   A run keeps its workflow (stored in workflow-state.json); a different --workflow on an unfinished run needs --force.
 #   merge (no agent): status done, "pipeline complete" commit, then tools/ai/merge_branch.sh pushes the
 #   branch and merges it into claude-101; the run is marked done only after that succeeds.
@@ -29,11 +29,11 @@
 # Exit codes: 0 pass | 1 stage failed | 2 escalated to human (retries or budget
 # exhausted) | 3 checkpoint/state refused | 4 pre-flight failed | 64 usage error
 #
-# Work item layout (docs/work-items.md):
-#   docs/work-items/<id>/      request.md, requirements.md, design.md (live),
-#                              requirements-review.md, design-review.md, code-review.md (records)
+# Work item layout (docs/document_map.md):
+#   docs/work-items/<id>/      request.md, plan.md, test-plan.md (live),
+#                              reviews/{request,plan,test-plan,code}-review.md (records)
 #   pipeline/work-items/<id>/  handoff.md (status), cost.md, result.json + workflow-state.json (gitignored)
-# ADRs extracted in design review go to docs/adr/.
+# ADRs extracted in design review go to docs/adrs/.
 #
 # Git: commits per stage; pushes the branch once at start so bin/status.sh shows it
 # (a failed push only warns); never merges.
@@ -67,14 +67,14 @@ declare -A AGENT_MODEL=(
 # The design stage runs spec-agent on Opus (design quality matters most); spec stays on Sonnet.
 DESIGN_MODEL="claude-opus-5-5"
 
-# The skeleton stage runs dev-agent on Haiku: declarations and throwing bodies only (#26, ADR-0006).
+# The skeleton stage runs dev-agent on Haiku: declarations and throwing bodies only (#26, ADR-006).
 SKELETON_MODEL="claude-haiku-4-5-20251001"
 
 # A review must run on a different model than the one that produced the artifact it reviews.
 # REVIEW_MODEL: model of each review stage's reviewing agent. PRODUCER_MODEL: model that produced the artifact.
 declare -A REVIEW_MODEL=(
-  [requirements_review]="claude-haiku-4-5-20251001"   # reviews spec-agent's requirements.md
-  [design_review]="claude-haiku-4-5-20251001"         # reviews spec-agent's design.md
+  [requirements_review]="claude-haiku-4-5-20251001"   # reviews spec-agent's request.md
+  [design_review]="claude-haiku-4-5-20251001"         # reviews spec-agent's plan.md, test-plan.md
   [reviewer]="${AGENT_MODEL[reviewer-agent]}"         # reviews dev-agent's code
 )
 declare -A PRODUCER_MODEL=(
@@ -119,36 +119,33 @@ while (( $# )); do
 done
 (( ${#ARGS[@]} == 1 )) || usage "exactly one <FeatureName> required"
 FEATURE="${ARGS[0]}"
-[[ "$ITEM" =~ ^[0-9]+$ ]] || usage "--item <issue#> required (numeric GitHub issue; folders docs/work-items/<issue#>-<slug>/ and pipeline/work-items/<issue#>-<slug>/)"
+[[ "$ITEM" =~ ^[0-9]+$ ]] || usage "--item <issue#> required (numeric GitHub issue; folders docs/work-items/<NNN>-<slug>/ and pipeline/work-items/<NNN>-<slug>/)"
+ITEM=$((10#$ITEM)); NNN=$(printf '%03d' "$ITEM")   # issue number for GitHub/backlog, padded prefix for names
 [[ -n "$FROM" && -n "$ONLY" ]] && usage "--from and --stage are mutually exclusive"
 [[ -z "$WF_ARG" || -n "${WORKFLOWS[$WF_ARG]:-}" ]] || usage "unknown workflow '$WF_ARG' (valid: $WORKFLOW_NAMES)"
 (( NO_LOOP )) && [[ "$ONLY" != "reviewer" ]] && usage "--no-loop only applies to --stage reviewer"
 
-# Work-item name (B-22): <issue#>-<slug>, slug = FeatureName in kebab-case (max 30 chars), used for both
-# folders and the branch feature/<issue#>-<slug>. Items started before B-22 keep docs/work-items/<issue#>/
-# and branch feature/<FeatureName>; an item already started under another slug keeps its folder name.
+# Work-item name: <NNN>-<slug>, slug = FeatureName in kebab-case (max 30 chars), used for both folders and the
+# branch feature/<NNN>-<slug>. An item already started under another slug keeps its folder name.
 SLUG=$(sed -E 's/([a-z0-9])([A-Z])/\1-\2/g' <<<"$FEATURE" | tr 'A-Z' 'a-z' | sed -E 's/[^a-z0-9]+/-/g; s/^-+//; s/-+$//')
-SLUG="${SLUG#"$ITEM"-}"
+SLUG="${SLUG#"$NNN"-}"; SLUG="${SLUG#"$ITEM"-}"
 [[ -n "$SLUG" && ${#SLUG} -le 30 ]] || usage "FeatureName must give a kebab-case slug of 1-30 characters (got '$SLUG')"
-if [[ -d "docs/work-items/$ITEM" || -d "$PIPELINE/work-items/$ITEM" ]] \
-   || git rev-parse -q --verify "refs/heads/feature/${FEATURE}:./docs/work-items/$ITEM" >/dev/null; then
-  NAME="$ITEM"; BRANCH="feature/${FEATURE}"                 # pre-B-22 item: old layout
-else
-  shopt -s nullglob; found=(docs/work-items/"$ITEM"-*/ "$PIPELINE"/work-items/"$ITEM"-*/); shopt -u nullglob
-  names=$( { for d in "${found[@]}"; do basename "$d"; done
-             git for-each-ref --format='%(refname:lstrip=3)' "refs/heads/feature/$ITEM-*"; } | sort -u)
-  (( $(grep -c . <<<"$names") <= 1 )) || usage "item #$ITEM has more than one folder name: $(tr '\n' ' ' <<<"$names")"
-  NAME="${names:-$ITEM-$SLUG}"; BRANCH="feature/$NAME"
-fi
+shopt -s nullglob; found=(docs/work-items/"$NNN"-*/ "$PIPELINE"/work-items/"$NNN"-*/); shopt -u nullglob
+names=$( { for d in "${found[@]}"; do basename "$d"; done
+           git for-each-ref --format='%(refname:lstrip=3)' "refs/heads/feature/$NNN-*"; } | sort -u)
+(( $(grep -c . <<<"$names") <= 1 )) || usage "item #$ITEM has more than one folder name: $(tr '\n' ' ' <<<"$names")"
+NAME="${names:-$NNN-$SLUG}"; BRANCH="feature/$NAME"
 WI="docs/work-items/$NAME"            # design documents and review records
 PI="$PIPELINE/work-items/$NAME"       # agent artifacts
-TEMPLATES="templates"
-REQUEST_DOC="$WI/request.md"
-REQ_FILE="$WI/requirements.md"
-DESIGN_FILE="$WI/design.md"
-REQ_REVIEW_FILE="$WI/requirements-review.md"
-DESIGN_REVIEW_FILE="$WI/design-review.md"
-REVIEW_FILE="$WI/code-review.md"   # code review rounds (reviewer stage)
+TEMPLATES="docs/work-items/_template"
+PI_TEMPLATES="$PIPELINE/work-items/_template"
+REQUEST_DOC="$WI/request.md"          # raw request; the spec stage turns it into the spec, see seal_request
+PLAN_FILE="$WI/plan.md"
+TEST_PLAN_FILE="$WI/test-plan.md"
+REQUEST_REVIEW_FILE="$WI/reviews/request-review.md"
+PLAN_REVIEW_FILE="$WI/reviews/plan-review.md"
+TEST_PLAN_REVIEW_FILE="$WI/reviews/test-plan-review.md"
+REVIEW_FILE="$WI/reviews/code-review.md"   # code review rounds (reviewer stage)
 HANDOFF_FILE="$PI/handoff.md"
 COST_FILE="$PI/cost.md"
 STATE_FILE="$PI/workflow-state.json"
@@ -158,11 +155,11 @@ MT_TOOL="tools/ai/missing_types.py"
 RW_TOOL="tools/ai/record_widen.py"
 COMPILE_LOG="$PIPELINE/.last_test-compile.log"
 BACKLOG_TOOL="tools/ai/backlog.py"     # backlog row status (looked up by issue number)
-FEATURES_TOOL="tools/ai/features_status.py"    # features.md row status (feature/bug items only)
+FEATURES_TOOL="tools/ai/features_status.py"    # changelog.md row status (feature/bug items only)
 MERGE_TOOL="tools/ai/merge_branch.sh"           # push branch, merge into claude-101, push claude-101
-STATUS_FILES=(docs/backlog.md docs/features.md)
+STATUS_FILES=(docs/project/backlog.md docs/project/changelog.md)
 
-# --- Workflow resolution (ADR-0005): before load_state, so a usage error has no side effects ---
+# --- Workflow resolution (ADR-005): before load_state, so a usage error has no side effects ---
 WF_STORED=""
 if [[ -f "$STATE_FILE" && "$(jq -r '.feature // empty' "$STATE_FILE")" == "$FEATURE" ]]; then
   WF_STORED=$(jq -r '.workflow // "full"' "$STATE_FILE")   # legacy state (no field) = full
@@ -181,14 +178,14 @@ done
 # Spec references in agent prompts: full names the live documents, fix names the request.
 if [[ "$WORKFLOW" == fix ]]; then
   SPEC_DOCS="$REQUEST_DOC"
-  TEST_BASIS='its "Acceptance criteria" section'
-  E2E_BASIS='its "Acceptance criteria" section; capture screenshots only for criteria that describe a UI state'
+  TEST_BASIS='its "Acceptance Criteria" section'
+  E2E_BASIS='its "Acceptance Criteria" section; capture screenshots only for criteria that describe a UI state'
   SPEC_FILES="$REQUEST_DOC"
 else
-  SPEC_DOCS="$REQ_FILE and $DESIGN_FILE (plus any ADRs linked from $DESIGN_FILE under docs/adr/)"
-  TEST_BASIS='the acceptance criteria and the design'"'"'s "Test approach" section'
-  E2E_BASIS='the acceptance criteria and the E2E scenarios and screenshot states in the design'"'"'s "Test approach" section'
-  SPEC_FILES="$REQ_FILE or $DESIGN_FILE"
+  SPEC_DOCS="$REQUEST_DOC, $PLAN_FILE and $TEST_PLAN_FILE (plus any ADRs linked from $PLAN_FILE under docs/adrs/)"
+  TEST_BASIS='the acceptance criteria and the test plan'
+  E2E_BASIS='the acceptance criteria and the E2E scenarios and screenshot states in the test plan'
+  SPEC_FILES="$REQUEST_DOC, $PLAN_FILE or $TEST_PLAN_FILE"
 fi
 
 # --- State ---
@@ -254,10 +251,23 @@ resolve_request() {
   return 1
 }
 
-# The request's "## Acceptance criteria" section has at least one list line (workflow fix);
+# The request's "## [3. ]Acceptance Criteria" section has at least one list line (workflow fix);
 # the template placeholder ("- [ ] ...") does not count.
 has_criteria() {
-  awk '/^## Acceptance criteria/{f=1;next} /^## /{f=0} f && /^- / && !/^- (\[[ xX]\] )?\.\.\.[ \t]*$/ {n++} END{exit !n}' "$1"
+  awk 'tolower($0) ~ /^## ([0-9]+\. )?acceptance criteria/{f=1;next} /^## /{f=0} f && /^- / && !/^- (\[[ xX]\] )?\.\.\.[ \t]*$/ {n++} END{exit !n}' "$1"
+}
+
+# request.md holds the spec, then the raw request under "## Original request" (always the last section).
+# The orchestrator writes that section, not the agent, so the user's words survive every rewrite;
+# its presence means the spec stage is complete.
+is_sealed() { [[ -f "$REQUEST_DOC" ]] && grep -q '^## Original request' "$REQUEST_DOC"; }
+original_request() { # the raw request, headings demoted below "## Original request"
+  if is_sealed; then awk 'f{print} /^## Original request/{f=1}' "$REQUEST_DOC"
+  else awk '/^[ \t]*(```|~~~)/{c=!c} !c && /^#+ /{$0="##" $0} {print}' "$REQUEST_DOC"; fi
+}
+seal_request() { # $1 raw request: (re)write the last section of $REQUEST_DOC
+  local spec; spec=$(awk '/^## Original request/{exit} {print}' "$REQUEST_DOC")
+  printf '%s\n\n## Original request\n\n%s\n' "$spec" "$(sed '/./,$!d' <<<"$1")" > "$REQUEST_DOC"
 }
 
 preflight() {
@@ -285,14 +295,14 @@ preflight() {
   done
   local row
   row=$(python3 "$BACKLOG_TOOL" show --issue "$ITEM" 2>&1) || \
-    errs+=("docs/backlog.md needs exactly one row with Issue #$ITEM ($row) — add it: python3 $BACKLOG_TOOL add ... --issue $ITEM")
+    errs+=("docs/project/backlog.md needs exactly one row with Issue #$ITEM ($row) — add it: python3 $BACKLOG_TOOL add ... --issue $ITEM")
   if [[ "$1" == "${STAGES[0]}" ]]; then
     resolve_request || errs+=("no request file — write $REQUEST_DOC or $PIPELINE/REQUEST_${FEATURE}.md (e.g. via requirements-agent)")
   elif [[ "$WORKFLOW" == fix ]]; then
     [[ -f "$REQUEST_DOC" ]] && REQUEST_FILE="$REQUEST_DOC" || errs+=("$REQUEST_DOC missing (the start stage copies it)")
   fi
   if [[ "$WORKFLOW" == fix && -n "$REQUEST_FILE" ]] && ! has_criteria "$REQUEST_FILE"; then
-    errs+=("$REQUEST_FILE has no \"## Acceptance criteria\" list (at least one '- ' line) — workflow fix uses it as the spec")
+    errs+=("$REQUEST_FILE has no \"Acceptance Criteria\" list (at least one '- ' line) — workflow fix uses it as the spec")
   fi
   if (( ${#errs[@]} )); then
     log "Pre-flight failed:"; printf '  - %s\n' "${errs[@]}"; exit 4
@@ -333,7 +343,7 @@ handoff_log() {
   printf -- '- %s — %s\n' "$(date '+%Y-%m-%d %H:%M')" "$*" >> "$HANDOFF_FILE"
 }
 
-# Backlog row + features.md row for this item: in-progress (start) or done (merge stage).
+# Backlog row + changelog.md row for this item: in-progress (start) or done (merge stage).
 # One handoff line per change (FR-7). On error both files are restored and the stage fails (no partial commit).
 set_item_status() {
   local b="" f="" fs; fs=$([[ "$1" == done ]] && echo done || echo start)
@@ -346,7 +356,7 @@ set_item_status() {
 }
 
 # Commit the item's start files (first stage of the workflow only) and push, so the branch is visible to bin/status.sh
-# before any paid stage. Only request, handoff, backlog and features are committed; pre-flight already rejected other dirt.
+# before any paid stage. Only request, handoff, backlog and changelog are committed; pre-flight already rejected other dirt.
 # A rerun of the first stage (--from/--stage) finds the start commit on the branch and does not repeat it.
 START_SUBJECT="docs: start $FEATURE (#$ITEM)"
 start_publish() {
@@ -429,7 +439,7 @@ run_agent() {
   local snap="$PIPELINE/.last_snapshot_${role}.txt"
   "$GUARD/stage-check.sh" snapshot "$snap"
   # ROLE_GUARD_ROLE tells the PreToolUse hook (hooks/role-guard.sh) whose walls apply;
-  # RUNLOG_* tell .claude/hooks/runlog-hook.sh where logs go and which deny rules to mirror (ADR-0004)
+  # RUNLOG_* tell .claude/hooks/runlog-hook.sh where logs go and which deny rules to mirror (ADR-004)
   ROLE_GUARD_ROLE="$role" ROLE_GUARD_LOG="$PWD/$PIPELINE/.last_guard_${role}.jsonl" \
   RUNLOG_WORK_ITEM="$NAME" RUNLOG_SETTINGS="$PWD/$SETTINGS/${role}.settings.json" \
   claude -p "$prompt" \
@@ -459,23 +469,26 @@ stage_spec() {
   [[ -n "$REQUEST_FILE" ]] || resolve_request
   # the work item keeps the committed request record (requirements-agent drops it in pipeline/)
   [[ "$REQUEST_FILE" == "$REQUEST_DOC" ]] || { cp "$REQUEST_FILE" "$REQUEST_DOC"; REQUEST_FILE="$REQUEST_DOC"; }
-  local spec_prompt
+  local spec_prompt raw before
+  raw=$(original_request); before=$(cat "$REQUEST_DOC")
   spec_prompt=$(cat <<EOF
-Follow .claude/rules/spec.md and docs/work-items.md. Feature: $FEATURE. Work item: $WI, agent artifacts in $PI (GitHub issue #$ITEM).
+Follow .claude/rules/spec.md and docs/document_map.md. Feature: $FEATURE. Work item: $WI, agent artifacts in $PI (GitHub issue #$ITEM).
 
-Request (from $REQUEST_FILE):
-$(cat "$REQUEST_FILE")
+Original request:
+$raw
 
-Write, using the templates in $TEMPLATES/ as the structure:
-- $REQ_FILE (from $TEMPLATES/requirements.md): numbered requirements and testable acceptance criteria.
-- $HANDOFF_FILE (from $TEMPLATES/handoff.md): status and open items. Keep any existing "## Pipeline log" section unchanged.
-Do not write $DESIGN_FILE: design is a later stage, after the requirements review.
+Write, using the templates as the structure:
+- $REQUEST_DOC (from $TEMPLATES/request.md): rewrite it as the spec, with numbered requirements and testable acceptance criteria. Keep its **Issue:** and **Title:** lines. Leave out the original request: the orchestrator appends it as the last section.
+- $HANDOFF_FILE (from $PI_TEMPLATES/handoff.md): status and open items. Keep any existing "## Pipeline log" section unchanged.
+Do not write $PLAN_FILE or $TEST_PLAN_FILE: design is a later stage, after the requirements review.
 When done, write $RESULT_FILE as {"stage":"spec","result":"PASS","summary":"<one line>"}.
 EOF
 )
   run_agent "spec-agent" "$spec_prompt"
   [[ "$(result_field result)" == "PASS" ]] || fail_stage "spec stage failed: $(result_field summary)"
-  [[ -f "$REQ_FILE" ]] || fail_stage "spec stage reported PASS but $REQ_FILE is missing"
+  [[ "$(cat "$REQUEST_DOC")" != "$before" ]] || is_sealed || fail_stage "spec stage reported PASS but did not rewrite $REQUEST_DOC"
+  grep -qiE '^## ([0-9]+\. )?acceptance criteria' "$REQUEST_DOC" || fail_stage "spec stage reported PASS but $REQUEST_DOC has no \"Acceptance Criteria\" section"
+  seal_request "$raw"
   handoff_log "spec PASS: $(result_field summary)"
   commit_stage "spec: requirements for $FEATURE (#$ITEM)"
   mark_complete "spec"
@@ -490,28 +503,33 @@ PASS = approved as-is or with changes you applied. FAIL only if a human must dec
 
 stage_requirements_review() {
   write_state "requirements_review"
-  run_agent "spec-agent" "Follow .claude/rules/doc-review.md and docs/work-items.md. Feature: $FEATURE. Work item: $WI, agent artifacts in $PI (GitHub issue #$ITEM).
-Review $REQ_FILE against $REQUEST_DOC as a simplicity rebuttal: challenge anything not needed for the request.
-Write the review record to $REQ_REVIEW_FILE (from $TEMPLATES/requirements-review.md).
-Apply the accepted changes to $REQ_FILE (the live document) and list them under \"Accepted changes\" in the review. Do not copy requirement text into the review.
+  local raw; raw=$(original_request)
+  run_agent "spec-agent" "Follow .claude/rules/doc-review.md and docs/document_map.md. Feature: $FEATURE. Work item: $WI, agent artifacts in $PI (GitHub issue #$ITEM).
+Review the spec in $REQUEST_DOC against its \"Original request\" section as a simplicity rebuttal: challenge anything not needed for the request.
+Write the review record to $REQUEST_REVIEW_FILE (from $TEMPLATES/reviews/request-review.md).
+Apply the accepted changes to $REQUEST_DOC (the live document; never to its \"Original request\" section) and log each finding with its resolution in the review. Do not copy requirement text into the review.
 $(review_contract requirements_review)" 1 "${REVIEW_MODEL[requirements_review]}"
-  [[ -f "$REQ_REVIEW_FILE" ]] || fail_stage "requirements review did not write $REQ_REVIEW_FILE"
+  if is_sealed; then seal_request "$raw"; else fail_stage "requirements review removed the \"Original request\" section of $REQUEST_DOC"; fi
+  [[ -f "$REQUEST_REVIEW_FILE" ]] || fail_stage "requirements review did not write $REQUEST_REVIEW_FILE"
   handoff_log "requirements_review $(result_field result): $(result_field summary)"
   commit_stage "review: requirements review for $FEATURE (#$ITEM)"
-  [[ "$(result_field result)" == "PASS" ]] || escalate "requirements review needs a human decision: $(result_field summary). See $REQ_REVIEW_FILE and $HANDOFF_FILE"
+  [[ "$(result_field result)" == "PASS" ]] || escalate "requirements review needs a human decision: $(result_field summary). See $REQUEST_REVIEW_FILE and $HANDOFF_FILE"
   mark_complete "requirements_review"
 }
 
 stage_design() {
   write_state "design"
-  run_agent "spec-agent" "Follow .claude/rules/spec.md and docs/work-items.md. Feature: $FEATURE. Work item: $WI, agent artifacts in $PI (GitHub issue #$ITEM).
-Read $REQ_FILE (reviewed; the live source of truth) and docs/adr/ for related decisions.
-Write $DESIGN_FILE (from $TEMPLATES/design.md): components, data flow, and a \"Test approach\" section listing
-the unit/MockMvc test scenarios and the E2E scenarios (including the UI states to screenshot). Link related ADRs under \"Related ADRs\".
+  run_agent "spec-agent" "Follow .claude/rules/spec.md and docs/document_map.md. Feature: $FEATURE. Work item: $WI, agent artifacts in $PI (GitHub issue #$ITEM).
+Read $REQUEST_DOC (reviewed; the live source of truth) and docs/adrs/ for related decisions.
+Write $PLAN_FILE (from $TEMPLATES/plan.md): components and data flow. Link related ADRs under \"Related ADRs\".
+Write $TEST_PLAN_FILE (from $TEMPLATES/test-plan.md): the unit/MockMvc test scenarios and the E2E scenarios (including the UI states to screenshot).
 Update open items in $HANDOFF_FILE if needed; keep its \"## Pipeline log\" section unchanged.
 When done, write $RESULT_FILE as {\"stage\":\"design\",\"result\":\"PASS\",\"summary\":\"<one line>\"}." 1 "$DESIGN_MODEL"
   [[ "$(result_field result)" == "PASS" ]] || fail_stage "design stage failed: $(result_field summary)"
-  [[ -f "$DESIGN_FILE" ]] || fail_stage "design stage reported PASS but $DESIGN_FILE is missing"
+  local f
+  for f in "$PLAN_FILE" "$TEST_PLAN_FILE"; do
+    [[ -f "$f" ]] || fail_stage "design stage reported PASS but $f is missing"
+  done
   handoff_log "design PASS: $(result_field summary)"
   commit_stage "design: design for $FEATURE (#$ITEM)"
   mark_complete "design"
@@ -519,20 +537,23 @@ When done, write $RESULT_FILE as {\"stage\":\"design\",\"result\":\"PASS\",\"sum
 
 stage_design_review() {
   write_state "design_review"
-  run_agent "spec-agent" "Follow .claude/rules/doc-review.md, docs/work-items.md and docs/adr/agent-instructions.md. Feature: $FEATURE. Work item: $WI, agent artifacts in $PI (GitHub issue #$ITEM).
-Review $DESIGN_FILE against $REQ_FILE: alignment, simplicity, correctness/completeness, and whether the \"Test approach\" covers every acceptance criterion.
-Write the review record to $DESIGN_REVIEW_FILE (from $TEMPLATES/design-review.md).
-Apply the accepted changes to $DESIGN_FILE and list them under \"Accepted changes\" in the review. Do not copy design text into the review.
-Extract each significant decision (hard to reverse, affects more than this feature, or would surprise a future agent) into docs/adr/NNNN-short-title.md (from docs/adr/template.md, next free number) and link it from $DESIGN_FILE under \"Related ADRs\". If none qualify, say so in the review.
+  run_agent "spec-agent" "Follow .claude/rules/doc-review.md, docs/document_map.md and docs/adrs/agent-instructions.md. Feature: $FEATURE. Work item: $WI, agent artifacts in $PI (GitHub issue #$ITEM).
+Review $PLAN_FILE against $REQUEST_DOC: alignment, simplicity, correctness/completeness. Review $TEST_PLAN_FILE: does it cover every acceptance criterion?
+Write the review records to $PLAN_REVIEW_FILE (from $TEMPLATES/reviews/plan-review.md) and $TEST_PLAN_REVIEW_FILE (from $TEMPLATES/reviews/test-plan-review.md).
+Apply the accepted changes to $PLAN_FILE and $TEST_PLAN_FILE and log each finding with its resolution in its review. Do not copy plan text into the reviews.
+Extract each significant decision (hard to reverse, affects more than this feature, or would surprise a future agent) into docs/adrs/NNN-short-title.md (from docs/adrs/template.md, next free number) and link it from $PLAN_FILE under \"Related ADRs\". If none qualify, say so in the review.
 $(review_contract design_review)" 1 "${REVIEW_MODEL[design_review]}"
-  [[ -f "$DESIGN_REVIEW_FILE" ]] || fail_stage "design review did not write $DESIGN_REVIEW_FILE"
+  local f
+  for f in "$PLAN_REVIEW_FILE" "$TEST_PLAN_REVIEW_FILE"; do
+    [[ -f "$f" ]] || fail_stage "design review did not write $f"
+  done
   handoff_log "design_review $(result_field result): $(result_field summary)"
   commit_stage "review: design review for $FEATURE (#$ITEM)"
-  [[ "$(result_field result)" == "PASS" ]] || escalate "design review needs a human decision: $(result_field summary). See $DESIGN_REVIEW_FILE and $HANDOFF_FILE"
+  [[ "$(result_field result)" == "PASS" ]] || escalate "design review needs a human decision: $(result_field summary). See $PLAN_REVIEW_FILE, $TEST_PLAN_REVIEW_FILE and $HANDOFF_FILE"
   mark_complete "design_review"
 }
 
-# --- Missing types (#26, ADR-0006) ---
+# --- Missing types (#26, ADR-006) ---
 # Number of type entries in $MISSING_TYPES (0 if absent), or "parse-error".
 missing_count() { python3 "$MT_TOOL" count "$MISSING_TYPES" 2>/dev/null || echo parse-error; }
 # mvn test-compile into $COMPILE_LOG; 0 = the tests compile.
@@ -747,14 +768,14 @@ Fix it (e.g. merge claude-101 into $BRANCH, resolve, commit), then re-run: $0 $F
 }
 
 # --- Main ---
-mkdir -p "$PIPELINE" "$WI" "$PI"
+mkdir -p "$PIPELINE" "$WI/reviews" "$PI"
 load_state
 
 # Decide the first stage to run.
 # No state but documents already committed: resume after the last one written (full only).
 if [[ -z "$COMPLETED" && "$WORKFLOW" == full ]]; then
-  if   [[ -f "$DESIGN_FILE" ]]; then COMPLETED="design"
-  elif [[ -f "$REQ_FILE" ]];    then COMPLETED="spec"; fi
+  if   [[ -f "$PLAN_FILE" && -f "$TEST_PLAN_FILE" ]]; then COMPLETED="design"
+  elif is_sealed; then COMPLETED="spec"; fi
 fi
 if [[ -n "$ONLY" ]]; then START="$ONLY"
 elif [[ -n "$FROM" ]]; then START="$FROM"

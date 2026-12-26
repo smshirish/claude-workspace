@@ -18,7 +18,7 @@
 * `infrastructure/config/` — Framework configuration.
 
 ### Lean Commands
-Run noisy commands plain: a hook logs the full output and returns the log path plus an excerpt (ADR-0004).
+Run noisy commands plain: a hook logs the full output and returns the log path plus an excerpt (ADR-004).
 * **Build:** `mvn clean compile`
 * **Test:** `mvn test`
 * **Run App:** `mvn spring-boot:run`
@@ -39,14 +39,16 @@ Run noisy commands plain: a hook logs the full output and returns the log path p
 
 ## Document Structure
 
+Interactive sessions: read `docs/document_map.md` first; it defines the structure, conventions and session lifecycle (handover → retro → active work item). Pipeline stage agents follow only their stage prompt.
+
 Feature work lives under `docs/work-items/<id>/`.
 
-- Live documents: `requirements.md`, `design.md`
+- Live documents: `request.md`, `plan.md`, `test-plan.md`; review records only in `reviews/*-review.md`
 - Status and open items: `pipeline/work-items/<id>/handoff.md` only
-- Document rules: `docs/work-items.md`
-- ADRs: `docs/adr/`
+- Document rules: `docs/document_map.md`
+- ADRs: `docs/adrs/`
 - Short agent rules: section in `.claude/agents/project-guide.md`
-- Project maintenance: `docs/ideas.md` → `docs/goals.md` → `docs/backlog.md` (single backlog); shipped features: `docs/features.md`
+- Project maintenance: `docs/project/` — `ideas.md` → `roadmap.md` → `backlog.md` (single backlog); shipped features: `changelog.md`
 
 Full workflow details (load only when needed):
 - Automated pipeline: `docs/agentic-workflow.md`
@@ -54,8 +56,8 @@ Full workflow details (load only when needed):
 
 ## Agentic Pipeline (Spec -> Req review -> Design -> Design review -> Test -> Skeleton -> Dev -> Code review -> E2E -> Merge)
 - Driver: `.claude/orchestration/orchestrate.sh <FeatureName> --item <issue#>` — runs each stage as a separate headless `claude -p` process with its own `.claude/orchestration/settings/*.json` (write-scope enforced via `permissions.deny`, not prompt convention).
-- Roles: Spec Agent (`.claude/rules/spec.md`; also runs requirements review, design and design review per `.claude/rules/doc-review.md`) -> Unit Test Agent (`.claude/rules/testing.md`; writes tests only, lists missing production types in `pipeline/work-items/<id>/missing-types.md`) -> skeleton stage (Dev Agent on Haiku: compile skeletons from that list; ADR-0006) -> Dev Agent (`.claude/rules/dev.md`, retries up to 3x against failing tests) -> Reviewer (`.claude/rules/reviewer.md`, read-only rubber duck, up to 3 request-changes rounds) -> E2E Agent (`.claude/rules/e2e.md`).
-- Documents: `docs/work-items/<id>/` (`<id>` = `<issue#>-<slug>`, e.g. `20-gui-import`; older items: `<issue#>`) (request, requirements, requirements-review, design, design-review, code-review). Agent artifacts: `pipeline/work-items/<id>/` (handoff, cost; `workflow-state.json` and `result.json` gitignored). Both are outside `.claude/`, which is a hardcoded-protected path headless agents can never write into. The rest of `pipeline/` holds run debris and requirements-agent's `REQUEST_<Feature>.md`.
+- Roles: Spec Agent (`.claude/rules/spec.md`; also runs requirements review, design and design review per `.claude/rules/doc-review.md`) -> Unit Test Agent (`.claude/rules/testing.md`; writes tests only, lists missing production types in `pipeline/work-items/<id>/missing-types.md`) -> skeleton stage (Dev Agent on Haiku: compile skeletons from that list; ADR-006) -> Dev Agent (`.claude/rules/dev.md`, retries up to 3x against failing tests) -> Reviewer (`.claude/rules/reviewer.md`, read-only rubber duck, up to 3 request-changes rounds) -> E2E Agent (`.claude/rules/e2e.md`).
+- Documents: `docs/work-items/<id>/` (`<id>` = `<NNN>-<slug>`, issue number padded to 3 digits, e.g. `020-gui-import`) (request, plan, test-plan, reviews/). Agent artifacts: `pipeline/work-items/<id>/` (handoff, cost; `workflow-state.json` and `result.json` gitignored). Both are outside `.claude/`, which is a hardcoded-protected path headless agents can never write into. The rest of `pipeline/` holds run debris and requirements-agent's `REQUEST_<Feature>.md`.
 - Git: orchestrator commits per stage on `feature/<id>` and pushes the branch once at start. After E2E passes, its final `merge` stage pushes the branch and merges it into `claude-101` (`tools/ai/merge_branch.sh`). Agents may push so work is not lost. Agents must not merge.
-- Workflows: `--workflow fix` runs only unit_test → skeleton → dev → e2e → merge, using `request.md`'s `## Acceptance criteria` as the spec (ADR-0005). Orchestrator tests: `.claude/orchestration/tests/test-orchestrate.sh`.
+- Workflows: `--workflow fix` runs only unit_test → skeleton → dev → e2e → merge, using `request.md`'s "Acceptance Criteria" section as the spec (ADR-005). Orchestrator tests: `.claude/orchestration/tests/test-orchestrate.sh`.
 - Cross-branch status: `bin/status.sh` (read-only; one line per work item in flight on `origin/feature/*`).

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run a command unchanged, write its full output to a log, print the log path and an excerpt.
 
-Usage: runlog.py -- <argv...>        (inserted by runlog-hook.sh; see docs/adr/0004)
+Usage: runlog.py -- <argv...>        (inserted by runlog-hook.sh; see docs/adrs/004)
 Exit code: the command's own; 127 if it cannot start; 128+n if killed by signal n.
 """
 import datetime

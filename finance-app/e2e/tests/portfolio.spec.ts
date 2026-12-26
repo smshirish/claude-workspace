@@ -354,7 +354,7 @@ test.describe('E6 — Re-upload same Report Date overwrites snapshot', () => {
   });
 });
 
-// Shared table style (ADR 0001)
+// Shared table style (ADR 001)
 const TOTAL_BG = 'rgb(235, 244, 255)';
 const HEADER_BG = 'rgb(43, 108, 176)';
 
