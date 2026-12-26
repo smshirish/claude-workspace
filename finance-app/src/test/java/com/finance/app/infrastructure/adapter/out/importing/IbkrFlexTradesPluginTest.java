@@ -5,7 +5,10 @@ import com.finance.app.domain.model.importing.ImportError;
 import com.finance.app.domain.model.importing.ParseResult;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -261,5 +264,17 @@ class IbkrFlexTradesPluginTest {
         assertThat(r.extra()).isInstanceOf(List.class);
         assertThat(sut.map(r)).hasSize(3);
         assertThat(sut.map(r)).isSameAs(r.extra());
+    }
+
+    // T.FTP18
+    @Test
+    void parse_fullSampleExport_readsAllTrades() throws IOException {
+        String sample = Files.readString(Path.of("e2e/sample_data/sanitised_sample_TradesFlexMyFInAppv1.csv"));
+
+        ParseResult r = sut.parse(sample);
+
+        assertThat(r.errors()).isEmpty();
+        assertThat(r.rows()).hasSize(639);
+        assertThat(r.asOfDate()).isEqualTo(LocalDate.of(2026, 12, 4));
     }
 }

@@ -5,8 +5,11 @@ import * as path from 'path';
 
 const q = (id: string) => '[data-testid="' + id + '"]';
 
+/** A path, or a file built in memory. */
+type UploadFile = Parameters<Page['setInputFiles']>[1];
+
 /** Import page → select Accounts → upload (stops at the preview). */
-export async function uploadAccounts(page: Page, filePath: string, type = 'ACCOUNTS'): Promise<void> {
+export async function uploadAccounts(page: Page, filePath: UploadFile, type = 'ACCOUNTS'): Promise<void> {
   await page.goto('/import');
   await page.selectOption(q('import-datatype-select'), type);
   await page.setInputFiles(q('import-file-input'), filePath);
@@ -32,7 +35,7 @@ export async function submitAccountsFile(page: Page, filePath: string): Promise<
 }
 
 /** Import page → select Accounts → upload → Confirm; waits for the Accounts page. */
-export async function importAccounts(page: Page, filePath: string): Promise<void> {
+export async function importAccounts(page: Page, filePath: UploadFile): Promise<void> {
   await uploadAccounts(page, filePath);
   await expect(page.locator(q('import-confirm-button'))).toBeEnabled();
   await page.click(q('import-confirm-button'));
