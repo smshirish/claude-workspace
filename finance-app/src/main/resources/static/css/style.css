@@ -250,7 +250,7 @@ body {
     border-radius: 8px;
 }
 
-/* Shared table style — ADR 0001: every data table uses .table-card + .data-table; totals use .total-row */
+/* Shared table style — ADR 001: every data table uses .table-card + .data-table; totals use .total-row */
 .table-card {
     background: #ffffff;
     border-radius: 10px;
@@ -315,7 +315,7 @@ body {
     border-top: 2px solid #2b6cb0;
 }
 
-/* ADR-0007: number columns; (0,2,1) beats .data-table thead th (0,1,2) */
+/* ADR-007: number columns; (0,2,1) beats .data-table thead th (0,1,2) */
 .data-table th.num,
 .data-table td.num {
     text-align: right;

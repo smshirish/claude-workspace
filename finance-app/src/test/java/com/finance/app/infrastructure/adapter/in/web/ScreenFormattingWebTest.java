@@ -42,7 +42,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * #31: screen formatting rules (ADR-0007), asserted on the rendered pages.
+ * #31: screen formatting rules (ADR-007), asserted on the rendered pages.
  * Number columns carry the right-align CSS class {@code num} on header and cells.
  */
 @SpringBootTest

@@ -249,7 +249,7 @@ async function capturePortfolio(page) {
 async function captureTotalRowStyling(page) {
   const dir = path.join(OUT_DIR, 'G_total_row_styling');
   ensureDir(dir);
-  console.log('\n[G] Total row styling (ADR 0001)');
+  console.log('\n[G] Total row styling (ADR 001)');
 
   await importCsv(page, FIXTURE_CSV);   // accounts fixture; IBKR files were cleared by capturePortfolio
   await page.goto(`${BASE_URL}/accounts`);

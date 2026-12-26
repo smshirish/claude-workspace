@@ -75,7 +75,7 @@ test.describe('As Of Date column', () => {
 
     await expect(page.locator('[data-testid="column-asOfDate"]')).toBeVisible();
 
-    // Balance ASC default: Chase (100.00) is first; its asOfDate = 2026-08-31, shown as dd.MM.yyyy (ADR-0007)
+    // Balance ASC default: Chase (100.00) is first; its asOfDate = 2026-08-31, shown as dd.MM.yyyy (ADR-007)
     const asOfDateCell = page.locator('[data-testid^="account-asOfDate-"]').first();
     await expect(asOfDateCell).toHaveText('31.08.2026');
   });

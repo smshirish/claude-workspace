@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
-/** Screen formatting rules (ADR-0007), used by templates as {@code @fmt}. Null renders as empty. */
+/** Screen formatting rules (ADR-007), used by templates as {@code @fmt}. Null renders as empty. */
 @Component("fmt")
 public class ScreenFormat {
 

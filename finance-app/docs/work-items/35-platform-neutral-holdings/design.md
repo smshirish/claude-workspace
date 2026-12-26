@@ -25,13 +25,13 @@ Rename the IBKR holdings model to platform-neutral types and add a platform to e
 | Port | Change |
 |------|--------|
 | `domain/port/out/HoldingsRepository` (new; replaces `IbkrSnapshotRepository`, which is deleted) | `String save(HoldingsImport holdingsImport, LocalDateTime importedAt)` returns the new import id. `List<HoldingsImportRecord> findAllImports()` lists in `ImportSelection.order` order. `Optional<HoldingsImport> findLatest()` uses `ImportSelection.defaultOf`. `Optional<HoldingsImport> findByImportId(String importId)`. The unused `save(IbkrSnapshot)` and `findAllReportDates()` are dropped. |
-| `domain/port/out/TradeRepository` | Adds `void saveImportTrades(String importId, List<IbkrTrade> trades)`. It writes the per-import `ibkr-trades-<id>.csv` that ADR-0002 keeps for Activity Statement imports, which today `CsvFileIbkrSnapshotRepository` writes. The file is still written when the list is empty (header only), as today. |
+| `domain/port/out/TradeRepository` | Adds `void saveImportTrades(String importId, List<IbkrTrade> trades)`. It writes the per-import `ibkr-trades-<id>.csv` that ADR-002 keeps for Activity Statement imports, which today `CsvFileIbkrSnapshotRepository` writes. The file is still written when the list is empty (header only), as today. |
 | `domain/port/in/GetPortfolioUseCase` | `getPortfolioImports()` returns `List<HoldingsImportRecord>`. `getPortfolio(String importId)` is unchanged. |
 
 ### Adapters
 
 - **`CsvFileHoldingsRepository`** (`adapter/out/persistence/`, replaces `CsvFileIbkrSnapshotRepository`):
-  - File per import: `<key>-positions-<id>.csv`, where `key = platform.toLowerCase(Locale.ROOT)`. The id scheme follows ADR-0008 (`ImportFileNames`). The header and columns are exactly today's `POSITIONS_HEADER`; the file has no platform column.
+  - File per import: `<key>-positions-<id>.csv`, where `key = platform.toLowerCase(Locale.ROOT)`. The id scheme follows ADR-008 (`ImportFileNames`). The header and columns are exactly today's `POSITIONS_HEADER`; the file has no platform column.
   - `save`: rejects a platform that does not match `[A-Z0-9]+` with `IllegalArgumentException`, because only such a name survives the lower-case file name and its upper-case reading back. `IBKR` matches. The new id must not clash with any existing holdings import of any platform: pass `ImportFileNames.newId` the prefixes of all platforms present plus its own.
   - `findAllImports`: lists files matching `^([a-z0-9]+)-positions-` and parses each with `ImportFileNames.parse(name, key + "-positions-")`. `platform = key.toUpperCase(Locale.ROOT)`. Only file names are read, never file contents (R2). Bare-date and date-plus-stamp names both match, so the pre-existing `ibkr-positions-<date>.csv` and `ibkr-positions-<date>_<stamp>.csv` files list as `IBKR` with unchanged ids (R5). Files are only read, never rewritten or renamed.
   - Load: rows are parsed as today (`reportDate` falls back to the file date), and each `Holding` gets the import's platform.
@@ -53,7 +53,7 @@ Rename the IBKR holdings model to platform-neutral types and add a platform to e
 
 ## Test approach
 
-The Unit Test Agent writes the tests; types not in the code yet go to `missing-types.md` (ADR-0006). Existing tests are renamed or adjusted for the new types only, and their expected values stay the same (R7). No tests are written for plain records except the validation in `Holding` and `HoldingsImport`.
+The Unit Test Agent writes the tests; types not in the code yet go to `missing-types.md` (ADR-006). Existing tests are renamed or adjusted for the new types only, and their expected values stay the same (R7). No tests are written for plain records except the validation in `Holding` and `HoldingsImport`.
 
 ### Unit
 
@@ -100,10 +100,10 @@ Screenshots (`tools/screenshots/capture.mjs`, new function, own `<letter>_platfo
 
 ## Related ADRs
 
-- [ADR-0008: Per-import snapshot files with timestamped identifiers](../../adr/0008-per-import-snapshot-files.md): id and file-name scheme, legacy bare-date ids.
-- [ADR-0009: Platform-keyed holdings file naming](../../adr/0009-platform-keyed-holdings-files.md): file naming with platform prefixes, `[A-Z0-9]+` constraint, backward compatibility.
-- [ADR-0002: Trades dataset](../../adr/0002-trades-dataset.md): per-import `ibkr-trades-<id>.csv` kept; `trades.csv` stays the P&L source.
-- [ADR-0006: Tests declare missing types](../../adr/0006-tests-declare-missing-types.md)
+- [ADR-008: Per-import snapshot files with timestamped identifiers](../../adrs/008-per-import-snapshot-files.md): id and file-name scheme, legacy bare-date ids.
+- [ADR-009: Platform-keyed holdings file naming](../../adrs/009-platform-keyed-holdings-files.md): file naming with platform prefixes, `[A-Z0-9]+` constraint, backward compatibility.
+- [ADR-002: Trades dataset](../../adrs/002-trades-dataset.md): per-import `ibkr-trades-<id>.csv` kept; `trades.csv` stays the P&L source.
+- [ADR-006: Tests declare missing types](../../adrs/006-tests-declare-missing-types.md)
 
 ## Agentic instructions
 
@@ -120,7 +120,7 @@ Guidelines for how agents should use the documents in this work item.
 | `design-review.md` | Historical record only. Do not read unless linked from handoff. |
 | `pipeline/work-items/<id>/handoff.md` | Status and open items. Update after each stage. |
 | `pipeline/work-items/<id>/cost.md` | Record approximate token usage for the stage. |
-| `docs/adr/` | Read related ADRs before deciding. |
+| `docs/adrs/` | Read related ADRs before deciding. |
 
 ### Stage rules
 

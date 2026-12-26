@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep docs/features.md in step with a work item's pipeline status.
+"""Keep docs/project/changelog.md in step with a work item's pipeline status.
 
   features_status.py start <issue#> [--root DIR]   Status -> "work started"
   features_status.py done  <issue#> [--root DIR]   Status -> "done"
@@ -35,9 +35,9 @@ def table_rows(lines):
 
 
 def request_doc(root, issue):
-    """docs/work-items/<issue>-<slug>/request.md (B-22), else the pre-B-22 docs/work-items/<issue>/request.md."""
-    new = sorted((root / "docs/work-items").glob(f"{issue}-*/request.md"))
-    return new[0] if new else root / f"docs/work-items/{issue}/request.md"
+    """docs/work-items/<NNN>-<slug>/request.md, NNN = issue number padded to 3 digits."""
+    new = sorted((root / "docs/work-items").glob(f"{int(issue):03d}-*/request.md"))
+    return new[0] if new else root / f"docs/work-items/{int(issue):03d}-*/request.md"
 
 
 def title(request: Path) -> str:
@@ -58,13 +58,13 @@ def main():
     args = ap.parse_args()
     root, issue, status = args.root, args.issue, STATUS[args.action]
 
-    _, open_rows, done_rows = load(root / "docs/backlog.md")
+    _, open_rows, done_rows = load(root / "docs/project/backlog.md")
     item = find_one(open_rows + done_rows, issue=issue)
     if item.type not in FEATURE_TYPES:
         print(f"n/a ({item.type})")
         return
 
-    path = root / "docs/features.md"
+    path = root / "docs/project/changelog.md"
     text = path.read_text()
     lines = text.split("\n")
     rows, end = table_rows(lines)

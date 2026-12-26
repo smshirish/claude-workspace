@@ -26,7 +26,7 @@ import java.util.TreeSet;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** One file per import, named {@code <platform in lower case>-positions-<id>.csv} (ADR-0008, ADR-0009). */
+/** One file per import, named {@code <platform in lower case>-positions-<id>.csv} (ADR-008, ADR-009). */
 public class CsvFileHoldingsRepository implements HoldingsRepository {
 
     private static final String[] HEADER = {"symbol","description","assetClass","currency","quantity","costBasis","markPrice","positionValue","unrealisedPnl","reportDate"};

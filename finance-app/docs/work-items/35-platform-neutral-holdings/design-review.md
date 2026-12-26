@@ -8,7 +8,7 @@
 All seven requirements are addressed:
 
 - **R1 (platform required):** Validated in `Holding` compact constructor; `HoldingsImport` checks every holding's platform matches the import's platform.
-- **R2 (platform in imports list):** `HoldingsImportRecord` includes platform; `findAllImports()` reads filenames only (preserves ADR-0008's principle).
+- **R2 (platform in imports list):** `HoldingsImportRecord` includes platform; `findAllImports()` reads filenames only (preserves ADR-008's principle).
 - **R3 (neutral model):** Types `Holding`, `HoldingsImport`, `HoldingsImportRecord` are platform-agnostic; IBKR-specific code stays in import formats and `IbkrSnapshot`.
 - **R4 (IBKR imports have platform IBKR):** Both Flex Query and Activity Statement parsed into `IbkrSnapshot`; `PortfolioImportTarget` creates `HoldingsImport` with `IbkrSnapshot.PLATFORM = "IBKR"`.
 - **R5 (pre-existing files load as IBKR unchanged):** File names preserved (`ibkr-positions-<id>.csv`); files only read, never rewritten; backward compatibility automatic.
@@ -21,7 +21,7 @@ The design is straightforward:
 
 - Renaming (`IbkrPosition` → `Holding`) is clear and justified.
 - Platform as first field in `Holding` and `HoldingsImport` is a sensible structural choice.
-- File naming scheme (`<platform lowercase>-positions-<id>.csv`) naturally extends ADR-0008.
+- File naming scheme (`<platform lowercase>-positions-<id>.csv`) naturally extends ADR-008.
 - Data flow is simple: parse IBKR format → create `HoldingsImport` with platform → save with platform-keyed filename → list by scanning filenames → show in table.
 
 No over-engineering or unnecessary abstraction. Each change serves a clear purpose.
@@ -45,11 +45,11 @@ The only flagged open item is the platform naming constraint `[A-Z0-9]+`, which 
 
 ## Accepted changes applied to design.md
 
-- Extracted platform-keyed file naming decision into ADR-0009 and updated "Related ADRs" section to link it.
+- Extracted platform-keyed file naming decision into ADR-009 and updated "Related ADRs" section to link it.
 - Removed "candidate for design review" note from that section.
 
 ## Verdict
 
 - [x] Approved with changes (listed above and applied)
 
-**Summary:** Design addresses all requirements, test approach covers all acceptance criteria, backward compatibility is preserved. Platform-keyed file naming decision documented in ADR-0009. Ready for unit test stage.
+**Summary:** Design addresses all requirements, test approach covers all acceptance criteria, backward compatibility is preserved. Platform-keyed file naming decision documented in ADR-009. Ready for unit test stage.
