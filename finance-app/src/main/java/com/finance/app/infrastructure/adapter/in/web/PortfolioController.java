@@ -2,6 +2,7 @@ package com.finance.app.infrastructure.adapter.in.web;
 
 import com.finance.app.domain.model.HoldingSortField;
 import com.finance.app.domain.model.HoldingsQuery;
+import com.finance.app.domain.model.HoldingsImportRecord;
 import com.finance.app.domain.model.ImportRecord;
 import com.finance.app.domain.model.ImportSelection;
 import com.finance.app.domain.model.PortfolioView;
@@ -53,19 +54,20 @@ public class PortfolioController {
         SortDirection direction = "desc".equalsIgnoreCase(sortDir) ? SortDirection.DESC : SortDirection.ASC;
         HoldingsQuery query = new HoldingsQuery(symbol, assetClass, field, direction);
 
-        List<ImportRecord> imports = getPortfolioUseCase.getPortfolioImports();
-        ImportSelection selection = ImportSelection.resolve(imports, importId, null);
+        List<HoldingsImportRecord> imports = getPortfolioUseCase.getPortfolioImports();
+        ImportSelection selection = ImportSelection.resolve(
+                imports.stream().map(HoldingsImportRecord::toImportRecord).toList(), importId, null);
         ImportRecord selected = selection.selected();
         PortfolioView portfolio = getPortfolioUseCase.getPortfolio(selected == null ? null : selected.id());
-        List<PortfolioView.IbkrHoldingRow> holdings = query.apply(portfolio.ibkrHoldingRows());
+        List<PortfolioView.HoldingRow> holdings = query.apply(portfolio.holdingRows());
         LocalDate staleBefore = LocalDate.now(clock).minusDays(STALE_AFTER_DAYS);
 
         model.addAttribute("portfolioView", portfolio);
         model.addAttribute("holdings", holdings);
         model.addAttribute("holdingsSubtotal", !query.isFiltered()
-                ? portfolio.ibkrHoldingsSubtotalChf()
+                ? portfolio.holdingsSubtotalChf()
                 : holdings.stream()
-                        .map(PortfolioView.IbkrHoldingRow::positionValueChf)
+                        .map(PortfolioView.HoldingRow::positionValueChf)
                         .reduce(BigDecimal.ZERO, BigDecimal::add));
         model.addAttribute("holdingsFiltered", query.isFiltered());
         model.addAttribute("holdingsAsOf", portfolio.holdingsAsOf().orElse(null));

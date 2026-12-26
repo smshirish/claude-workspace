@@ -3,7 +3,7 @@ package com.finance.app.infrastructure.adapter.out.importing;
 import com.finance.app.domain.exception.InvalidFxPairConfigException;
 import com.finance.app.domain.model.CurrencyPair;
 import com.finance.app.domain.model.IbkrFxRate;
-import com.finance.app.domain.model.IbkrPosition;
+import com.finance.app.domain.model.Holding;
 import com.finance.app.domain.model.IbkrSnapshot;
 import com.finance.app.domain.model.importing.ImportDataType;
 import com.finance.app.domain.model.importing.ImportError;
@@ -92,7 +92,7 @@ public class IbkrFlexQueryPlugin implements ImportFormatPlugin<IbkrSnapshot> {
     @Override
     @SuppressWarnings("unchecked")
     public IbkrSnapshot map(ParseResult parsed) {
-        List<IbkrPosition> positions = parsed.rows().stream().map(CsvImportSupport::toPosition).toList();
+        List<Holding> positions = parsed.rows().stream().map(CsvImportSupport::toHolding).toList();
         return new IbkrSnapshot(parsed.asOfDate(), positions, List.of(), (List<IbkrFxRate>) parsed.extra());
     }
 }

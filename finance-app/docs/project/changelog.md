@@ -21,3 +21,4 @@ Goal milestones are defined in [roadmap.md](roadmap.md). Features before work it
 | — | Portfolio import: FX rates from the IBKR Flex Query rate section (B-26) | | G-A1 | #32 | done |
 | — | Portfolio view: sort, filter and stale-data warning for IBKR holdings (B-37) | Filter changes the holdings subtotal only, not the grand total; money columns sort by CHF value | G-A2 | — | done |
 | — | Imported-at date on all imports, and switching views to an earlier import | | G-A1, G-A2 | #34 | done |
+| — | Holdings carry their platform: stored holdings are platform-neutral, IBKR files unchanged (B-42) | | G-A2 | #35 | done |

@@ -19,6 +19,7 @@ public class CsvFileTradeRepository implements TradeRepository {
 
     private static final String[] HEADER = {"symbol", "dateTime", "quantity", "tradePrice", "proceeds",
             "commission", "realisedPnl", "currency", "tradeId", "importedAt"};
+    private static final String[] IMPORT_HEADER = {"symbol","dateTime","quantity","tradePrice","proceeds","commission","realisedPnl","currency"};
 
     private final Path file;
 
@@ -63,6 +64,28 @@ public class CsvFileTradeRepository implements TradeRepository {
                     .toList();
         } catch (IOException | CsvException e) {
             throw new IbkrImportException("Failed to read trades file: " + file, e);
+        }
+    }
+
+    @Override
+    public void saveImportTrades(String importId, List<IbkrTrade> trades) {
+        Path path = file.resolveSibling("ibkr-trades-" + importId + ".csv");
+        try {
+            Path parent = path.toAbsolutePath().getParent();
+            if (parent != null) Files.createDirectories(parent);
+            try (var writer = new CSVWriter(Files.newBufferedWriter(path))) {
+                writer.writeNext(IMPORT_HEADER);
+                for (IbkrTrade t : trades) {
+                    writer.writeNext(new String[]{
+                            t.symbol(), t.dateTime().toString(),
+                            t.quantity().toPlainString(), t.tradePrice().toPlainString(),
+                            t.proceeds().toPlainString(), t.commission().toPlainString(),
+                            t.realisedPnl().toPlainString(), t.currency()
+                    });
+                }
+            }
+        } catch (IOException e) {
+            throw new IbkrImportException("Failed to write import trades file: " + path, e);
         }
     }
 

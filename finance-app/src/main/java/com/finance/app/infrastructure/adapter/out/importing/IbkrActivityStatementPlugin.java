@@ -121,7 +121,7 @@ public class IbkrActivityStatementPlugin implements ImportFormatPlugin<IbkrSnaps
     @Override
     @SuppressWarnings("unchecked")
     public IbkrSnapshot map(ParseResult parsed) {
-        var positions = parsed.rows().stream().map(CsvImportSupport::toPosition).toList();
+        var positions = parsed.rows().stream().map(CsvImportSupport::toHolding).toList();
         List<IbkrTrade> trades = parsed.extra() instanceof List<?> l ? (List<IbkrTrade>) l : List.of();
         return new IbkrSnapshot(parsed.asOfDate(), positions, trades);
     }

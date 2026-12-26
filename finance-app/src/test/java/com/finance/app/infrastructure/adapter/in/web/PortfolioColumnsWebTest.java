@@ -1,11 +1,11 @@
 package com.finance.app.infrastructure.adapter.in.web;
 
 import com.finance.app.domain.model.FxRates;
-import com.finance.app.domain.model.IbkrPosition;
-import com.finance.app.domain.model.IbkrSnapshot;
+import com.finance.app.domain.model.Holding;
+import com.finance.app.domain.model.HoldingsImport;
 import com.finance.app.domain.model.IbkrTrade;
 import com.finance.app.domain.port.out.FxRateConfigRepository;
-import com.finance.app.domain.port.out.IbkrSnapshotRepository;
+import com.finance.app.domain.port.out.HoldingsRepository;
 import com.finance.app.domain.port.out.TradeRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -55,7 +55,7 @@ class PortfolioColumnsWebTest {
 
     @Autowired MockMvc mockMvc;
 
-    @MockBean IbkrSnapshotRepository ibkrSnapshotRepository;
+    @MockBean HoldingsRepository holdingsRepository;
     @MockBean FxRateConfigRepository fxRateConfigRepository;
     @MockBean TradeRepository tradeRepository;
 
@@ -66,9 +66,9 @@ class PortfolioColumnsWebTest {
         given(fxRateConfigRepository.load()).willReturn(FxRates.of(Map.of(
                 "USD", new BigDecimal("0.8765"),
                 "EUR", new BigDecimal("0.9432"))));
-        given(ibkrSnapshotRepository.findLatest()).willReturn(Optional.of(new IbkrSnapshot(date,
-                List.of(position("AAPL", "USD", date), position("SAP", "EUR", date), position("SONY", "JPY", date)),
-                List.of())));
+        given(holdingsRepository.findLatest()).willReturn(Optional.of(new HoldingsImport("IBKR", date,
+                List.of(position("IBKR", "AAPL", "USD", date), position("IBKR", "SAP", "EUR", date),
+                        position("IBKR", "SONY", "JPY", date)))));
         given(tradeRepository.findAll()).willReturn(List.of(
                 trade("MSFT", "USD"), trade("ASML", "EUR"), trade("NTDOY", "JPY")));
     }
@@ -89,6 +89,18 @@ class PortfolioColumnsWebTest {
             assertThat(row).hasSameSizeAs(holdings.headers());
             assertThat(row).last().isEqualTo("IBKR");
         });
+    }
+
+    // T.COL6 (#35, R6): the Platform cell shows the holding's platform, not a fixed text
+    @Test
+    void holdingsTable_platformCell_showsPlatformOfHolding() throws Exception {
+        var date = LocalDate.of(2024, 12, 1);
+        given(holdingsRepository.findLatest()).willReturn(Optional.of(new HoldingsImport("UBS", date,
+                List.of(position("UBS", "NESN", "USD", date), position("UBS", "ROG", "EUR", date)))));
+
+        Table holdings = table(render(), HOLDINGS);
+
+        assertThat(holdings.column("Platform")).containsExactly("UBS", "UBS");
     }
 
     // T.COL3
@@ -158,8 +170,8 @@ class PortfolioColumnsWebTest {
                 .containsExactly(new BigDecimal("0.8765"), new BigDecimal("0.9432"), BigDecimal.ONE);
     }
 
-    private static IbkrPosition position(String symbol, String currency, LocalDate date) {
-        return new IbkrPosition(symbol, symbol + " Inc", "STK", currency,
+    private static Holding position(String platform, String symbol, String currency, LocalDate date) {
+        return new Holding(platform, symbol, symbol + " Inc", "STK", currency,
                 new BigDecimal("10"), new BigDecimal("1500.00"), new BigDecimal("170.00"),
                 new BigDecimal("1700.00"), new BigDecimal("200.00"), date);
     }

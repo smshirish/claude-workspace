@@ -6,7 +6,8 @@ import com.finance.app.domain.model.IbkrSnapshot;
 import com.finance.app.domain.model.IbkrTrade;
 import com.finance.app.domain.model.TradeMerge;
 import com.finance.app.domain.port.out.IbkrFxRateRepository;
-import com.finance.app.domain.port.out.IbkrSnapshotRepository;
+import com.finance.app.domain.model.HoldingsImport;
+import com.finance.app.domain.port.out.HoldingsRepository;
 import com.finance.app.domain.port.out.TradeRepository;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
@@ -22,7 +23,17 @@ import static org.mockito.Mockito.*;
 
 class PortfolioImportTargetTest {
 
-    private final IbkrSnapshotRepository snapshots = mock(IbkrSnapshotRepository.class);
+    private static final String ID = "2026-11-30_20261225T143012345";
+    private final HoldingsRepository snapshots = mock(HoldingsRepository.class);
+
+    @org.junit.jupiter.api.BeforeEach
+    void stubSavedId() {
+        given(snapshots.save(any(HoldingsImport.class), any(LocalDateTime.class))).willReturn(ID);
+    }
+
+    private static HoldingsImport ibkr(LocalDate date, List<com.finance.app.domain.model.Holding> holdings) {
+        return new HoldingsImport("IBKR", date, holdings);
+    }
     private final TradeRepository tradeRepo = mock(TradeRepository.class);
 
     private final IbkrFxRateRepository fxRateRepo = mock(IbkrFxRateRepository.class);
@@ -47,7 +58,7 @@ class PortfolioImportTargetTest {
         sut().save(snapshot);
 
         InOrder order = inOrder(snapshots, fxRateRepo);
-        order.verify(snapshots).save(snapshot, NOW);
+        order.verify(snapshots).save(ibkr(date, List.of()), NOW);
         order.verify(fxRateRepo).replaceAll(IbkrFxRateMerge.merge(List.of(stored), List.of(incoming)));
     }
 
@@ -78,7 +89,7 @@ class PortfolioImportTargetTest {
         sut().save(snapshot);
 
         InOrder order = inOrder(snapshots, tradeRepo);
-        order.verify(snapshots).save(snapshot, NOW);
+        order.verify(snapshots).save(ibkr(LocalDate.of(2026, 11, 30), List.of()), NOW);
         List<IbkrTrade> expected = TradeMerge.addMissing(List.of(stored),
                 List.of(dup.withImportedAt(NOW), fresh.withImportedAt(NOW)));
         order.verify(tradeRepo).replaceAll(expected);
@@ -108,13 +119,30 @@ class PortfolioImportTargetTest {
 
     // T.PIT2
     @Test
-    void save_snapshotWithoutTrades_savesSnapshotAndNeverTouchesTradeRepository() {
+    void save_snapshotWithoutTrades_savesSnapshotAndNeverMergesTrades() {
         var snapshot = new IbkrSnapshot(LocalDate.of(2026, 11, 30), List.of(), List.of());
 
         sut().save(snapshot);
 
-        verify(snapshots).save(snapshot, NOW);
-        verifyNoInteractions(tradeRepo);
+        verify(snapshots).save(ibkr(LocalDate.of(2026, 11, 30), List.of()), NOW);
+        verify(tradeRepo, never()).replaceAll(anyList());
+        verify(tradeRepo, never()).findAll();
+    }
+
+    // T.PIT8 (#35, R4): holdings are saved as platform IBKR; the returned id goes to saveImportTrades
+    @Test
+    void save_savesIbkrHoldingsImport_andPassesReturnedIdToSaveImportTrades() {
+        var date = LocalDate.of(2026, 11, 30);
+        var holding = new com.finance.app.domain.model.Holding("IBKR", "AAPL", "Apple", "STK", "USD",
+                BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN, BigDecimal.ONE, date);
+        var trade = trade("AAPL", LocalDateTime.of(2026, 11, 20, 10, 30), "5", "150", "T1");
+        var snapshot = new IbkrSnapshot(date, List.of(holding), List.of(trade));
+
+        sut().save(snapshot);
+
+        InOrder order = inOrder(snapshots, tradeRepo);
+        order.verify(snapshots).save(new HoldingsImport("IBKR", date, List.of(holding)), NOW);
+        order.verify(tradeRepo).saveImportTrades(ID, List.of(trade));
     }
 
     // T.PIT3

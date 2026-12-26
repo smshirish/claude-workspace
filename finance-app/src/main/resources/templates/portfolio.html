@@ -75,10 +75,10 @@
         </form>
         <p th:if="${selectedImport != null}" data-testid="portfolio-imported-at"
            th:text="|Imported: ${selectedImport.importedAt() != null ? @fmt.dateTime(selectedImport.importedAt()) : 'unknown'}|"></p>
-        <div th:if="${portfolioView.ibkrHoldingRows().isEmpty()}" data-testid="portfolio-holdings-empty">
+        <div th:if="${portfolioView.holdingRows().isEmpty()}" data-testid="portfolio-holdings-empty">
             <p>No IBKR snapshot uploaded yet.</p>
         </div>
-        <th:block th:unless="${portfolioView.ibkrHoldingRows().isEmpty()}">
+        <th:block th:unless="${portfolioView.holdingRows().isEmpty()}">
         <div th:if="${holdingsStale}" class="alert-banner alert-banner--warning" data-testid="portfolio-stale-warning">
             <p th:text="|Stale data: the latest IBKR report is from ${@fmt.date(holdingsAsOf)}, more than 14 days ago.|"></p>
         </div>
@@ -148,7 +148,7 @@
                     <td class="num" th:text="${@fmt.amount(row.unrealisedPnl())}"></td>
                     <td class="num" th:text="${@fmt.amount(row.unrealisedPnlChf())}"></td>
                     <td th:text="${@fmt.date(row.reportDate())}"></td>
-                    <td>IBKR</td>
+                    <td th:text="${row.platform()}"></td>
                 </tr>
             </tbody>
             <tfoot>

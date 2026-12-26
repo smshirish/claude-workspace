@@ -115,9 +115,9 @@ class PortfolioSortFilterWebTest {
                 BigDecimal.ZERO, new BigDecimal("270.00"), BigDecimal.ZERO, new BigDecimal("270.00")));
     }
 
-    private static PortfolioView.IbkrHoldingRow row(String symbol, String value, LocalDate reportDate) {
+    private static PortfolioView.HoldingRow row(String symbol, String value, LocalDate reportDate) {
         var one = BigDecimal.ONE;
-        return new PortfolioView.IbkrHoldingRow(symbol, "d", "STK", "USD", one, one, one,
+        return new PortfolioView.HoldingRow("IBKR", symbol, "d", "STK", "USD", one, one, one,
                 new BigDecimal(value), one, one, reportDate, new BigDecimal("0.9"), false);
     }
 

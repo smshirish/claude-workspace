@@ -48,9 +48,9 @@ class PortfolioFxRateDateWebTest {
 
     @MockBean GetPortfolioUseCase getPortfolioUseCase;
 
-    private static PortfolioView.IbkrHoldingRow holding(String symbol, LocalDate rateDate) {
+    private static PortfolioView.HoldingRow holding(String symbol, LocalDate rateDate) {
         BigDecimal one = BigDecimal.ONE;
-        return new PortfolioView.IbkrHoldingRow(symbol, "d", "STK", "USD", one, one, one, one, one, one,
+        return new PortfolioView.HoldingRow("IBKR", symbol, "d", "STK", "USD", one, one, one, one, one, one,
                 DATE, new BigDecimal("0.85257"), false, rateDate);
     }
 

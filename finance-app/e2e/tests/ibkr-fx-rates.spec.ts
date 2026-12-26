@@ -140,12 +140,12 @@ test.describe('#32 — IBKR FX rates', () => {
     await expectRate(page, 'portfolio-holdings-table', 'FXUSD', '0.8526', '04.12.2026');
   });
 
-  test('conversion order applies to all tables and totals', async ({ page }, testInfo) => {
-    const accounts = testInfo.outputPath('accounts.csv');
-    fs.writeFileSync(accounts, [
+  test('conversion order applies to all tables and totals', async ({ page }) => {
+    // Not testInfo.outputPath(): its folder name has a "—", which Chromium can't upload from without a UTF-8 locale.
+    const accounts = csv('accounts.csv', [
       'bankName,accountNumber,accountType,balance,currency,asOfDate',
       ...['USD', 'GBP', 'SEK'].map((c, i) => `FxBank,FX-${i},SAVINGS,100.00,${c},2026-12-05`),
-    ].join('\n'));
+    ]);
     await importAccounts(page, accounts);
     await importFile(page, csv('trades.csv', [
       'Symbol,DateTime,Quantity,TradePrice,Proceeds,IBCommission,FifoPnlRealized,CurrencyPrimary,TradeID',

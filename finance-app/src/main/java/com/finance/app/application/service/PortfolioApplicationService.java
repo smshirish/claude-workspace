@@ -2,15 +2,15 @@ package com.finance.app.application.service;
 
 import com.finance.app.domain.model.BankAccount;
 import com.finance.app.domain.model.FxRates;
-import com.finance.app.domain.model.IbkrPosition;
-import com.finance.app.domain.model.IbkrSnapshot;
+import com.finance.app.domain.model.Holding;
+import com.finance.app.domain.model.HoldingsImport;
+import com.finance.app.domain.model.HoldingsImportRecord;
 import com.finance.app.domain.model.IbkrTrade;
-import com.finance.app.domain.model.ImportRecord;
 import com.finance.app.domain.model.PortfolioView;
 import com.finance.app.domain.port.in.GetPortfolioUseCase;
 import com.finance.app.domain.port.out.FxRateConfigRepository;
+import com.finance.app.domain.port.out.HoldingsRepository;
 import com.finance.app.domain.port.out.IbkrFxRateRepository;
-import com.finance.app.domain.port.out.IbkrSnapshotRepository;
 import com.finance.app.domain.port.out.SnapshotAwareAccountRepository;
 import com.finance.app.domain.port.out.TradeRepository;
 
@@ -23,20 +23,20 @@ import java.util.Optional;
 public class PortfolioApplicationService implements GetPortfolioUseCase {
 
     private final SnapshotAwareAccountRepository accountRepository;
-    private final IbkrSnapshotRepository ibkrSnapshotRepository;
+    private final HoldingsRepository holdingsRepository;
     private final FxRateConfigRepository fxRateConfigRepository;
     private final TradeRepository tradeRepository;
     private final IbkrFxRateRepository ibkrFxRateRepository;
 
     public PortfolioApplicationService(
             SnapshotAwareAccountRepository accountRepository,
-            IbkrSnapshotRepository ibkrSnapshotRepository,
+            HoldingsRepository holdingsRepository,
             FxRateConfigRepository fxRateConfigRepository,
             TradeRepository tradeRepository,
             IbkrFxRateRepository ibkrFxRateRepository) {
         this.tradeRepository = tradeRepository;
         this.accountRepository = accountRepository;
-        this.ibkrSnapshotRepository = ibkrSnapshotRepository;
+        this.holdingsRepository = holdingsRepository;
         this.fxRateConfigRepository = fxRateConfigRepository;
         this.ibkrFxRateRepository = ibkrFxRateRepository;
     }
@@ -46,7 +46,7 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
         return getPortfolio(null);
     }
 
-    private PortfolioView build(Optional<IbkrSnapshot> ibkrSnapshot) {
+    private PortfolioView build(Optional<HoldingsImport> holdingsImport) {
         List<BankAccount> accounts = accountRepository.findLatestPerAccount();
         FxRates fxRates = fxRateConfigRepository.load().withIbkrRates(ibkrFxRateRepository.findAll());
 
@@ -63,24 +63,23 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
             accountsSubtotal = accountsSubtotal.add(balanceChf);
         }
 
-        List<PortfolioView.IbkrHoldingRow> holdingRows = new ArrayList<>();
+        List<PortfolioView.HoldingRow> holdingRows = new ArrayList<>();
         List<PortfolioView.RealisedPnlRow> pnlRows = new ArrayList<>();
-        BigDecimal ibkrHoldingsSubtotal = BigDecimal.ZERO;
+        BigDecimal holdingsSubtotal = BigDecimal.ZERO;
         BigDecimal realisedPnlSubtotal = BigDecimal.ZERO;
 
-        if (ibkrSnapshot.isPresent()) {
-            IbkrSnapshot snapshot = ibkrSnapshot.get();
-            for (IbkrPosition position : snapshot.positions()) {
-                FxRates.RateResult rate = fxRates.rate(position.currency());
-                BigDecimal unrealisedPnlChf = position.unrealisedPnl().multiply(rate.value()).setScale(2, RoundingMode.HALF_UP);
-                var holdingRow = new PortfolioView.IbkrHoldingRow(
-                        position.symbol(), position.description(), position.assetClass(),
-                        position.currency(), position.quantity(), position.costBasis(),
-                        position.markPrice(), position.positionValue(), position.unrealisedPnl(),
-                        unrealisedPnlChf, position.reportDate(), rate.value(), rate.isFallback(), rate.date()
+        if (holdingsImport.isPresent()) {
+            for (Holding holding : holdingsImport.get().holdings()) {
+                FxRates.RateResult rate = fxRates.rate(holding.currency());
+                BigDecimal unrealisedPnlChf = holding.unrealisedPnl().multiply(rate.value()).setScale(2, RoundingMode.HALF_UP);
+                var holdingRow = new PortfolioView.HoldingRow(
+                        holding.platform(), holding.symbol(), holding.description(), holding.assetClass(),
+                        holding.currency(), holding.quantity(), holding.costBasis(),
+                        holding.markPrice(), holding.positionValue(), holding.unrealisedPnl(),
+                        unrealisedPnlChf, holding.reportDate(), rate.value(), rate.isFallback(), rate.date()
                 );
                 holdingRows.add(holdingRow);
-                ibkrHoldingsSubtotal = ibkrHoldingsSubtotal.add(holdingRow.positionValueChf());
+                holdingsSubtotal = holdingsSubtotal.add(holdingRow.positionValueChf());
             }
         }
 
@@ -95,21 +94,21 @@ public class PortfolioApplicationService implements GetPortfolioUseCase {
             realisedPnlSubtotal = realisedPnlSubtotal.add(realisedPnlChf);
         }
 
-        BigDecimal grandTotal = accountsSubtotal.add(ibkrHoldingsSubtotal).add(realisedPnlSubtotal);
+        BigDecimal grandTotal = accountsSubtotal.add(holdingsSubtotal).add(realisedPnlSubtotal);
         return new PortfolioView(accountRows, holdingRows, pnlRows,
-                accountsSubtotal, ibkrHoldingsSubtotal, realisedPnlSubtotal, grandTotal);
+                accountsSubtotal, holdingsSubtotal, realisedPnlSubtotal, grandTotal);
     }
 
     @Override
     public PortfolioView getPortfolio(String importId) {
         return build(importId == null
-                ? ibkrSnapshotRepository.findLatest()
-                : ibkrSnapshotRepository.findByImportId(importId)
-                        .or(ibkrSnapshotRepository::findLatest));
+                ? holdingsRepository.findLatest()
+                : holdingsRepository.findByImportId(importId)
+                        .or(holdingsRepository::findLatest));
     }
 
     @Override
-    public List<ImportRecord> getPortfolioImports() {
-        return ibkrSnapshotRepository.findAllImports();
+    public List<HoldingsImportRecord> getPortfolioImports() {
+        return holdingsRepository.findAllImports();
     }
 }

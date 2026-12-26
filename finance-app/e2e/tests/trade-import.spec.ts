@@ -6,7 +6,8 @@ import * as fs from 'fs';
 
 const ROOT = path.join(__dirname, '..');
 const D = (f: string) => path.join(ROOT, 'data', f);
-const SAMPLE = path.join(ROOT, 'sample_data', 'sanitised_sample_TradesFlexMyFInAppv1.csv');
+// Small extract of the full sample; IbkrFlexTradesPluginTest reads the full file.
+const SAMPLE = D('trades_flex_sample_small.csv');
 const FLEX_PF = path.join(ROOT, 'sample_data', 'OpenPositionsFlexMyFInAppv1_sanitised.csv');
 const ACT = D('portfolio_ibkr_valid_2026-11-30.csv');
 const SMALL = D('trades_flex_valid_small.csv');
@@ -29,6 +30,8 @@ async function upload(page: Page, file: string, type: 'PORTFOLIO' | 'TRADES') {
   await page.selectOption(q('import-datatype-select'), type);
   await page.setInputFiles(q('import-file-input'), file);
   await page.click(q('import-upload-button'));
+  // The page streams: Confirm comes after the preview table, so wait for all of it.
+  await page.waitForURL('**/import/preview', { waitUntil: 'load' });
 }
 
 async function importAndConfirm(page: Page, file: string, type: 'PORTFOLIO' | 'TRADES') {
@@ -54,15 +57,15 @@ test.describe('Trade import (#21)', () => {
     await expect(page.locator(q('import-format-name'))).toContainText('IBKR Flex Query Trades');
     await expect(page.locator(q('import-asof-date'))).toContainText('2026-12-04');
     await expect(page.locator(q('import-date-range'))).toContainText('2026-01-05 to 2026-12-04');
-    await expect(page.locator(q('import-row-count'))).toContainText('639');
+    await expect(page.locator(q('import-row-count'))).toHaveText('20');
     await expect(page.locator(q('import-error-list'))).toHaveCount(0);
     await expect(page.locator(q('import-confirm-button'))).toBeEnabled();
     await page.click(q('import-confirm-button'));
     await page.waitForURL(/\/portfolio/);
-    await expect(page.locator(PNL)).toHaveCount(639);
+    await expect(page.locator(PNL)).toHaveCount(20);
 
     await importAndConfirm(page, SAMPLE, 'TRADES');
-    await expect(page.locator(PNL)).toHaveCount(639);
+    await expect(page.locator(PNL)).toHaveCount(20);
   });
 
   test('4a trades import leaves holdings unchanged', async ({ page }) => {

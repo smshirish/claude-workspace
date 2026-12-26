@@ -1,6 +1,6 @@
 package com.finance.app.infrastructure.adapter.in.web;
 
-import com.finance.app.domain.model.ImportRecord;
+import com.finance.app.domain.model.HoldingsImportRecord;
 import com.finance.app.domain.model.PortfolioView;
 import com.finance.app.domain.port.in.GetPortfolioUseCase;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,12 +42,12 @@ class PortfolioImportSelectorWebTest {
     private static final LocalDate TODAY = LocalDate.of(2026, 12, 25);
     private static final String STALE = "data-testid=\"portfolio-stale-warning\"";
 
-    private static final ImportRecord NEW = new ImportRecord("2026-12-01_20261202T101500000",
-            LocalDate.of(2026, 12, 1), LocalDateTime.of(2026, 12, 2, 10, 15));
-    private static final ImportRecord OLD = new ImportRecord("2026-11-01_20261102T081000000",
-            LocalDate.of(2026, 11, 1), LocalDateTime.of(2026, 11, 2, 8, 10));
-    private static final ImportRecord LEGACY = new ImportRecord("2026-10-01",
-            LocalDate.of(2026, 10, 1), null);
+    private static final HoldingsImportRecord NEW = new HoldingsImportRecord("2026-12-01_20261202T101500000",
+            LocalDate.of(2026, 12, 1), LocalDateTime.of(2026, 12, 2, 10, 15), "IBKR");
+    private static final HoldingsImportRecord OLD = new HoldingsImportRecord("2026-11-01_20261102T081000000",
+            LocalDate.of(2026, 11, 1), LocalDateTime.of(2026, 11, 2, 8, 10), "IBKR");
+    private static final HoldingsImportRecord LEGACY = new HoldingsImportRecord("2026-10-01",
+            LocalDate.of(2026, 10, 1), null, "IBKR");
 
     @TempDir
     static Path tempDir;
@@ -171,7 +171,7 @@ class PortfolioImportSelectorWebTest {
 
     private static PortfolioView view(LocalDate reportDate) {
         var one = BigDecimal.ONE;
-        var row = new PortfolioView.IbkrHoldingRow("AAPL", "d", "STK", "USD", one, one, one,
+        var row = new PortfolioView.HoldingRow("IBKR", "AAPL", "d", "STK", "USD", one, one, one,
                 new BigDecimal("100"), one, one, reportDate, new BigDecimal("0.9"), false);
         return new PortfolioView(List.of(), List.of(row), List.of(),
                 BigDecimal.ZERO, new BigDecimal("90.00"), BigDecimal.ZERO, new BigDecimal("90.00"));

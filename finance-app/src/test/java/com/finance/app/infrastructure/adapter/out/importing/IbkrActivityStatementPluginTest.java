@@ -59,6 +59,7 @@ class IbkrActivityStatementPluginTest {
 
         assertThat(snap.reportDate()).isEqualTo(LocalDate.of(2026, 11, 30));
         assertThat(snap.positions()).hasSize(5);
+        assertThat(snap.positions()).allSatisfy(h -> assertThat(h.platform()).isEqualTo("IBKR"));
         assertThat(snap.trades()).hasSize(4);
     }
 

@@ -1,6 +1,7 @@
 package com.finance.app.infrastructure.adapter.out.importing;
 
-import com.finance.app.domain.model.IbkrPosition;
+import com.finance.app.domain.model.Holding;
+import com.finance.app.domain.model.IbkrSnapshot;
 import com.finance.app.domain.model.importing.ImportDataType;
 import com.finance.app.domain.model.importing.ImportError;
 import com.finance.app.domain.model.importing.ImportRow;
@@ -125,9 +126,9 @@ final class CsvImportSupport {
         }
     }
 
-    static IbkrPosition toPosition(ImportRow row) {
+    static Holding toHolding(ImportRow row) {
         Map<String, String> v = row.values();
-        return new IbkrPosition(v.get("Symbol"), v.get("Description"), v.get("Asset Class"), v.get("Currency"),
+        return new Holding(IbkrSnapshot.PLATFORM, v.get("Symbol"), v.get("Description"), v.get("Asset Class"), v.get("Currency"),
                 new BigDecimal(v.get("Quantity")), new BigDecimal(v.get("Cost Basis")),
                 new BigDecimal(v.get("Mark Price")), new BigDecimal(v.get("Position Value")),
                 new BigDecimal(v.get("Unrealized P&L")), LocalDate.parse(v.get(REPORT_DATE)));

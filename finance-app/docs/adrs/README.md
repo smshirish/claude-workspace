@@ -50,5 +50,6 @@ Minimal instructions are in `agent-instructions.md`.
 | [006](006-tests-declare-missing-types.md) | unit-test-agent writes tests only; it declares missing production types for a skeleton stage | Accepted | #26 |
 | [007](007-screen-formatting.md) | Screen formatting rules | Accepted | #31 |
 | [008](008-per-import-snapshot-files.md) | Per-import snapshot files with timestamped identifiers | Accepted | #34 |
+| [009](009-platform-keyed-holdings-files.md) | Platform-keyed holdings file naming | Accepted | #35 |
 
 (Add new rows as ADRs are created.)

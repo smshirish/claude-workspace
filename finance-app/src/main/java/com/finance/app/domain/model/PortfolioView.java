@@ -17,19 +17,19 @@ public class PortfolioView {
             BigDecimal balanceChf, boolean fxFallback
     ) {}
 
-    public record IbkrHoldingRow(
-            String symbol, String description, String assetClass, String currency,
+    public record HoldingRow(
+            String platform, String symbol, String description, String assetClass, String currency,
             BigDecimal quantity, BigDecimal costBasis, BigDecimal markPrice,
             BigDecimal positionValue, BigDecimal unrealisedPnl, BigDecimal unrealisedPnlChf,
             LocalDate reportDate, BigDecimal fxRate, boolean fxFallback, LocalDate fxRateDate
     ) {
-        public IbkrHoldingRow(
-                String symbol, String description, String assetClass, String currency,
+        public HoldingRow(
+                String platform, String symbol, String description, String assetClass, String currency,
                 BigDecimal quantity, BigDecimal costBasis, BigDecimal markPrice,
                 BigDecimal positionValue, BigDecimal unrealisedPnl, BigDecimal unrealisedPnlChf,
                 LocalDate reportDate, BigDecimal fxRate, boolean fxFallback
         ) {
-            this(symbol, description, assetClass, currency, quantity, costBasis, markPrice,
+            this(platform, symbol, description, assetClass, currency, quantity, costBasis, markPrice,
                     positionValue, unrealisedPnl, unrealisedPnlChf, reportDate, fxRate, fxFallback, null);
         }
 
@@ -54,27 +54,27 @@ public class PortfolioView {
     }
 
     private final List<AccountRow> accountRows;
-    private final List<IbkrHoldingRow> ibkrHoldingRows;
+    private final List<HoldingRow> holdingRows;
     private final List<RealisedPnlRow> realisedPnlRows;
     private final BigDecimal accountsSubtotalChf;
-    private final BigDecimal ibkrHoldingsSubtotalChf;
+    private final BigDecimal holdingsSubtotalChf;
     private final BigDecimal realisedPnlSubtotalChf;
     private final BigDecimal grandTotalChf;
 
     public PortfolioView(
             List<AccountRow> accountRows,
-            List<IbkrHoldingRow> ibkrHoldingRows,
+            List<HoldingRow> holdingRows,
             List<RealisedPnlRow> realisedPnlRows,
             BigDecimal accountsSubtotalChf,
-            BigDecimal ibkrHoldingsSubtotalChf,
+            BigDecimal holdingsSubtotalChf,
             BigDecimal realisedPnlSubtotalChf,
             BigDecimal grandTotalChf
     ) {
         this.accountRows = List.copyOf(accountRows);
-        this.ibkrHoldingRows = List.copyOf(ibkrHoldingRows);
+        this.holdingRows = List.copyOf(holdingRows);
         this.realisedPnlRows = List.copyOf(realisedPnlRows);
         this.accountsSubtotalChf = accountsSubtotalChf;
-        this.ibkrHoldingsSubtotalChf = ibkrHoldingsSubtotalChf;
+        this.holdingsSubtotalChf = holdingsSubtotalChf;
         this.realisedPnlSubtotalChf = realisedPnlSubtotalChf;
         this.grandTotalChf = grandTotalChf;
     }
@@ -87,16 +87,16 @@ public class PortfolioView {
     }
 
     public List<AccountRow> accountRows() { return accountRows; }
-    public List<IbkrHoldingRow> ibkrHoldingRows() { return ibkrHoldingRows; }
-    /** Latest report date among the IBKR holdings; empty when there are none. */
+    public List<HoldingRow> holdingRows() { return holdingRows; }
+    /** Latest report date among the holdings; empty when there are none. */
     public Optional<LocalDate> holdingsAsOf() {
-        return ibkrHoldingRows.stream().map(IbkrHoldingRow::reportDate)
+        return holdingRows.stream().map(HoldingRow::reportDate)
                 .filter(Objects::nonNull).max(Comparator.naturalOrder());
     }
 
     public List<RealisedPnlRow> realisedPnlRows() { return realisedPnlRows; }
     public BigDecimal accountsSubtotalChf() { return accountsSubtotalChf; }
-    public BigDecimal ibkrHoldingsSubtotalChf() { return ibkrHoldingsSubtotalChf; }
+    public BigDecimal holdingsSubtotalChf() { return holdingsSubtotalChf; }
     public BigDecimal realisedPnlSubtotalChf() { return realisedPnlSubtotalChf; }
     public BigDecimal grandTotalChf() { return grandTotalChf; }
 }

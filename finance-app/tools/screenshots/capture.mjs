@@ -589,6 +589,32 @@ async function captureFeatureQ(page) {
   await shot(page, dir, '04_accounts_earlier_import_filtered.png');
 }
 
+async function captureFeatureR(page) {
+  const dir = path.join(OUT_DIR, 'R_platform_neutral_holdings');
+  ensureDir(dir);
+  console.log('\n[R] Platform-neutral holdings');
+  const root = path.join(fileURLToPath(import.meta.url), '..', '..', '..', 'e2e');
+  const dataDir = path.join(os.homedir(), '.finance-app', 'data');
+  const clear = () => fs.readdirSync(dataDir).filter(f => /^ibkr-(positions|trades)-.*\.csv$/.test(f))
+    .forEach(f => fs.unlinkSync(path.join(dataDir, f)));
+
+  clear();
+  await page.goto(`${BASE_URL}/import`);
+  await page.setInputFiles('[data-testid="import-file-input"]',
+    path.join(root, 'sample_data', 'OpenPositionsFlexMyFInAppv1_sanitised.csv'));
+  await page.click('[data-testid="import-upload-button"]');
+  await page.click('[data-testid="import-confirm-button"]');
+  await page.waitForURL(/\/portfolio/);
+  await shot(page, dir, '01_portfolio_after_flex_import.png');
+
+  // A pre-existing bare-date import, selected in the import selector.
+  const stored = fs.readdirSync(dataDir).find(f => /^ibkr-positions-.*\.csv$/.test(f));
+  fs.copyFileSync(path.join(dataDir, stored), path.join(dataDir, 'ibkr-positions-2026-12-30.csv'));
+  await page.goto(`${BASE_URL}/portfolio?importId=2026-12-30`);
+  await shot(page, dir, '02_portfolio_bare_date_import_selected.png');
+  clear();
+}
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 const browser = await chromium.launch({ headless: true });
@@ -619,6 +645,7 @@ await captureFeatureN(page);
 await captureFeatureO(page);
 await captureFeatureP(page);
 await captureFeatureQ(page);
+await captureFeatureR(page);
 
 await browser.close();
 console.log(`\nDone. Screenshots saved to: ${OUT_DIR}`);
