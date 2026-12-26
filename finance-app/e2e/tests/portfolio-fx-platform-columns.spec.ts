@@ -23,7 +23,7 @@ const IBKR_CSV = [
 
 const HOLDINGS_HEADERS = [
   'Symbol', 'Description', 'Asset Class', 'Currency', 'FX Rate', 'Quantity', 'Cost Basis',
-  'Mark Price', 'Position Value', 'Unrealised PnL', 'Unrealised PnL (CHF)', 'Report Date', 'Platform',
+  'Mark Price', 'Position Value', 'Position Value (CHF)', 'Unrealised PnL', 'Unrealised PnL (CHF)', 'Report Date', 'Platform',
 ];
 
 /** Cell of the row for `symbol`, located by column header text. */
@@ -63,6 +63,16 @@ test.describe('#29 — FX Rate and Platform columns', () => {
   test('positions table has the expected columns in order, Platform last', async ({ page }) => {
     const headers = page.getByTestId('portfolio-holdings-table').locator('thead th');
     await expect(headers).toHaveText(HOLDINGS_HEADERS);
+  });
+
+  test('subtotals line up with the column they sum', async ({ page }) => {
+    for (const [table, header] of [['holdings', 'Position Value (CHF)'], ['pnl', 'Realised PnL (CHF)']]) {
+      const head = await page.getByTestId(`portfolio-${table}-table`)
+        .locator('thead th').filter({ hasText: header }).boundingBox();
+      const total = await page.getByTestId(`portfolio-${table}-subtotal`).locator('td.num').boundingBox();
+      expect(total!.x, header).toBeCloseTo(head!.x, 0);
+      expect(total!.width, header).toBeCloseTo(head!.width, 0);
+    }
   });
 
   test('each position row shows its currency rate and platform IBKR', async ({ page }) => {

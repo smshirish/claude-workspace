@@ -178,7 +178,7 @@ class ScreenFormattingWebTest {
     @Test
     void holdingsTable_onlyNumberColumnsAreRightAligned() throws Exception {
         assertRightAligned(table(render("/portfolio"), "portfolio-holdings-table"),
-                "FX Rate", "Quantity", "Cost Basis", "Mark Price", "Position Value",
+                "FX Rate", "Quantity", "Cost Basis", "Mark Price", "Position Value", "Position Value (CHF)",
                 "Unrealised PnL", "Unrealised PnL (CHF)");
     }
 
@@ -226,7 +226,7 @@ class ScreenFormattingWebTest {
     /** The total amount is the last non-empty cell of the row with this test id. */
     private static void assertTotal(String html, String testId, String expected) {
         String row = first(html, "<tr\\b[^>]*data-testid=\"" + testId + "\"[^>]*>(.*?)</tr>");
-        List<Cell> cells = cells(row, "td");
+        List<Cell> cells = cells(row, "td").stream().filter(c -> !c.text().isEmpty()).toList();
         Cell total = cells.get(cells.size() - 1);
 
         assertThat(total.text()).as(testId).isEqualTo(expected);

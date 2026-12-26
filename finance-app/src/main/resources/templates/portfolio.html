@@ -119,6 +119,7 @@
                            th:href="@{/portfolio(sortField='positionValue',sortDir=${activeSortField == 'positionValue' and activeSortDir == 'asc' ? 'desc' : 'asc'},symbol=${filterSymbol},assetClass=${filterAssetClass},importId=${importIdParam})}">Position Value<span
                             th:if="${activeSortField == 'positionValue'}"
                             th:text="${activeSortDir == 'asc' ? ' ↑' : ' ↓'}"></span></a></th>
+                    <th class="num">Position Value (CHF)</th>
                     <th class="num">Unrealised PnL</th>
                     <th class="num"><a class="sort-link" data-testid="sort-unrealisedPnl"
                            th:href="@{/portfolio(sortField='unrealisedPnl',sortDir=${activeSortField == 'unrealisedPnl' and activeSortDir == 'asc' ? 'desc' : 'asc'},symbol=${filterSymbol},assetClass=${filterAssetClass},importId=${importIdParam})}">Unrealised PnL (CHF)<span
@@ -143,6 +144,7 @@
                     <td class="num" th:text="${@fmt.amount(row.costBasis())}"></td>
                     <td class="num" th:text="${@fmt.amount(row.markPrice())}"></td>
                     <td class="num" th:text="${@fmt.amount(row.positionValue())}"></td>
+                    <td class="num" th:text="${@fmt.amount(row.positionValueChf())}"></td>
                     <td class="num" th:text="${@fmt.amount(row.unrealisedPnl())}"></td>
                     <td class="num" th:text="${@fmt.amount(row.unrealisedPnlChf())}"></td>
                     <td th:text="${@fmt.date(row.reportDate())}"></td>
@@ -151,8 +153,9 @@
             </tbody>
             <tfoot>
                 <tr class="total-row" data-testid="portfolio-holdings-subtotal">
-                    <td colspan="12"><span aria-hidden="true">Σ</span> [[${holdingsFiltered} ? 'Subtotal of filtered holdings (CHF)' : 'Subtotal (CHF)']]</td>
+                    <td colspan="9"><span aria-hidden="true">Σ</span> [[${holdingsFiltered} ? 'Subtotal of filtered holdings (CHF)' : 'Subtotal (CHF)']]</td>
                     <td class="num" th:text="${@fmt.amount(holdingsSubtotal)}"></td>
+                    <td colspan="4"></td>
                 </tr>
             </tfoot>
         </table>
@@ -202,8 +205,9 @@
             </tbody>
             <tfoot>
                 <tr class="total-row" data-testid="portfolio-pnl-subtotal">
-                    <td colspan="9"><span aria-hidden="true">Σ</span> Subtotal (CHF)</td>
+                    <td colspan="7"><span aria-hidden="true">Σ</span> Subtotal (CHF)</td>
                     <td class="num" th:text="${@fmt.amount(portfolioView.realisedPnlSubtotalChf())}"></td>
+                    <td colspan="2"></td>
                 </tr>
             </tfoot>
         </table>

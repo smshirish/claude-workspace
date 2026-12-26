@@ -128,7 +128,7 @@ test.describe('#31 — screen formatting rules', () => {
       'report date': '05.12.2026',
     });
     expect(row['unrealised pnl (chf)']).toMatch(AMOUNT);
-    await expect(page.getByTestId('portfolio-holdings-subtotal').locator('td').last()).toHaveText(AMOUNT);
+    await expect(page.getByTestId('portfolio-holdings-subtotal').locator('td.num')).toHaveText(AMOUNT);
   });
 
   test('Portfolio realised P&L is formatted, including date-time and totals', async ({ page }) => {
@@ -140,7 +140,7 @@ test.describe('#31 — screen formatting rules', () => {
       'currency': 'USD', 'fx rate': '0.8812',
     });
     expect(row['realised pnl (chf)']).toMatch(AMOUNT);
-    await expect(page.getByTestId('portfolio-pnl-subtotal').locator('td').last()).toHaveText(AMOUNT);
+    await expect(page.getByTestId('portfolio-pnl-subtotal').locator('td.num')).toHaveText(AMOUNT);
     await expect(page.getByTestId('portfolio-grand-total').locator('td').last()).toHaveText(AMOUNT);
     await shot(page, '02_portfolio_formatting.png');
   });
@@ -153,14 +153,14 @@ test.describe('#31 — screen formatting rules', () => {
     await page.goto('/portfolio');
     await expectAlignment(page.getByTestId('portfolio-accounts-table'), ['Balance', 'Balance (CHF)']);
     await expectAlignment(page.getByTestId('portfolio-holdings-table'), [
-      'FX Rate', 'Quantity', 'Cost Basis', 'Mark Price', 'Position Value',
+      'FX Rate', 'Quantity', 'Cost Basis', 'Mark Price', 'Position Value', 'Position Value (CHF)',
       'Unrealised PnL', 'Unrealised PnL (CHF)',
     ]);
     await expectAlignment(page.getByTestId('portfolio-pnl-table'), [
       'Quantity', 'Trade Price', 'Proceeds', 'Commission', 'Realised PnL', 'Realised PnL (CHF)', 'FX Rate',
     ]);
     for (const id of ['accounts-subtotal', 'holdings-subtotal', 'pnl-subtotal', 'grand-total']) {
-      await expect(page.getByTestId(`portfolio-${id}`).locator('td').last(), id)
+      await expect(page.getByTestId(`portfolio-${id}`).locator('td.num'), id)
         .toHaveCSS('text-align', 'right');
     }
   });
