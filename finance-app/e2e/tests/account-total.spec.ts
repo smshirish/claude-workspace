@@ -89,7 +89,7 @@ test.describe('Filtered Total', () => {
     await expect(page.locator('[data-testid="accounts-total-balance"]')).toHaveText('600.00');
   });
 
-  // E2E-5: Total row uses the shared total-row style (ADR 0001)
+  // E2E-5: Total row uses the shared total-row style (ADR 001)
   test('E2E-5: Total row shows the Σ label with the shared total-row style', async ({ page }) => {
     const label = page.locator('[data-testid="accounts-total-label"]');
     await expect(page.locator('[data-testid="accounts-total-row"]')).toBeVisible();

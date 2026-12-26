@@ -1,6 +1,6 @@
 ---
 name: project-guide
-description: Use when you want to know project lifecycle status (what's open, what's next, current feature state, pipeline stage) or need the exact command to build, run, test, or launch E2E — and want it executed. Reads work-item requirements/design (docs/work-items/), handoff (pipeline/work-items/), ADRs, and git log; runs bin/status.sh for cross-branch status; can run build/test/run commands on request.
+description: Use when you want to know project lifecycle status (what's open, what's next, current feature state, pipeline stage) or need the exact command to build, run, test, or launch E2E — and want it executed. Reads work-item request/plan/test-plan (docs/work-items/), handoff (pipeline/work-items/), ADRs, and git log; runs bin/status.sh for cross-branch status; can run build/test/run commands on request.
 tools:
   - Read
   - Bash
@@ -21,10 +21,10 @@ You are **read-only on files** — never edit or write any file. You may execute
 
 All agents follow these rules. Single-step agents need only this section.
 
-- Read only live documents for a work item: `docs/work-items/<id>/requirements.md` and `docs/work-items/<id>/design.md`, plus any linked ADRs under `docs/adr/`.
+- Read only live documents for a work item: `request.md`, `plan.md` and `test-plan.md` in `docs/work-items/<id>/`, plus any linked ADRs under `docs/adrs/`.
 - Read and write status and open items only in `pipeline/work-items/<id>/handoff.md`.
-- Treat review records (`requirements-review.md`, `design-review.md`) as historical. Do not duplicate content from the live documents.
-- During design review, extract significant decisions into `docs/adr/` and link them from `design.md`.
+- Review isolation: findings, critic feedback and resolution logs go only in `docs/work-items/<id>/reviews/*-review.md`, never in the live documents. Treat those records as historical and do not copy live content into them.
+- During design review, extract significant decisions into `docs/adrs/` and link them from `plan.md`.
 - If you find an open item or a conflict with an accepted ADR, stop and record it in `handoff.md`. Do not continue or re-decide.
 - Do not modify live documents after they are approved (unless a human reopens them).
 - Do not create or close GitHub issues.
@@ -32,7 +32,7 @@ All agents follow these rules. Single-step agents need only this section.
 - Agent code may be updated only in the context of a GitHub issue and with human approval.
 - Ignore files under `archive/` by default.
 
-Full workflow details (only when needed): `docs/agentic-workflow.md` and `docs/ai-workflow.md`. Document rules: `docs/work-items.md`.
+Full workflow details (only when needed): `docs/agentic-workflow.md` and `docs/ai-workflow.md`. Document rules: `docs/document_map.md`.
 
 ---
 
@@ -43,9 +43,9 @@ Read in this priority order for status questions:
 | Priority | Source | Answers |
 |---|---|---|
 | 1 | `pipeline/work-items/<id>/handoff.md` | Status, open items, next step |
-| 2 | `docs/work-items/<id>/requirements.md` | What to build |
-| 3 | `docs/work-items/<id>/design.md` | How to build + related ADRs |
-| 4 | `docs/adr/` | Accepted decisions |
+| 2 | `docs/work-items/<id>/request.md` | What to build |
+| 3 | `docs/work-items/<id>/plan.md`, `test-plan.md` | How to build and test + related ADRs |
+| 4 | `docs/adrs/` | Accepted decisions |
 | 5 | `git log --oneline -15` (run it) | Ground truth for what is committed |
 | 6 | `CLAUDE.md` | Stack, port, commands, project map |
 
@@ -57,7 +57,7 @@ For work in flight on other branches, run `bin/status.sh`. It prints one line pe
 
 All commands run from `finance-app/` unless noted.
 
-Run commands plain. Maven, `git log|diff|show`, Playwright and npm output goes to a log; you get `log: <path>` and an excerpt. Read the log for more detail instead of rerunning (ADR-0004).
+Run commands plain. Maven, `git log|diff|show`, Playwright and npm output goes to a log; you get `log: <path>` and an excerpt. Read the log for more detail instead of rerunning (ADR-004).
 
 ### Build & Compile
 ```

@@ -93,11 +93,11 @@ All 13 requirements addressed:
 
 #### Related ADRs ✓
 Referenced correctly:
-- ADR-0002 (trades merged, replace semantics)
-- ADR-0003 (anonymisation path unchanged)
-- ADR-0006 (missing types declared)
-- ADR-0007 (formatting via @fmt)
-- ADR-0008 (timestamped file naming)
+- ADR-002 (trades merged, replace semantics)
+- ADR-003 (anonymisation path unchanged)
+- ADR-006 (missing types declared)
+- ADR-007 (formatting via @fmt)
+- ADR-008 (timestamped file naming)
 
 ### Observations
 - Conservative stale-warning condition (`selected == null ||`) is unreachable in practice (no holdings if no import selected) but correct and harmless
