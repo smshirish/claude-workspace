@@ -333,7 +333,7 @@ reset_all
 run T91 --item 91 --workflow fix
 expect_eq "28 not needed: exit 0"                    "$RC" 0
 expect_eq "28 not needed: no skeleton agent call"    "$(stages)" "unit_test dev e2e"
-expect "28 not needed: no skeleton commit"           bash -c '! git log --format=%s feature/091-t91 | grep -q "^skeleton:"'
+expect_eq "28 not needed: no skeleton commit"        "$(commits | grep -o "skeleton:")" ""
 expect "28 not needed: logged"                       grep -q 'skeleton not needed' <<<"$OUT"
 reset_all
 run T91 --item 91 --workflow fix --stage unit_test
