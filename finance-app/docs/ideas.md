@@ -25,6 +25,7 @@ States: `new` · `accepted → G-xn` · `unconfirmed` · `rejected (reason)`.
 | I-16 | 2026-12-25 | Logical name column on the Accounts screen (details below) | user | accepted → G-A1 (B-38) |
 | I-17 | 2026-12-25 | Fetch a named IBKR Flex report from a drop-down (details below) | user | accepted → G-A2 (B-40) |
 | I-18 | 2026-12-25 | P&L for a period (details below) | user | accepted → G-A2 (B-41) |
+| I-19 | 2026-12-26 | Platform-neutral holdings CSV that can be filled from any platform, so that a new platform only needs an adapter to this CSV (details below) | chat 2026-12-26 | accepted → G-A2 (B-42 … B-47) |
 
 Note on I-10: the unrealised and realised PnL delivered by the Portfolio MVP (#13) is not part of this unconfirmed idea.
 
@@ -120,3 +121,19 @@ Command output (Maven/Gradle builds, test runs, git) fills the context; the toke
 - **Not included:** dates without a portfolio import, dividends, interest and separately charged fees. No outside price source and no split detection: IBKR's figures already reflect splits.
 - **Dependencies:** none; works with manually uploaded reports. I-17 makes getting the reports easier.
 - Acceptance: for two chosen imports the unrealised P&L at start and end, the change, and the realised P&L in between are shown per symbol and in total in CHF; a missing rate, or trades data that does not cover the period, is flagged.
+
+## I-19 Platform-neutral holdings CSV (2026-12-26)
+
+Iteration for milestone G-A2: holdings from several platforms (e.g. IBKR, UBS) in one view, in CHF.
+
+- One documented holdings CSV format, the same for every platform, with the platform named in the file.
+- The app imports this CSV; a new platform needs only an adapter that produces it.
+- Order: B-42 (model), B-43 (CSV), B-44 (combined view), B-45 (UBS adapter), B-46 (grand total).
+
+Decisions:
+
+- IBKR keeps its direct Flex import in this iteration, stored in the platform-neutral model; it moves to the CSV later (B-47).
+- Platform adapters run inside the app: the platform's own export is uploaded on the Import page and converted there, then previewed and confirmed. A hand-filled holdings CSV can be uploaded too.
+- UBS: the holdings CSV is filled in by hand for now. B-45 waits until a sample UBS export is available.
+- Grand total: an account of type `INVESTMENT` is left out when its platform has imported holdings; the row stays visible, marked "covered by holdings". Without holdings for that platform, the account counts. To settle in B-46: how an account's bank name is matched to a platform, and that a blank type on the accounts sheet becomes `SAVINGS`.
+- Grand total = accounts + holdings. Realised P&L is taken out of it; its section and subtotal stay on the page (B-46).
