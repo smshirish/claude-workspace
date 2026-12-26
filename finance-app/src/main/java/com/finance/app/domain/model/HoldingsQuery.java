@@ -1,6 +1,6 @@
 package com.finance.app.domain.model;
 
-import com.finance.app.domain.model.PortfolioView.IbkrHoldingRow;
+import com.finance.app.domain.model.PortfolioView.HoldingRow;
 
 import java.util.Comparator;
 import java.util.List;
@@ -16,22 +16,22 @@ public record HoldingsQuery(String symbol, String assetClass, HoldingSortField s
         return !symbol.isBlank() || !assetClass.isBlank();
     }
 
-    public List<IbkrHoldingRow> apply(List<IbkrHoldingRow> rows) {
+    public List<HoldingRow> apply(List<HoldingRow> rows) {
         return rows.stream()
                 .filter(row -> matches(row.symbol(), symbol) && matches(row.assetClass(), assetClass))
                 .sorted(comparator())
                 .toList();
     }
 
-    private Comparator<IbkrHoldingRow> comparator() {
+    private Comparator<HoldingRow> comparator() {
         if (sortField == null) {
             return (a, b) -> 0;   // stable sort: keeps the snapshot's order
         }
-        Comparator<IbkrHoldingRow> comparator = switch (sortField) {
-            case SYMBOL         -> Comparator.comparing(IbkrHoldingRow::symbol);
-            case ASSET_CLASS    -> Comparator.comparing(IbkrHoldingRow::assetClass);
-            case POSITION_VALUE -> Comparator.comparing(IbkrHoldingRow::positionValueChf);
-            case UNREALISED_PNL -> Comparator.comparing(IbkrHoldingRow::unrealisedPnlChf);
+        Comparator<HoldingRow> comparator = switch (sortField) {
+            case SYMBOL         -> Comparator.comparing(HoldingRow::symbol);
+            case ASSET_CLASS    -> Comparator.comparing(HoldingRow::assetClass);
+            case POSITION_VALUE -> Comparator.comparing(HoldingRow::positionValueChf);
+            case UNREALISED_PNL -> Comparator.comparing(HoldingRow::unrealisedPnlChf);
         };
         return direction == SortDirection.DESC ? comparator.reversed() : comparator;
     }

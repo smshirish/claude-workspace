@@ -5,12 +5,13 @@ import com.finance.app.domain.model.BankAccount;
 import com.finance.app.domain.model.FxRates;
 import com.finance.app.domain.model.IbkrFxRate;
 import com.finance.app.domain.port.out.IbkrFxRateRepository;
-import com.finance.app.domain.model.IbkrPosition;
-import com.finance.app.domain.model.IbkrSnapshot;
+import com.finance.app.domain.model.Holding;
+import com.finance.app.domain.model.HoldingsImport;
+import com.finance.app.domain.model.HoldingsImportRecord;
 import com.finance.app.domain.model.IbkrTrade;
 import com.finance.app.domain.model.PortfolioView;
 import com.finance.app.domain.port.out.FxRateConfigRepository;
-import com.finance.app.domain.port.out.IbkrSnapshotRepository;
+import com.finance.app.domain.port.out.HoldingsRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,7 +33,7 @@ import static org.mockito.BDDMockito.*;
 class PortfolioApplicationServiceTest {
 
     @Mock private PortfolioAccountRepository accountRepo;
-    @Mock private IbkrSnapshotRepository ibkrRepo;
+    @Mock private HoldingsRepository ibkrRepo;
     @Mock private FxRateConfigRepository fxRepo;
     @Mock private com.finance.app.domain.port.out.TradeRepository tradeRepo;
 
@@ -51,13 +52,13 @@ class PortfolioApplicationServiceTest {
         LocalDate date = LocalDate.of(2026, 12, 4);
         var account = BankAccount.create("Bank", "1", AccountType.SAVINGS,
                 new BigDecimal("100"), currency, date);
-        var position = new IbkrPosition("AAPL", "Apple", "STK", currency, BigDecimal.ONE, BigDecimal.ONE,
+        var position = new Holding("IBKR","AAPL", "Apple", "STK", currency, BigDecimal.ONE, BigDecimal.ONE,
                 BigDecimal.ONE, new BigDecimal("200"), new BigDecimal("20"), date);
         var trade = new IbkrTrade("MSFT", LocalDateTime.of(2026, 12, 4, 10, 0), BigDecimal.ONE,
                 BigDecimal.ONE, BigDecimal.ONE, BigDecimal.ZERO, new BigDecimal("10"), currency);
         given(accountRepo.findLatestPerAccount()).willReturn(List.of(account));
         given(ibkrRepo.findLatest())
-                .willReturn(Optional.of(new IbkrSnapshot(date, List.of(position), List.of())));
+                .willReturn(Optional.of(new HoldingsImport("IBKR", date, List.of(position))));
         given(tradeRepo.findAll()).willReturn(List.of(trade));
         given(fxRepo.load()).willReturn(FxRates.of(Map.of("USD", new BigDecimal("0.90"))));
     }
@@ -71,7 +72,7 @@ class PortfolioApplicationServiceTest {
 
         PortfolioView view = sut.getPortfolio();
 
-        var holding = view.ibkrHoldingRows().get(0);
+        var holding = view.holdingRows().get(0);
         var pnl = view.realisedPnlRows().get(0);
         assertThat(view.accountRows().get(0).balanceChf()).isEqualByComparingTo("80.00");
         assertThat(holding.unrealisedPnlChf()).isEqualByComparingTo("16.00");
@@ -81,7 +82,7 @@ class PortfolioApplicationServiceTest {
         assertThat(pnl.fxRate()).isEqualByComparingTo("0.80");
         assertThat(pnl.fxRateDate()).isEqualTo(RATE_DATE);
         assertThat(view.accountsSubtotalChf()).isEqualByComparingTo("80.00");
-        assertThat(view.ibkrHoldingsSubtotalChf()).isEqualByComparingTo("160.00");
+        assertThat(view.holdingsSubtotalChf()).isEqualByComparingTo("160.00");
         assertThat(view.realisedPnlSubtotalChf()).isEqualByComparingTo("8.00");
         assertThat(view.grandTotalChf()).isEqualByComparingTo("248.00");
     }
@@ -93,7 +94,7 @@ class PortfolioApplicationServiceTest {
 
         PortfolioView view = sut.getPortfolio();
 
-        var holding = view.ibkrHoldingRows().get(0);
+        var holding = view.holdingRows().get(0);
         var pnl = view.realisedPnlRows().get(0);
         assertThat(view.accountRows().get(0).fxFallback()).isFalse();
         assertThat(holding.fxRate()).isEqualByComparingTo("0.90");
@@ -111,7 +112,7 @@ class PortfolioApplicationServiceTest {
 
         PortfolioView view = sut.getPortfolio();
 
-        var holding = view.ibkrHoldingRows().get(0);
+        var holding = view.holdingRows().get(0);
         var pnl = view.realisedPnlRows().get(0);
         assertThat(view.accountRows().get(0).fxFallback()).isTrue();
         assertThat(holding.fxRate()).isEqualByComparingTo("1");
@@ -138,7 +139,7 @@ class PortfolioApplicationServiceTest {
         PortfolioView view = sut.getPortfolio();
 
         assertThat(view.accountRows()).isEmpty();
-        assertThat(view.ibkrHoldingRows()).isEmpty();
+        assertThat(view.holdingRows()).isEmpty();
         assertThat(view.realisedPnlRows()).isEmpty();
         assertThat(view.grandTotalChf()).isEqualByComparingTo(BigDecimal.ZERO);
     }
@@ -162,46 +163,46 @@ class PortfolioApplicationServiceTest {
     // T.SVC3
     @Test
     void getPortfolio_ibkrPositionWithMissingFxRate_usesFallbackRateAndMarksFxFallback() {
-        var position = new IbkrPosition(
+        var position = new Holding("IBKR",
                 "AAPL", "Apple Inc", "STK", "JPY",
                 new BigDecimal("10"), new BigDecimal("1500.00"), new BigDecimal("170.00"),
                 new BigDecimal("1700.00"), new BigDecimal("200.00"), LocalDate.of(2024, 12, 1)
         );
-        var snapshot = new IbkrSnapshot(LocalDate.of(2024, 12, 1), List.of(position), List.of());
+        var snapshot = new HoldingsImport("IBKR", LocalDate.of(2024, 12, 1), List.of(position));
         given(accountRepo.findLatestPerAccount()).willReturn(List.of());
         given(ibkrRepo.findLatest()).willReturn(Optional.of(snapshot));
         given(fxRepo.load()).willReturn(FxRates.of(Map.of("USD", new BigDecimal("0.90"))));
 
         PortfolioView view = sut.getPortfolio();
 
-        assertThat(view.ibkrHoldingRows()).hasSize(1);
-        assertThat(view.ibkrHoldingRows().get(0).fxFallback()).isTrue();
-        assertThat(view.ibkrHoldingRows().get(0).unrealisedPnlChf()).isEqualByComparingTo("200.00");
+        assertThat(view.holdingRows()).hasSize(1);
+        assertThat(view.holdingRows().get(0).fxFallback()).isTrue();
+        assertThat(view.holdingRows().get(0).unrealisedPnlChf()).isEqualByComparingTo("200.00");
     }
 
     // T.SVC4
     @Test
     void getPortfolio_ibkrPositionsPresent_computesIbkrHoldingsSubtotalCorrectly() {
-        var position1 = new IbkrPosition(
+        var position1 = new Holding("IBKR",
                 "AAPL", "Apple Inc", "STK", "USD",
                 new BigDecimal("10"), new BigDecimal("1500.00"), new BigDecimal("100.00"),
                 new BigDecimal("1000.00"), new BigDecimal("100.00"), LocalDate.of(2024, 12, 1)
         );
-        var position2 = new IbkrPosition(
+        var position2 = new Holding("IBKR",
                 "MSFT", "Microsoft", "STK", "USD",
                 new BigDecimal("5"), new BigDecimal("3000.00"), new BigDecimal("400.00"),
                 new BigDecimal("2000.00"), new BigDecimal("50.00"), LocalDate.of(2024, 12, 1)
         );
-        var snapshot = new IbkrSnapshot(LocalDate.of(2024, 12, 1), List.of(position1, position2), List.of());
+        var snapshot = new HoldingsImport("IBKR", LocalDate.of(2024, 12, 1), List.of(position1, position2));
         given(accountRepo.findLatestPerAccount()).willReturn(List.of());
         given(ibkrRepo.findLatest()).willReturn(Optional.of(snapshot));
         given(fxRepo.load()).willReturn(FxRates.of(Map.of("USD", new BigDecimal("0.90"))));
 
         PortfolioView view = sut.getPortfolio();
 
-        assertThat(view.ibkrHoldingRows()).hasSize(2);
+        assertThat(view.holdingRows()).hasSize(2);
         // subtotal = (1000.00 + 2000.00) * 0.90 = 2700.00
-        assertThat(view.ibkrHoldingsSubtotalChf()).isEqualByComparingTo("2700.00");
+        assertThat(view.holdingsSubtotalChf()).isEqualByComparingTo("2700.00");
     }
 
     // T.SVC5
@@ -217,7 +218,7 @@ class PortfolioApplicationServiceTest {
                 new BigDecimal("3"), new BigDecimal("400.00"), new BigDecimal("1200.00"),
                 new BigDecimal("-5.00"), new BigDecimal("200.00"), "USD"
         );
-        var snapshot = new IbkrSnapshot(LocalDate.of(2024, 12, 1), List.of(), List.of());
+        var snapshot = new HoldingsImport("IBKR", LocalDate.of(2024, 12, 1), List.of());
         given(accountRepo.findLatestPerAccount()).willReturn(List.of());
         given(ibkrRepo.findLatest()).willReturn(Optional.of(snapshot));
         given(tradeRepo.findAll()).willReturn(List.of(trade1, trade2));
@@ -253,13 +254,10 @@ class PortfolioApplicationServiceTest {
         assertThat(view.realisedPnlRows().get(1).fxFallback()).isTrue();
     }
 
-    // T.SVC7 (#21): trades inside the latest snapshot are ignored
+    // T.SVC7 (#21): the holdings import carries no trades; P&L comes only from the trade repository
     @Test
     void getPortfolio_snapshotTradesIgnored() {
-        var snapTrade = new IbkrTrade("AAPL", LocalDateTime.of(2024, 11, 10, 9, 30),
-                new BigDecimal("5"), new BigDecimal("150.00"), new BigDecimal("750.00"),
-                new BigDecimal("-3.00"), new BigDecimal("100.00"), "USD");
-        var snapshot = new IbkrSnapshot(LocalDate.of(2024, 12, 1), List.of(), List.of(snapTrade));
+        var snapshot = new HoldingsImport("IBKR", LocalDate.of(2024, 12, 1), List.of());
         given(accountRepo.findLatestPerAccount()).willReturn(List.of());
         given(ibkrRepo.findLatest()).willReturn(Optional.of(snapshot));
         given(tradeRepo.findAll()).willReturn(List.of());
@@ -274,11 +272,11 @@ class PortfolioApplicationServiceTest {
     // T.SVC8 (#21): empty trade repository with a snapshot present leaves holdings unchanged
     @Test
     void getPortfolio_noTradesWithSnapshot_holdingsUnchanged() {
-        var position = new IbkrPosition(
+        var position = new Holding("IBKR",
                 "AAPL", "Apple Inc", "STK", "USD",
                 new BigDecimal("10"), new BigDecimal("1500.00"), new BigDecimal("100.00"),
                 new BigDecimal("1000.00"), new BigDecimal("100.00"), LocalDate.of(2024, 12, 1));
-        var snapshot = new IbkrSnapshot(LocalDate.of(2024, 12, 1), List.of(position), List.of());
+        var snapshot = new HoldingsImport("IBKR", LocalDate.of(2024, 12, 1), List.of(position));
         given(accountRepo.findLatestPerAccount()).willReturn(List.of());
         given(ibkrRepo.findLatest()).willReturn(Optional.of(snapshot));
         given(tradeRepo.findAll()).willReturn(List.of());
@@ -286,16 +284,35 @@ class PortfolioApplicationServiceTest {
 
         PortfolioView view = sut.getPortfolio();
 
-        assertThat(view.ibkrHoldingRows()).hasSize(1);
-        assertThat(view.ibkrHoldingsSubtotalChf()).isEqualByComparingTo("900.00");
+        assertThat(view.holdingRows()).hasSize(1);
+        assertThat(view.holdingsSubtotalChf()).isEqualByComparingTo("900.00");
         assertThat(view.realisedPnlRows()).isEmpty();
         assertThat(view.realisedPnlSubtotalChf()).isEqualByComparingTo(BigDecimal.ZERO);
     }
 
-    private static IbkrSnapshot snapshotOf(LocalDate date, String symbol) {
-        var position = new IbkrPosition(symbol, symbol, "STK", "USD", BigDecimal.ONE, BigDecimal.ONE,
+    private static HoldingsImport snapshotOf(LocalDate date, String symbol) {
+        return snapshotOf("IBKR", date, symbol);
+    }
+
+    private static HoldingsImport snapshotOf(String platform, LocalDate date, String symbol) {
+        var position = new Holding(platform, symbol, symbol, "STK", "USD", BigDecimal.ONE, BigDecimal.ONE,
                 BigDecimal.ONE, new BigDecimal("200"), new BigDecimal("20"), date);
-        return new IbkrSnapshot(date, List.of(position), List.of());
+        return new HoldingsImport(platform, date, List.of(position));
+    }
+
+    // T.SVC35-1 (#35, R6): holding rows carry the stored platform
+    @Test
+    void getPortfolio_holdingRowsCarryStoredPlatform() {
+        var date = LocalDate.of(2026, 12, 4);
+        given(ibkrRepo.findLatest()).willReturn(Optional.of(snapshotOf("UBS", date, "NESN")));
+        given(accountRepo.findLatestPerAccount()).willReturn(List.of());
+        given(tradeRepo.findAll()).willReturn(List.of());
+        given(fxRepo.load()).willReturn(FxRates.of(Map.of("USD", new BigDecimal("0.90"))));
+
+        PortfolioView view = sut.getPortfolio();
+
+        assertThat(view.holdingRows()).extracting(PortfolioView.HoldingRow::platform).containsExactly("UBS");
+        assertThat(view.holdingRows().get(0).unrealisedPnlChf()).isEqualByComparingTo("18.00");
     }
 
     // T.SVC34-1 (feature 34, R4, R11): chosen import supplies holdings; accounts/trades/FX stay current
@@ -312,8 +329,8 @@ class PortfolioApplicationServiceTest {
 
         PortfolioView view = sut.getPortfolio("earlier");
 
-        assertThat(view.ibkrHoldingRows()).extracting(PortfolioView.IbkrHoldingRow::symbol).containsExactly("OLD");
-        assertThat(view.ibkrHoldingRows().get(0).unrealisedPnlChf()).isEqualByComparingTo("18.00");
+        assertThat(view.holdingRows()).extracting(PortfolioView.HoldingRow::symbol).containsExactly("OLD");
+        assertThat(view.holdingRows().get(0).unrealisedPnlChf()).isEqualByComparingTo("18.00");
         assertThat(view.accountRows()).hasSize(1);
         assertThat(view.realisedPnlRows()).hasSize(1);
         verify(ibkrRepo, never()).findLatest();
@@ -331,7 +348,7 @@ class PortfolioApplicationServiceTest {
 
         PortfolioView view = sut.getPortfolio("bogus");
 
-        assertThat(view.ibkrHoldingRows()).extracting(PortfolioView.IbkrHoldingRow::symbol).containsExactly("NEW");
+        assertThat(view.holdingRows()).extracting(PortfolioView.HoldingRow::symbol).containsExactly("NEW");
     }
 
     // T.SVC34-3: null id → findLatest, no lookup by id
@@ -345,17 +362,18 @@ class PortfolioApplicationServiceTest {
 
         PortfolioView view = sut.getPortfolio((String) null);
 
-        assertThat(view.ibkrHoldingRows()).hasSize(1);
+        assertThat(view.holdingRows()).hasSize(1);
         verify(ibkrRepo, never()).findByImportId(any());
     }
 
     // T.SVC34-4 (R4): imports listed from the repository
     @Test
     void getPortfolioImports_delegatesToRepository() {
-        var r = new com.finance.app.domain.model.ImportRecord("id", LocalDate.of(2026, 12, 4), null);
+        var r = new HoldingsImportRecord("id", LocalDate.of(2026, 12, 4), null, "UBS");
         given(ibkrRepo.findAllImports()).willReturn(List.of(r));
 
         assertThat(sut.getPortfolioImports()).containsExactly(r);
+        assertThat(sut.getPortfolioImports().get(0).platform()).isEqualTo("UBS");
     }
 
 }

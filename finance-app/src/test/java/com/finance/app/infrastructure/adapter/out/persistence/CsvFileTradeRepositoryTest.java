@@ -103,6 +103,33 @@ class CsvFileTradeRepositoryTest {
         assertThat(repo.findAll()).extracting(IbkrTrade::symbol).containsExactly("D");
     }
 
+    // T.CTR8 (#35): per-import trades file next to trades.csv, header plus rows
+    @Test
+    void saveImportTrades_writesPerImportFileWithHeaderAndRows() throws IOException {
+        var repo = new CsvFileTradeRepository(dir.resolve("trades.csv"));
+
+        repo.saveImportTrades("2026-12-04_20261225T143012345",
+                List.of(trade("AAPL", T, "5", "150", "T1"), trade("MSFT", T, "3", "400", "T2")));
+
+        List<String> lines = Files.readAllLines(dir.resolve("ibkr-trades-2026-12-04_20261225T143012345.csv"));
+        assertThat(lines).hasSize(3);
+        assertThat(lines.get(0)).startsWith("\"symbol\",\"dateTime\",\"quantity\"");
+        assertThat(lines.get(1)).startsWith("\"AAPL\",");
+        assertThat(lines.get(2)).startsWith("\"MSFT\",");
+    }
+
+    // T.CTR9 (#35): an empty list still writes the header-only file
+    @Test
+    void saveImportTrades_emptyList_writesHeaderOnlyFile() throws IOException {
+        var repo = new CsvFileTradeRepository(dir.resolve("trades.csv"));
+
+        repo.saveImportTrades("2026-12-04", List.of());
+
+        List<String> lines = Files.readAllLines(dir.resolve("ibkr-trades-2026-12-04.csv"));
+        assertThat(lines).hasSize(1);
+        assertThat(lines.get(0)).startsWith("\"symbol\",\"dateTime\",\"quantity\"");
+    }
+
     // T.CTR5
     @Test
     void replaceAll_leavesNoTmpFileBehind() throws IOException {

@@ -5,11 +5,11 @@ import com.finance.app.domain.port.in.GetPortfolioUseCase;
 import com.finance.app.domain.port.out.FxPairConfigRepository;
 import com.finance.app.domain.port.out.FxRateConfigRepository;
 import com.finance.app.domain.port.out.IbkrFxRateRepository;
-import com.finance.app.domain.port.out.IbkrSnapshotRepository;
+import com.finance.app.domain.port.out.HoldingsRepository;
 import com.finance.app.domain.port.out.SnapshotAwareAccountRepository;
 import com.finance.app.domain.port.out.TradeRepository;
 import com.finance.app.infrastructure.adapter.out.persistence.CsvFileIbkrFxRateRepository;
-import com.finance.app.infrastructure.adapter.out.persistence.CsvFileIbkrSnapshotRepository;
+import com.finance.app.infrastructure.adapter.out.persistence.CsvFileHoldingsRepository;
 import com.finance.app.infrastructure.adapter.out.persistence.CsvFileTradeRepository;
 import com.finance.app.infrastructure.adapter.out.persistence.JsonFxRateConfigRepository;
 import com.finance.app.infrastructure.adapter.out.persistence.YamlFxPairConfigRepository;
@@ -24,9 +24,9 @@ import java.nio.file.Path;
 public class PortfolioBeanConfig {
 
     @Bean
-    public IbkrSnapshotRepository ibkrSnapshotRepository(
+    public HoldingsRepository holdingsRepository(
             @Value("${finance.storage.ibkr-data-dir}") String ibkrDataDir) {
-        return new CsvFileIbkrSnapshotRepository(Path.of(ibkrDataDir));
+        return new CsvFileHoldingsRepository(Path.of(ibkrDataDir));
     }
 
     @Bean
@@ -56,11 +56,11 @@ public class PortfolioBeanConfig {
     @Bean
     public GetPortfolioUseCase getPortfolioUseCase(
             @Lazy SnapshotAwareAccountRepository accountRepository,
-            IbkrSnapshotRepository ibkrSnapshotRepository,
+            HoldingsRepository holdingsRepository,
             FxRateConfigRepository fxRateConfigRepository,
             TradeRepository tradeRepository,
             IbkrFxRateRepository ibkrFxRateRepository) {
-        return new PortfolioApplicationService(accountRepository, ibkrSnapshotRepository,
+        return new PortfolioApplicationService(accountRepository, holdingsRepository,
                 fxRateConfigRepository, tradeRepository, ibkrFxRateRepository);
     }
 }

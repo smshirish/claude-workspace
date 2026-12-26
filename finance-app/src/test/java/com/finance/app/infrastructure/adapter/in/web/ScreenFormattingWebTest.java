@@ -79,7 +79,7 @@ class ScreenFormattingWebTest {
         given(getPortfolioUseCase.getPortfolio(any())).willReturn(new PortfolioView(
                 List.of(new PortfolioView.AccountRow("Alpha", "111", "SAVINGS", date,
                         dec("12345.6"), "usd", dec("10878.943"), false)),
-                List.of(new PortfolioView.IbkrHoldingRow("AAPL", "Apple Inc", "STK", "usd",
+                List.of(new PortfolioView.HoldingRow("IBKR", "AAPL", "Apple Inc", "STK", "usd",
                         dec("1234.5000"), dec("1500"), dec("170.5"), dec("1234567"), dec("-1234.5"),
                         dec("-123.4"), date, dec("0.8812"), false, null)),
                 List.of(new PortfolioView.RealisedPnlRow("MSFT", LocalDateTime.of(2026, 12, 5, 14, 30, 45),

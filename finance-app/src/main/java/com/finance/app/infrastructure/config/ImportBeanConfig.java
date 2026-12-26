@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Lazy;
 import java.time.Clock;
 import com.finance.app.domain.port.out.FxPairConfigRepository;
 import com.finance.app.domain.port.out.IbkrFxRateRepository;
-import com.finance.app.domain.port.out.IbkrSnapshotRepository;
+import com.finance.app.domain.port.out.HoldingsRepository;
 import com.finance.app.domain.port.out.TradeRepository;
 import com.finance.app.infrastructure.adapter.out.importing.IbkrActivityStatementPlugin;
 import com.finance.app.infrastructure.adapter.out.importing.IbkrFlexTradesPlugin;
@@ -60,7 +60,7 @@ public class ImportBeanConfig {
     }
 
     @Bean
-    public PortfolioImportTarget portfolioImportTarget(IbkrSnapshotRepository repository,
+    public PortfolioImportTarget portfolioImportTarget(HoldingsRepository repository,
                                                        TradeRepository tradeRepository,
                                                        IbkrFxRateRepository fxRateRepository,
                                                        Clock clock) {

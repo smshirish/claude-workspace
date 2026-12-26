@@ -14,7 +14,7 @@ public final class ImportSelection {
 		this.isDefault = isDefault;
 	}
 
-	private static final Comparator<ImportRecord> ORDER = (a, b) -> {
+	public static final Comparator<ImportRecord> ORDER = (a, b) -> {
 		if (a.importedAt() != null && b.importedAt() != null) {
 			int c = b.importedAt().compareTo(a.importedAt());
 			if (c != 0) return c;

@@ -153,6 +153,7 @@ class IbkrFlexQueryPluginTest {
 
         assertThat(snap.reportDate()).isEqualTo(LocalDate.of(2026, 12, 4));
         assertThat(snap.positions()).hasSize(18);
+        assertThat(snap.positions()).allSatisfy(h -> assertThat(h.platform()).isEqualTo("IBKR"));
         assertThat(snap.trades()).isEmpty();
         var p = snap.positions().get(0);
         assertThat(p.symbol()).isEqualTo("TPW");

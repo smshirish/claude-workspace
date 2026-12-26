@@ -1,6 +1,6 @@
 package com.finance.app.domain.model;
 
-import com.finance.app.domain.model.PortfolioView.IbkrHoldingRow;
+import com.finance.app.domain.model.PortfolioView.HoldingRow;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -14,7 +14,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class HoldingsQueryTest {
 
     // SONY has the largest native amounts but the smallest CHF value
-    private static final List<IbkrHoldingRow> ROWS = List.of(
+    private static final List<HoldingRow> ROWS = List.of(
             row("SONY", "STK", "10000", "500", "0.006"),
             row("AAPL", "STK", "1000", "-20", "0.9"),
             row("VT", "ETF", "2000", "50", "0.9"));
@@ -46,13 +46,13 @@ class HoldingsQueryTest {
 
     private static List<String> symbols(String symbol, String assetClass, HoldingSortField field, SortDirection dir) {
         return new HoldingsQuery(symbol, assetClass, field, dir).apply(ROWS).stream()
-                .map(IbkrHoldingRow::symbol).toList();
+                .map(HoldingRow::symbol).toList();
     }
 
-    private static IbkrHoldingRow row(String symbol, String assetClass, String value, String pnl, String rate) {
+    private static HoldingRow row(String symbol, String assetClass, String value, String pnl, String rate) {
         var fx = new BigDecimal(rate);
         var one = BigDecimal.ONE;
-        return new IbkrHoldingRow(symbol, "d", assetClass, "USD", one, one, one, new BigDecimal(value),
+        return new HoldingRow("IBKR", symbol, "d", assetClass, "USD", one, one, one, new BigDecimal(value),
                 new BigDecimal(pnl), new BigDecimal(pnl).multiply(fx), LocalDate.of(2026, 12, 1), fx, false);
     }
 }
