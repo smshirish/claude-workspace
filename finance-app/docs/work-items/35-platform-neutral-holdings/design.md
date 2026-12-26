@@ -101,9 +101,9 @@ Screenshots (`tools/screenshots/capture.mjs`, new function, own `<letter>_platfo
 ## Related ADRs
 
 - [ADR-0008: Per-import snapshot files with timestamped identifiers](../../adr/0008-per-import-snapshot-files.md): id and file-name scheme, legacy bare-date ids.
+- [ADR-0009: Platform-keyed holdings file naming](../../adr/0009-platform-keyed-holdings-files.md): file naming with platform prefixes, `[A-Z0-9]+` constraint, backward compatibility.
 - [ADR-0002: Trades dataset](../../adr/0002-trades-dataset.md): per-import `ibkr-trades-<id>.csv` kept; `trades.csv` stays the P&L source.
 - [ADR-0006: Tests declare missing types](../../adr/0006-tests-declare-missing-types.md)
-- Candidate for design review: platform-keyed holdings file names (`<platform lower case>-positions-<id>.csv`, platform `[A-Z0-9]+`).
 
 ## Agentic instructions
 

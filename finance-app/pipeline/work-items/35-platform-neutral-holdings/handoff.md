@@ -41,3 +41,4 @@
 (Appended by orchestrate.sh.)
 
 - 2026-12-26 11:51 — design PASS: Neutral Holding/HoldingsImport/HoldingsRepository carry a platform; holdings files are named <platform>-positions-<id>.csv, so IBKR files and ids stay unchanged; unit, MockMvc and E2E scenarios listed
+- 2026-12-26 11:54 — design_review PASS: Design addresses all requirements and acceptance criteria; platform-keyed file naming documented in ADR-0009; test approach comprehensive.
