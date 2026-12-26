@@ -43,3 +43,4 @@
 - 2026-12-26 11:51 — design PASS: Neutral Holding/HoldingsImport/HoldingsRepository carry a platform; holdings files are named <platform>-positions-<id>.csv, so IBKR files and ids stay unchanged; unit, MockMvc and E2E scenarios listed
 - 2026-12-26 11:54 — design_review PASS: Design addresses all requirements and acceptance criteria; platform-keyed file naming documented in ADR-0009; test approach comprehensive.
 - 2026-12-26 13:31 — unit_test FAILED: unit_test: mvn test passes — the new tests must fail before dev
+- 2026-12-26 14:29 — e2e FAIL: 3/3 new platform-neutral-holdings specs pass; full suite 167/168: ibkr-fx-rates 'conversion order applies to all tables and totals' fails at its accounts-import setup step (not shown to be #35-related, not verified against baseline)
