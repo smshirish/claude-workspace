@@ -244,10 +244,10 @@ test.describe('E3 — Full portfolio (accounts + IBKR upload)', () => {
   test('IBKR holding row shows required columns', async ({ page }) => {
     const holdingRows = page.locator('[data-testid="portfolio-holding-row"], [data-testid="portfolio-row-fx-fallback"]');
     await expect(holdingRows.first()).toBeVisible();
-    // 13 cells: symbol, description, asset class, currency, FX rate, qty, cost basis, mark price,
-    //            position value, unrealised PnL, unrealised PnL CHF, report date, platform
+    // 14 cells: symbol, description, asset class, currency, FX rate, qty, cost basis, mark price,
+    //            position value, position value CHF, unrealised PnL, unrealised PnL CHF, report date, platform
     const cells = holdingRows.first().locator('td');
-    await expect(cells).toHaveCount(13);
+    await expect(cells).toHaveCount(14);
   });
 
   test('Realised PnL row shows required columns', async ({ page }) => {

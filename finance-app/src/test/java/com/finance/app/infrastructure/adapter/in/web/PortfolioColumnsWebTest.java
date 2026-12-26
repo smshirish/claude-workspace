@@ -111,7 +111,7 @@ class PortfolioColumnsWebTest {
     void holdingsTable_existingColumnsKeepOrderAndValues() throws Exception {
         Table holdings = table(render(), HOLDINGS);
         List<String> existing = List.of("Symbol", "Description", "Asset Class", "Currency", "Quantity",
-                "Cost Basis", "Mark Price", "Position Value", "Unrealised PnL", "Unrealised PnL (CHF)",
+                "Cost Basis", "Mark Price", "Position Value", "Position Value (CHF)", "Unrealised PnL", "Unrealised PnL (CHF)",
                 "Report Date");
 
         assertThat(holdings.headers()).contains("FX Rate", "Platform");
@@ -120,7 +120,34 @@ class PortfolioColumnsWebTest {
                 .containsExactlyElementsOf(existing);
         assertThat(existing.stream().map(h -> holdings.column(h).get(0)))
                 .containsExactly("AAPL", "AAPL Inc", "STK", "USD", "10", "1'500.00", "170.00",
-                        "1'700.00", "200.00", "175.30", "01.12.2024");
+                        "1'700.00", "1'490.05", "200.00", "175.30", "01.12.2024");
+    }
+
+    @Test
+    void subtotals_areInTheColumnTheySum_andRowsSpanTheTable() throws Exception {
+        String html = render();
+
+        assertSubtotalUnder(html, HOLDINGS, "portfolio-holdings-subtotal", "Position Value (CHF)");
+        assertSubtotalUnder(html, PNL, "portfolio-pnl-subtotal", "Realised PnL (CHF)");
+    }
+
+    private static void assertSubtotalUnder(String html, String tableId, String rowId, String header) {
+        Table table = table(html, tableId);
+        String row = first(html, "(<tr\\b[^>]*data-testid=\"" + rowId + "\"[^>]*>.*?</tr>)");
+        List<String> byColumn = new ArrayList<>();  // one entry per spanned column
+        Matcher cell = Pattern.compile("<td\\b([^>]*)>(.*?)</td>", Pattern.DOTALL).matcher(row);
+        while (cell.find()) {
+            Matcher span = Pattern.compile("colspan=\"(\\d+)\"").matcher(cell.group(1));
+            int width = span.find() ? Integer.parseInt(span.group(1)) : 1;
+            byColumn.addAll(java.util.Collections.nCopies(width,
+                    org.springframework.web.util.HtmlUtils.htmlUnescape(cell.group(2)).strip()));
+        }
+        BigDecimal sum = table.column(header).stream()
+                .map(v -> new BigDecimal(v.replace("'", ""))).reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        assertThat(byColumn).as(rowId).hasSameSizeAs(table.headers());
+        assertThat(new BigDecimal(byColumn.get(table.headers().indexOf(header)).replace("'", "")))
+                .as(rowId).isEqualByComparingTo(sum);
     }
 
     private static void assertRates(Table table) {
