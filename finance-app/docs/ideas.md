@@ -128,7 +128,7 @@ Iteration for milestone G-A2: holdings from several platforms (e.g. IBKR, UBS) i
 
 - One documented holdings CSV format, the same for every platform, with the platform named in the file.
 - The app imports this CSV; a new platform needs only an adapter that produces it.
-- Order: B-42 (model), B-43 (CSV), B-44 (combined view), B-45 (UBS adapter), B-46 (grand total).
+- Order: B-42 (model), B-44 (combined view), B-43 (CSV), B-46 (grand total); B-45 (UBS adapter) once there is a sample export.
 
 Decisions:
 

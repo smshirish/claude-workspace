@@ -7,8 +7,8 @@
 ## Status
 
 - [x] Request
-- [ ] Requirements
-- [ ] Requirements review
+- [x] Requirements (approved by the user, 2026-12-26)
+- [x] Requirements review (skipped: user approval replaces it)
 - [ ] Design
 - [ ] Design review
 - [ ] Implementation
@@ -18,12 +18,12 @@
 
 ## Open items
 
-- User to review the draft requirements.md.
-- Iteration order: the Portfolio page shows one import at a time, so a UBS import (B-43) would replace IBKR on the page until B-44 is in. Proposal: build B-44 before B-43.
+- E2E must not run against port 8080 or `~/.finance-app/data` (the user's live app and real data): use another port and an empty data folder.
 
 ## What's done
 
-- request.md; draft requirements.md.
+- request.md; requirements.md (approved).
+- Iteration order decided: B-42, B-44, B-43, B-46; B-45 once there is a UBS sample export.
 
 ## What's failing / blocked
 
@@ -31,4 +31,4 @@
 
 ## Next
 
-- Requirements review, then design.
+- Design.
