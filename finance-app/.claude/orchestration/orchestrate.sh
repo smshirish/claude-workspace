@@ -5,7 +5,7 @@
 # settings.deny scope, so guardrails are enforced by the permission system,
 # not by prompt convention.
 #
-# Usage: orchestrate.sh <FeatureName> --item <issue#> [--workflow full|fix] [--from <stage> | --stage <stage> [--no-loop]] [--force|-f]
+# Usage: orchestrate.sh <FeatureName> --item <issue#> [--workflow full|fix] [--from <stage> | --stage <stage> [--no-loop]] [--e2e | --skip-e2e] [--force|-f]
 #   --item <issue#>  work item: documents in docs/work-items/<issue#>-<slug>/, agent artifacts in
 #                    pipeline/work-items/<issue#>-<slug>/, branch feature/<issue#>-<slug> (slug: FeatureName
 #                    in kebab-case, max 30 chars; items begun before B-22 keep <issue#>/ and feature/<FeatureName>)
@@ -14,6 +14,9 @@
 #   --from <stage>   start at <stage>, then continue through the pipeline
 #   --stage <stage>  run only <stage>, then exit
 #   --no-loop        with --stage reviewer: one review pass, no test/dev fix rounds
+#   --e2e            run the (slow) e2e stage without asking; --stage e2e and --from e2e imply it
+#   --skip-e2e       go from the last stage before e2e straight to merge, without E2E tests
+#                    neither: asks on a terminal, else stops before e2e with exit 3
 #   --force, -f      skip prerequisite and foreign-state checks
 # Workflows (ADR-0005):
 #   full  spec requirements_review design design_review unit_test skeleton dev reviewer e2e merge
@@ -88,7 +91,7 @@ WORKFLOW_NAMES="full fix"
 STAGES=()   # set from WORKFLOWS after workflow resolution
 
 log() { printf '[orchestrator %s] %s\n' "$(date '+%H:%M:%S')" "$*"; }
-usage() { log "Usage: orchestrate.sh <FeatureName> --item <issue#> [--workflow full|fix] [--from <stage> | --stage <stage> [--no-loop]] [--force]"; log "$*"; exit 64; }
+usage() { log "Usage: orchestrate.sh <FeatureName> --item <issue#> [--workflow full|fix] [--from <stage> | --stage <stage> [--no-loop]] [--e2e | --skip-e2e] [--force]"; log "$*"; exit 64; }
 
 stage_index() {
   local s="$1" i
@@ -99,11 +102,12 @@ stage_index() {
 }
 
 # --- Argument parsing ---
-FORCE=0; NO_LOOP=0; FROM=""; ONLY=""; ITEM=""; WF_ARG=""; ARGS=()
+FORCE=0; NO_LOOP=0; E2E=""; FROM=""; ONLY=""; ITEM=""; WF_ARG=""; ARGS=()
 while (( $# )); do
   case "$1" in
     --force|-f) FORCE=1 ;;
     --no-loop)  NO_LOOP=1 ;;
+    --e2e|--skip-e2e) [[ -z "$E2E" || "$E2E" == "$1" ]] || usage "--e2e and --skip-e2e are mutually exclusive"; E2E="$1" ;;
     --from)     [[ $# -ge 2 ]] || usage "--from needs a stage"; FROM="$2"; shift ;;
     --stage)    [[ $# -ge 2 ]] || usage "--stage needs a stage"; ONLY="$2"; shift ;;
     --item)     [[ $# -ge 2 ]] || usage "--item needs a GitHub issue number"; ITEM="$2"; shift ;;
@@ -694,6 +698,18 @@ Write $RESULT_FILE as {\"stage\":\"dev\",\"result\":\"PASS|FAIL\",\"summary\":\"
   done
 }
 
+# E2E is slow, so it runs only when asked for: 0 = run, 1 = skip; stops the run (exit 3) when nobody can answer.
+e2e_wanted() {
+  [[ "$E2E" == --e2e || "$ONLY" == e2e || "$FROM" == e2e ]] && return 0
+  [[ "$E2E" == --skip-e2e ]] && return 1
+  if [[ -t 0 ]]; then
+    local answer; read -r -p "Run the E2E tests before merging? They are slow. [y/N] " answer
+    [[ "$answer" == [yY]* ]]; return
+  fi
+  log "E2E not run: re-run with --e2e to run it, or --skip-e2e to merge without it: $0 $FEATURE --item $ITEM"
+  exit 3
+}
+
 stage_e2e() {
   write_state "e2e"
   run_agent "e2e-agent" "Follow .claude/rules/e2e.md. Read $SPEC_DOCS: $E2E_BASIS.
@@ -782,6 +798,12 @@ for (( i = $(stage_index "$START"); i < ${#STAGES[@]}; i++ )); do
   if [[ "${STAGES[$i]}" == skeleton ]] && ! skeleton_needed; then
     log "skeleton not needed: unit_test listed no missing types"
     [[ -n "$ONLY" ]] && exit 0
+    continue
+  fi
+  if [[ "${STAGES[$i]}" == e2e ]] && ! e2e_wanted; then
+    log "e2e skipped on request"
+    handoff_log "e2e skipped on request"
+    mark_complete "e2e"
     continue
   fi
   "stage_${STAGES[$i]}"

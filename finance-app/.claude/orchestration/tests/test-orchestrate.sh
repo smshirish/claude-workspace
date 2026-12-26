@@ -104,7 +104,8 @@ reset_all() {
 }
 mvn_plan() { printf '%s\n' "$@" >> "$MVN_PLAN"; }
 plan() { printf '%s\n' "$@" >> "$PLAN"; }
-run() { OUT=$("$ORCH" "$@" 2>&1); RC=$?; }
+E2E_OPT=--e2e   # empty: neither E2E flag given
+run() { OUT=$("$ORCH" "$@" $E2E_OPT 2>&1 </dev/null); RC=$?; }
 stages() { jq -r .stage "$CALLS" | tr '\n' ' ' | sed 's/ $//'; }
 state() { jq -r ".$2" "pipeline/work-items/$1/workflow-state.json" 2>/dev/null; }
 origin_head() { git -C "$TMP/origin.git" rev-parse -q --verify "refs/heads/$1" 2>/dev/null; }
@@ -433,6 +434,22 @@ run T91 --item 91 --workflow fix
 expect_eq "38 defect round, valid list: exit 0"      "$RC" 0
 expect "38 defect round, valid list: next dev prompt names it" bash -c 'jq -rs "map(select(.stage == \"dev\")) | last | .prompt" "$1" | grep -q "missing-types.md: create them"' _ "$CALLS"
 expect "38 defect round, valid list: removed after dev" bash -c '! git cat-file -e feature/T91:./pipeline/work-items/91/missing-types.md'
+
+# 40: E2E runs only when asked for
+reset_all
+E2E_OPT= run T91 --item 91 --workflow fix
+expect_eq "40 no flag: stops before e2e, exit 3"     "$RC" 3
+expect_eq "40 no flag: no e2e agent"                 "$(stages)" "unit_test dev"
+expect_eq "40 no flag: claude-101 not merged"        "$(origin_head claude-101)" "$BASE"
+expect "40 no flag: names both flags"                grep -q -- '--e2e.*--skip-e2e' <<<"$OUT"
+E2E_OPT= run T91 --item 91 --skip-e2e
+expect_eq "40 then --skip-e2e: exit 0"               "$RC" 0
+expect_eq "40 then --skip-e2e: no e2e agent"         "$(stages)" "unit_test dev"
+expect "40 then --skip-e2e: merged"                  test "$(origin_head claude-101)" != "$BASE"
+expect "40 then --skip-e2e: noted in handoff"        bash -c 'git show feature/T91:./pipeline/work-items/91/handoff.md | grep -q "e2e skipped"'
+reset_all
+E2E_OPT= run T91 --item 91 --workflow fix --e2e --skip-e2e
+expect_eq "40 both flags: usage error"               "$RC" 64
 
 # 39: review round lists missing types (FR-6)
 reset_all
