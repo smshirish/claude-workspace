@@ -10,8 +10,8 @@
 - [x] Requirements (approved by the user, 2026-12-26)
 - [x] Requirements review (skipped: user approval replaces it)
 - [x] Design
-- [ ] Design review
-- [ ] Implementation
+- [x] Design review
+- [x] Implementation (by hand, not the pipeline dev stage)
 - [ ] Tests
 - [ ] E2E
 - [ ] Done
@@ -20,13 +20,13 @@
 
 - E2E must not run against port 8080 or `~/.finance-app/data` (the user's live app and real data): use another port and an empty data folder.
 - B-43: stored platform names are limited to `[A-Z0-9]+`, because holdings files are named `<platform in lower case>-positions-<id>.csv`. The neutral CSV import must normalise or reject other names.
-- Design review: consider an ADR for the platform-keyed holdings file names.
 
 ## What's done
 
 - request.md; requirements.md (approved).
 - Iteration order decided: B-42, B-44, B-43, B-46; B-45 once there is a UBS sample export.
-- design.md written (2026-12-26).
+- design.md written, reviewed (ADR-0009).
+- Implementation and first unit tests committed.
 
 ## What's failing / blocked
 
@@ -34,7 +34,7 @@
 
 ## Next
 
-- Design review.
+- Pipeline stages unit_test and e2e to add missing tests, then merge.
 
 ## Pipeline log
 
