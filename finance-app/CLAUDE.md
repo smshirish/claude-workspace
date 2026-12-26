@@ -32,6 +32,7 @@ Run noisy commands plain: a hook logs the full output and returns the log path p
 
 ### E2E Testing
 - E2E tests: Node.js project under e2e/
+- **Optional: always ask the user before running E2E tests** (any `npx playwright test`, `--stage e2e`, `--e2e`); the suite is slow. If they decline, say in the handoff that E2E was not run.
 - Runner: `npx playwright test` (from e2e/ directory)
 - NOT the Java Playwright port — never add com.microsoft.playwright to pom.xml
 - Run backend first: `mvn spring-boot:run` then `cd e2e && npx playwright test`
